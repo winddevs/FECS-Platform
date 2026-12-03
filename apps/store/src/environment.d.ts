@@ -23,6 +23,7 @@ declare global {
       REVALIDATE_SECRET: string;
       FACEBOOK_DOMAIN_VERIFICATION: string;
       S3_FILE_URL: string;
+      MEDUSA_FILE_URL?: string;
       S3_ACCESS_KEY_ID: string;
       S3_SECRET_ACCESS_KEY: string;
       S3_REGION: string;

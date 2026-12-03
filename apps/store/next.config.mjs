@@ -6,15 +6,15 @@ const withNextIntl = createNextIntlPlugin();
 const r2Hostname = process.env.NEXT_PUBLIC_R2_HOSTNAME;
 
 /**
- * Allow next/image to load files from the S3/MinIO public URL
- * (e.g. https://minio.example.com/my-bucket or http://localhost:9000/my-bucket).
+ * Allow next/image to load files from a public file URL
+ * (e.g. https://cdn.example.com or http://localhost:9000/my-bucket).
  */
-const getS3RemotePattern = () => {
-  if (!process.env.S3_FILE_URL) {
+const getRemotePattern = (fileURL) => {
+  if (!fileURL) {
     return null;
   }
   try {
-    const { protocol, hostname, port } = new URL(process.env.S3_FILE_URL);
+    const { protocol, hostname, port } = new URL(fileURL);
     return {
       protocol: protocol.replace(":", ""),
       hostname,
@@ -24,7 +24,12 @@ const getS3RemotePattern = () => {
     return null;
   }
 };
-const s3RemotePattern = getS3RemotePattern();
+// CMS media (Payload): S3_FILE_URL. Product photos added in Medusa Admin come from
+// the Medusa file module and may live on another host: MEDUSA_FILE_URL.
+const fileRemotePatterns = [
+  getRemotePattern(process.env.S3_FILE_URL),
+  getRemotePattern(process.env.MEDUSA_FILE_URL),
+].filter(Boolean);
 
 /**
  * @type {import('next').NextConfig}
@@ -111,7 +116,7 @@ const nextConfig = {
         protocol: "https",
         hostname: "medusa-server-testing.s3.us-east-1.amazonaws.com",
       },
-      ...(s3RemotePattern ? [s3RemotePattern] : []),
+      ...fileRemotePatterns,
       ...(r2Hostname
         ? [
             {

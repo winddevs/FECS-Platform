@@ -134,7 +134,7 @@ Host bibaestudios-store
 | `ecom`                    | backend droplet `165.232.166.136` | Medusa API; opens Medusa Admin (`/app`)                        |
 | `s3`                      | backend droplet `165.232.166.136` | MinIO S3 API                                                   |
 | `img`                     | backend droplet `165.232.166.136` | resized images (imgproxy). **Cloudflare proxy on**, see 6.1    |
-| `media`                   | Cloudflare R2 (custom domain)     | media files, images and videos. Not a droplet: see 6.2         |
+| `cdn`                     | Cloudflare R2 (custom domain)     | media files, images and videos. Not a droplet: see 6.2         |
 
 Private addresses (VPC `10.104.0.0/20`): store `10.104.0.3`, backend `10.104.0.5`.
 
@@ -458,10 +458,10 @@ Medusa product photos (`ecommerce-medusa`) stay on MinIO.
 **What protects the videos** (a video that a browser can play can always be saved;
 these layers stop embedding, bulk copying and unmarked copies):
 
-1. Hotlink protection on `media`: pages of other sites cannot embed the file.
-2. Rate limit and Bot Fight Mode on `media`: stops download tools.
+1. Hotlink protection on `cdn`: pages of other sites cannot embed the file.
+2. Rate limit and Bot Fight Mode on `cdn`: stops download tools.
 3. The bucket is private: no `r2.dev` address; the only public way in is the
-   `media` custom domain, which has the rules above in front of it.
+   `cdn` custom domain, which has the rules above in front of it.
 4. A watermark on every public video: `scripts/prepare-video.sh clip.mov --logo logo.png`.
    (Link signing with expiry, "WAF token authentication", needs the Cloudflare Pro
    plan and signed URLs in the storefront; add it only for paid or exclusive content.)
@@ -523,10 +523,10 @@ files are in both places.
 
 #### Step 4: switch the CMS and the video host
 
-1. DNS: delete the `media` A record (the one pointing at the backend droplet), then in
-   R2 > the bucket > Settings > Custom Domains, connect `media.bibaestudios.com`.
+1. In R2 > the bucket > Settings > Custom Domains, connect `cdn.bibaestudios.com` (a
+   name with no DNS record yet: Cloudflare refuses a name that already has one).
    Cloudflare creates the proxied record itself. Check with
-   `curl -sI https://media.bibaestudios.com/cms/media/<a file>.png` (200, `server: cloudflare`).
+   `curl -sI https://cdn.bibaestudios.com/cms/media/<a file>.png` (200, `server: cloudflare`).
 2. Store settings (the CMS signs uploads with these, and builds file URLs from them):
 
    ```bash
@@ -535,19 +535,21 @@ files are in both places.
    scripts/deploy.sh set-env store S3_BUCKET          # bibaestudios-media
    scripts/deploy.sh set-env store S3_ACCESS_KEY_ID   # the Read & Write token
    scripts/deploy.sh set-env store S3_SECRET_ACCESS_KEY
-   scripts/deploy.sh set-env store S3_FILE_URL        # https://media.bibaestudios.com
+   scripts/deploy.sh set-env store S3_FILE_URL        # https://cdn.bibaestudios.com
    scripts/deploy.sh release store
    ```
 
    `S3_FILE_URL` has no bucket name: the custom domain already points at the bucket.
+   Remove the old `media` DNS record (it still points at the backend droplet) once
+   everything works.
 
-3. Cloudflare rules for the host `media.bibaestudios.com`:
+3. Cloudflare rules for the host `cdn.bibaestudios.com`:
    - Caching > Cache Rules: eligible for cache; Edge TTL 1 month; Browser TTL 1 year.
      Every file URL carries `?v=<last change>`, so a replaced file gets a new URL.
    - Security > WAF > Custom rules, action Block:
 
      ```
-     (http.host eq "media.bibaestudios.com" and http.referer ne ""
+     (http.host eq "cdn.bibaestudios.com" and http.referer ne ""
       and not http.referer contains "bibaestudios.com")
      ```
 
@@ -556,7 +558,7 @@ files are in both places.
 
 #### Step 5: clean up
 
-Once pictures and a test video work from `media.bibaestudios.com` and the CMS
+Once pictures and a test video work from `cdn.bibaestudios.com` and the CMS
 uploads to R2:
 
 - keep the MinIO copy of `ecommerce-media` for a few weeks as a way back, then delete it;

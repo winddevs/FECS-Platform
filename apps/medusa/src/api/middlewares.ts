@@ -112,6 +112,9 @@ const legacyAdminGuards: MiddlewareRoute[] = [
   adminOnly("/admin/analytics", ["GET", "POST"], "commerce:admin"),
   adminOnly("/admin/custom", ["GET"], "commerce:admin"),
   adminOnly("/admin/orders/:id/invoices", ["GET"], "order:read"),
+  // Originals in the private Medusa media bucket. The dashboard loads these
+  // through the session cookie, so the route must stay self-guarded.
+  adminOnly("/admin/media/*", ["GET"], "catalog:read"),
   adminOnly("/admin/invoice-config", ["GET"], "order:read"),
   adminOnly(
     "/admin/invoice-config",

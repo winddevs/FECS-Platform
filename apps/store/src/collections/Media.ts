@@ -1,5 +1,11 @@
 import type { CollectionAfterReadHook, CollectionConfig } from "payload";
 
+import { IMAGE_PROTECTION_ENABLED } from "@/lib/image-protection/config";
+import {
+  deleteProtectedMedia,
+  protectMediaBeforeChange,
+} from "@/lib/image-protection/protect-media";
+
 const VERSION_RADIX = 36;
 
 const withVersion = (url: unknown, version: string): unknown => {
@@ -36,7 +42,9 @@ const addFileVersion: CollectionAfterReadHook = ({ doc }) => {
 export const Media: CollectionConfig = {
   slug: "media",
   hooks: {
+    beforeChange: [protectMediaBeforeChange],
     afterRead: [addFileVersion],
+    afterDelete: [deleteProtectedMedia],
   },
   upload: {
     disableLocalStorage: true,
@@ -90,6 +98,100 @@ export const Media: CollectionConfig = {
       name: "alt",
       type: "text",
       label: "Alt Text",
+    },
+    {
+      name: "watermarkProfile",
+      type: "select",
+      defaultValue: "ecommerce",
+      label: "Watermark profile",
+      options: [
+        { label: "Editorial / Luxury", value: "editorial" },
+        { label: "E-commerce", value: "ecommerce" },
+        { label: "Social Media", value: "social" },
+      ],
+      admin: {
+        position: "sidebar",
+        description:
+          "Applies the next time an image is uploaded. Re-upload to re-protect an existing file.",
+      },
+    },
+    {
+      name: "visibleWatermarkMode",
+      type: "select",
+      defaultValue: "auto",
+      label: "Visible watermark",
+      options: [
+        { label: "Automatic safe placement", value: "auto" },
+        { label: "Omit visible mark", value: "omit" },
+      ],
+      admin: {
+        position: "sidebar",
+      },
+    },
+    {
+      name: "campaignAllowVisibleOmit",
+      type: "checkbox",
+      defaultValue: false,
+      label: "Campaign approves omitting the visible mark",
+      admin: {
+        position: "sidebar",
+        condition: (_data, siblingData) =>
+          siblingData?.visibleWatermarkMode === "omit",
+        description:
+          "Required for Social Media. Editorial and E-commerce may omit it by default.",
+      },
+    },
+    {
+      name: "protectionStatus",
+      type: "select",
+      defaultValue: IMAGE_PROTECTION_ENABLED ? "pending" : "unprotected",
+      label: "Protection status",
+      options: [
+        { label: "Pending", value: "pending" },
+        { label: "Protected", value: "protected" },
+        { label: "Manual review", value: "manual_review" },
+        { label: "Unprotected format", value: "unprotected" },
+        { label: "Failed", value: "failed" },
+      ],
+      admin: {
+        position: "sidebar",
+        readOnly: true,
+      },
+    },
+    {
+      name: "watermarkId",
+      type: "text",
+      label: "Watermark ID",
+      index: true,
+      admin: {
+        position: "sidebar",
+        readOnly: true,
+      },
+    },
+    {
+      name: "protectionManifest",
+      type: "json",
+      label: "Protection manifest",
+      admin: {
+        readOnly: true,
+      },
+    },
+    {
+      name: "protectionError",
+      type: "textarea",
+      label: "Protection note",
+      admin: {
+        readOnly: true,
+      },
+    },
+    {
+      name: "protectedAt",
+      type: "date",
+      label: "Protected at",
+      admin: {
+        position: "sidebar",
+        readOnly: true,
+      },
     },
   ],
 };

@@ -41,6 +41,7 @@ export const SELF_GUARDED_SEGMENTS: ReadonlySet<string> = new Set([
   "invoice-config",
   "manufacturing",
   "material-inventory",
+  "media",
   "meilisearch",
   "ops",
   "payload",

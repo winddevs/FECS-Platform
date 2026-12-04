@@ -1,0 +1,55 @@
+# ImageSorcery sidecar. Review model licenses and pin model artifacts before
+# using this image for a commercial production deployment.
+FROM python:3.11-slim
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PIP_NO_CACHE_DIR=1 \
+    IMAGESORCERY_AVAILABLE_PATHS=/work
+
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends \
+        ffmpeg libgl1 libglib2.0-0 libsm6 libxext6 \
+    && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /usr/local/lib/python3.11
+# Install CPU-only PyTorch first so Ultralytics does not pull the much larger
+# CUDA wheels. Only the prompt-free YOLOE segmentation model is needed: the
+# detector uses the `detect` tool, not the CLIP-based `find` tool.
+RUN pip install --no-cache-dir torch==2.15.0 torchvision==0.29.2 --index-url https://download.pytorch.org/whl/cpu \
+    && pip install --no-cache-dir imagesorcery-mcp==0.12.0 \
+    && mkdir -p models \
+    && python -c "from ultralytics import YOLO; YOLO('yoloe-11s-seg-pf.pt')" \
+    && mv yoloe-11s-seg-pf.pt models/yoloe-11s-seg-pf.pt \
+    && printf '%s\n' \
+        '[detection]' \
+        'confidence_threshold = 0.35' \
+        'default_model = "yoloe-11s-seg-pf.pt"' \
+        '' \
+        '[find]' \
+        'confidence_threshold = 0.35' \
+        'default_model = "yoloe-11s-seg.pt"' \
+        > config.toml \
+    && printf '{}\n' > models/model_descriptions.json \
+    && python -c 'import uuid; print(uuid.uuid4())' > .user_id
+
+RUN mkdir -p /work \
+    && useradd --create-home --uid 10001 app \
+    && mkdir -p \
+        /usr/local/lib/python3.11/logs \
+        /usr/local/lib/python3.11/models \
+        /usr/local/lib/python3.11/site-packages/imagesorcery_mcp/logs \
+    && chown -R app:app \
+        /work \
+        /usr/local/lib/python3.11/logs \
+        /usr/local/lib/python3.11/models \
+        /usr/local/lib/python3.11/site-packages/imagesorcery_mcp/logs \
+    && chown app:app \
+        /usr/local/lib/python3.11/config.toml \
+        /usr/local/lib/python3.11/.user_id
+USER app
+
+EXPOSE 8000
+HEALTHCHECK --interval=15s --timeout=5s --start-period=90s --retries=10 \
+    CMD python -c "import socket; s=socket.create_connection(('127.0.0.1',8000),2); s.close()" || exit 1
+CMD ["imagesorcery-mcp", "--transport=streamable-http", "--host", "0.0.0.0", "--port", "8000", "--path", "/mcp"]

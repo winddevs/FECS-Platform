@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Deploy the platform to two DigitalOcean droplets.
 #
-#   backend droplet  Medusa, Postgres (medusa + cms databases), Redis, MinIO, imgproxy, Meilisearch
+#   backend droplet  Medusa, Postgres (medusa + cms databases), Redis, MinIO, imgproxy,
+#                    Meilisearch, optional Fashion Image Protection Engine
 #   store droplet    Next.js storefront + Payload CMS admin, FCaptcha
 #
 # Images are built on this machine (linux/amd64) and sent over SSH, so the
@@ -68,6 +69,13 @@ First-deploy helpers
 Media storage
   imgproxy                   refresh the compose files and (re)start imgproxy only, e.g. after a
                              change of the IMGPROXY_S3_* settings; Medusa is not rebuilt
+  image-protection           build/ship the Fashion Image Protection Engine and ImageSorcery,
+                             start them on the backend, and configure the store to use them.
+                             Run after 'release backend'; then run 'release store'.
+  lock-medusa-media [--dry-run]
+                             copy Medusa originals to Payload, rewrite product images to the
+                             protected derivatives, then make ecommerce-medusa private.
+                             Run once on an existing install, after 'image-protection'.
   media-to-r2 [--dry-run]    copy cms/media/ from MinIO to the Cloudflare R2 bucket (safe to repeat,
                              never deletes). Needs R2_ACCOUNT_ID, MEDIA_BUCKET, R2_WRITE_KEY_ID and
                              R2_WRITE_SECRET in the backend .env (docs/deploy-digitalocean.md 6.2)
@@ -304,6 +312,24 @@ exit 1
 EOF
 }
 
+# Wait for a service healthcheck without rolling the whole release back.
+wait_service_healthy() {
+  local host="$1" dir="$2" service="$3"
+  rsh "$host" bash -s -- "$dir" "$service" <<'EOF'
+set -uo pipefail
+cd "$1"; service="$2"
+compose="docker compose --env-file .env --env-file release.env"
+for _ in $(seq 1 80); do
+  cid="$($compose ps -q "$service" 2>/dev/null || true)"
+  state="$(docker inspect -f '{{.State.Health.Status}}' "$cid" 2>/dev/null || echo none)"
+  [ "$state" = healthy ] && { echo "$service is healthy"; exit 0; }
+  sleep 3
+done
+echo "$service did not become healthy; last logs:" >&2
+$compose logs --tail=60 "$service" >&2 || true
+exit 1
+EOF
+}
 prune_images() {
   local host="$1" repo="$2"
   rsh "$host" "docker images '$repo' --format '{{.Tag}}' | sort -r | tail -n +$((KEEP_RELEASES + 1)) | xargs -r -I{} docker rmi '$repo:{}' >/dev/null 2>&1 || true"
@@ -521,14 +547,19 @@ PAYLOAD_USER_COLLECTION=users
 # to the first CMS user (enable "API Key" on a user in the CMS admin to use another).
 PAYLOAD_API_KEY=$(gen_secret)
 
-# ---- file storage: MinIO on this droplet, public through https://$S3_DOMAIN ----
+# ---- file storage: MinIO on this droplet ----
+# Originals are private. Medusa Admin reads them through the authenticated
+# /admin/media/:key route; product records are rewritten to protected Payload
+# derivatives by the Payload sync. Run 'scripts/deploy.sh lock-medusa-media'
+# on an existing install before setting MEDUSA_MEDIA_PRIVATE=true.
 S3_ENDPOINT=https://$S3_DOMAIN
-S3_FILE_URL=https://$S3_DOMAIN/ecommerce-medusa
+S3_FILE_URL=https://$API_DOMAIN/admin/media
 S3_BUCKET=ecommerce-medusa
 S3_REGION=us-east-1
 S3_FORCE_PATH_STYLE=true
 S3_ACCESS_KEY_ID=$minio_user
 S3_SECRET_ACCESS_KEY=$minio_pass
+MEDUSA_MEDIA_PRIVATE=true
 
 # ---- search: Meilisearch container on this droplet (not published) ----
 MEILISEARCH_HOST=http://meilisearch:7700
@@ -551,6 +582,13 @@ EMAIL_SUPPORT_ADDRESS=support@$DOMAIN
 POSTHOG_EVENTS_API_KEY=
 POSTHOG_HOST=https://eu.i.posthog.com
 SENTRY_DSN=
+
+# ---- Fashion Image Protection (optional; enable with scripts/deploy.sh image-protection) ----
+IMAGE_PROTECTION_ENABLED=false
+IMAGE_PROTECTION_API_KEY=$(gen_secret)
+IMAGE_PROTECTION_WATERMARK_SECRET=$(gen_secret)
+IMAGE_PROTECTION_WATERMARK_KEY_ID=prod-v1
+IMAGE_PROTECTION_IMAGESORCERY_MODEL=yoloe-11s-seg-pf.pt
 EOF
 }
 
@@ -610,6 +648,12 @@ NEXT_PUBLIC_R2_HOSTNAME=
 # \`release backend\` are done (docs/deploy-digitalocean.md, "Image resizing"):
 #   scripts/deploy.sh set-env store NEXT_PUBLIC_IMGPROXY_URL   (then release store)
 NEXT_PUBLIC_IMGPROXY_URL=
+
+# ---- Fashion Image Protection (set by scripts/deploy.sh image-protection) ----
+IMAGE_PROTECTION_URL=
+IMAGE_PROTECTION_API_KEY=
+IMAGE_PROTECTION_TIMEOUT_MS=120000
+IMAGE_PROTECTION_ALLOW_UNPROTECTED=false
 
 # ---- captcha (FCaptcha container on this droplet) ----
 NEXT_PUBLIC_FCAPTCHA_ORIGIN=https://$CAPTCHA_DOMAIN
@@ -686,6 +730,17 @@ cmd_set_env() {
   log "$key updated in $T_HOST:$T_DIR/.env (previous file kept as .env.bak)"
 }
 
+# Generate a secret on the server only when the key is empty.
+ensure_remote_secret() {
+  local key="$1" value
+  value="$(env_get "$T_HOST" "$T_DIR" "$key")"
+  if [ -n "$value" ]; then
+    return 0
+  fi
+  value="$(gen_secret)"
+  env_set "$T_HOST" "$T_DIR" "$key" "$value"
+}
+
 cmd_env() {
   target "${1:-}"
   rsh "$T_HOST" "cat '$T_DIR/.env'" |
@@ -723,6 +778,15 @@ release_backend() {
   fi
   ship_image "$T_HOST" "fecs-medusa:$tag"
 
+  local protect=0
+  if [ "$(env_get "$T_HOST" "$T_DIR" IMAGE_PROTECTION_ENABLED)" = "true" ]; then
+    protect=1
+    ensure_remote_secret IMAGE_PROTECTION_API_KEY
+    ensure_remote_secret IMAGE_PROTECTION_WATERMARK_SECRET
+    warn "image protection needs about 2.3 GiB RAM; use a 4 GiB backend droplet"
+    build_and_ship_image_protection "$tag"
+  fi
+
   log "refreshing compose files"
   push_dir "$DEPLOY_DIR/backend" "$T_HOST" "$T_DIR"
   rsh "$T_HOST" "chmod +x '$T_DIR'/postgres-init/*.sh 2>/dev/null || true"
@@ -742,6 +806,11 @@ $compose up -d medusa </dev/null
 EOF
   wait_healthy_or_rollback "$T_HOST" "$T_DIR" medusa
   prune_images "$T_HOST" fecs-medusa
+  if [ "$protect" = 1 ]; then
+    start_image_protection
+    prune_images "$T_HOST" fecs-image-protection
+    prune_images "$T_HOST" fecs-imagesorcery
+  fi
   release_imgproxy
   log "backend released: $tag"
 }
@@ -778,6 +847,58 @@ exit 1
 EOF
 }
 
+# ---- image protection -------------------------------------------------------------
+build_and_ship_image_protection() {
+  local tag="$1"
+  log "building image protection images ($PLATFORM)"
+  docker buildx build --platform "$PLATFORM" \
+    -f "$ROOT/services/image-protection/Dockerfile" \
+    -t "fecs-image-protection:$tag" --load "$ROOT/services/image-protection"
+  docker buildx build --platform "$PLATFORM" \
+    -f "$ROOT/services/image-protection/Dockerfile.imagesorcery" \
+    -t "fecs-imagesorcery:$tag" --load "$ROOT/services/image-protection"
+  ship_image "$T_HOST" "fecs-image-protection:$tag"
+  ship_image "$T_HOST" "fecs-imagesorcery:$tag"
+}
+start_image_protection() {
+  rsh "$T_HOST" bash -s -- "$T_DIR" <<'EOF'
+set -euo pipefail
+cd "$1"
+compose="docker compose --env-file .env --env-file release.env"
+$compose up -d imagesorcery image-protection </dev/null
+EOF
+  wait_service_healthy "$T_HOST" "$T_DIR" imagesorcery
+  wait_service_healthy "$T_HOST" "$T_DIR" image-protection
+}
+release_image_protection() {
+  load_conf
+  target backend
+  check_local
+  local tag key_id api_key
+  tag="$(rsh "$T_HOST" "grep -E '^IMAGE_TAG=' '$T_DIR/release.env' | tail -n 1 | cut -d= -f2-")"
+  [ -n "$tag" ] && [ "$tag" != none ] || die "release backend first: no image tag on the backend"
+  ensure_remote_secret IMAGE_PROTECTION_API_KEY
+  ensure_remote_secret IMAGE_PROTECTION_WATERMARK_SECRET
+  key_id="$(env_get "$T_HOST" "$T_DIR" IMAGE_PROTECTION_WATERMARK_KEY_ID)"
+  [ -n "$key_id" ] || env_set "$T_HOST" "$T_DIR" IMAGE_PROTECTION_WATERMARK_KEY_ID prod-v1
+  env_set "$T_HOST" "$T_DIR" IMAGE_PROTECTION_ENABLED true
+  warn "image protection needs about 2.3 GiB RAM; use a 4 GiB backend droplet"
+  build_and_ship_image_protection "$tag"
+  log "refreshing compose files"
+  push_dir "$DEPLOY_DIR/backend" "$T_HOST" "$T_DIR"
+  start_image_protection
+  prune_images "$T_HOST" fecs-image-protection
+  prune_images "$T_HOST" fecs-imagesorcery
+
+  api_key="$(env_get "$T_HOST" "$T_DIR" IMAGE_PROTECTION_API_KEY)"
+  target store
+  env_set "$T_HOST" "$T_DIR" IMAGE_PROTECTION_URL "http://$BACKEND_PRIVATE_IP:8090"
+  env_set "$T_HOST" "$T_DIR" IMAGE_PROTECTION_API_KEY "$api_key"
+  env_set "$T_HOST" "$T_DIR" IMAGE_PROTECTION_TIMEOUT_MS 120000
+  env_set "$T_HOST" "$T_DIR" IMAGE_PROTECTION_ALLOW_UNPROTECTED false
+  log "image protection is running. Run 'scripts/deploy.sh release store' to enable it in Payload."
+}
+
 # ---- release: store ---------------------------------------------------------------
 
 STORE_REQUIRED=(
@@ -789,6 +910,7 @@ STORE_REQUIRED=(
 STORE_PUBLIC_URLS=(
   NEXT_PUBLIC_BASE_URL NEXT_PUBLIC_SERVER_URL NEXT_PUBLIC_WWW_URL PAYLOAD_SERVER_URL
   S3_ENDPOINT S3_FILE_URL NEXT_PUBLIC_FCAPTCHA_ORIGIN NEXT_PUBLIC_IMGPROXY_URL
+  IMAGE_PROTECTION_URL
 )
 
 TUNNEL_SOCK=""
@@ -843,6 +965,17 @@ Never point 'next dev' at the production database."
     die "the store droplet cannot reach Medusa at http://$BACKEND_PRIVATE_IP:9000/health. Release the backend first and check both droplets are in the same VPC."
 
   check_imgproxy_url
+
+  local image_protection_url
+  image_protection_url="$(env_get "$T_HOST" "$T_DIR" IMAGE_PROTECTION_URL)"
+  if [ -n "$image_protection_url" ]; then
+    require_env "$T_HOST" "$T_DIR" IMAGE_PROTECTION_API_KEY
+    log "checking the image protection engine on the private network"
+    rsh "$T_HOST" bash -s -- "$image_protection_url" <<'EOF' || die "the store droplet cannot reach the image protection engine. Run 'scripts/deploy.sh image-protection' on the backend first."
+set -euo pipefail
+curl -fsS -m 10 "$1/healthz" >/dev/null
+EOF
+  fi
 
   local tag
   tag="$(release_tag)"
@@ -1059,6 +1192,54 @@ cmd_publishable_key() {
 
 # ---- media storage: MinIO -> Cloudflare R2 -----------------------------------
 
+# Copies Medusa originals to Payload, rewrites the product records to the
+# protected derivatives, then removes the public policy from ecommerce-medusa.
+# Run once on an existing install; new installs are private from setup.
+cmd_lock_medusa_media() {
+  load_conf
+  target backend
+  local dry=""
+  case "${1:-}" in
+    "") ;;
+    --dry-run) dry="true" ;;
+    *) die "usage: lock-medusa-media [--dry-run]" ;;
+  esac
+  local tag
+  tag="$(rsh "$T_HOST" "grep -E '^IMAGE_TAG=' '$T_DIR/release.env' | tail -n 1 | cut -d= -f2-" </dev/null || true)"
+  [ -n "$tag" ] && [ "$tag" != none ] ||
+    die "release backend first: no image tag on the backend"
+  require_env "$T_HOST" "$T_DIR" \
+    PAYLOAD_SERVER_URL PAYLOAD_API_KEY \
+    S3_ENDPOINT S3_BUCKET S3_ACCESS_KEY_ID S3_SECRET_ACCESS_KEY
+  log "backfilling Medusa product media into Payload${dry:+ (dry run)}"
+  rsh "$T_HOST" bash -s -- "$T_DIR" "${dry:-false}" <<'REMOTE'
+set -euo pipefail
+cd "$1"
+compose="docker compose --env-file .env --env-file release.env"
+if [ "$2" = "true" ]; then
+  $compose run --rm -T -e MEDUSA_MEDIA_BACKFILL_DRY_RUN=true cli exec ./src/scripts/backfill-product-media.js </dev/null
+else
+  $compose run --rm -T cli exec ./src/scripts/backfill-product-media.js </dev/null
+fi
+REMOTE
+  if [ "$dry" = "true" ]; then
+    log "dry run complete; the bucket policy and S3_FILE_URL are unchanged"
+    return 0
+  fi
+  env_set "$T_HOST" "$T_DIR" S3_FILE_URL "https://$API_DOMAIN/admin/media"
+  env_set "$T_HOST" "$T_DIR" MEDUSA_MEDIA_PRIVATE true
+  log "refreshing compose files and removing the public bucket policy"
+  push_dir "$DEPLOY_DIR/backend" "$T_HOST" "$T_DIR"
+  rsh "$T_HOST" bash -s -- "$T_DIR" <<'REMOTE'
+set -euo pipefail
+cd "$1"
+compose="docker compose --env-file .env --env-file release.env"
+$compose run --rm -T minio-init </dev/null
+$compose up -d medusa </dev/null
+REMOTE
+  log "Medusa originals are private; product images use protected Payload derivatives"
+}
+# ---- media storage ---------------------------------------------------------------
 # Compose files, presets and a (re)start of imgproxy, without building Medusa.
 # `up -d` recreates the container when its settings in .env changed.
 cmd_imgproxy() {
@@ -1146,6 +1327,9 @@ df -h / | tail -n 1 | awk '{print "disk: " $3 " used of " $2 " (" $5 ")"}'
 echo "release: $(tr '\n' ' ' < release.env)"
 if [ "$name" = backend ]; then
   curl -s -o /dev/null -m 5 -w "medusa /health: %{http_code}\n" "http://$backend_ip:9000/health" || echo "medusa /health: unreachable"
+  if $compose ps --status running --services 2>/dev/null | grep -qx image-protection; then
+    curl -s -o /dev/null -m 5 -w "image protection /healthz: %{http_code}\n" "http://$backend_ip:8090/healthz" || echo "image protection /healthz: unreachable"
+  fi
 else
   curl -s -o /dev/null -m 5 -w "store /: %{http_code}\n" http://127.0.0.1:8000/ || echo "store /: unreachable"
 fi
@@ -1223,6 +1407,8 @@ main() {
     logs) cmd_logs "$@" ;;
     backup) cmd_backup ;;
     imgproxy) cmd_imgproxy ;;
+    image-protection) release_image_protection ;;
+    lock-medusa-media) cmd_lock_medusa_media "$@" ;;
     media-to-r2) cmd_media_to_r2 "$@" ;;
     ssh) cmd_ssh "$@" ;;
     *)

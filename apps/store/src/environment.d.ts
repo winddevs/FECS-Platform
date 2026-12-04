@@ -29,6 +29,10 @@ declare global {
       S3_REGION: string;
       S3_BUCKET: string;
       S3_ENDPOINT: string;
+      IMAGE_PROTECTION_URL?: string;
+      IMAGE_PROTECTION_API_KEY?: string;
+      IMAGE_PROTECTION_TIMEOUT_MS?: string;
+      IMAGE_PROTECTION_ALLOW_UNPROTECTED?: string;
       VERCEL_PROJECT_PRODUCTION_URL: string;
     }
   }

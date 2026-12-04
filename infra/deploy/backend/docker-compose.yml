@@ -1,4 +1,5 @@
-# Backend droplet: Postgres (Medusa + CMS databases), Redis, MinIO, imgproxy, Meilisearch, Medusa.
+# Backend droplet: Postgres (Medusa + CMS databases), Redis, MinIO, imgproxy, Meilisearch, Medusa,
+# and the optional Fashion Image Protection Engine (image-protection + imagesorcery).
 # Lives at /opt/fecs/backend on the server. Run through scripts/deploy.sh.
 #
 # Values come from two files that scripts/deploy.sh manages:
@@ -158,6 +159,61 @@ services:
       resources:
         limits: { memory: 512m }
     logging: *logging
+  # Fashion Image Protection Engine. The storefront calls this over the private
+  # VPC; it is never published on the public interface. Original media stays in
+  # MinIO under cms/originals (no public policy), only protected derivatives in
+  # cms/media are readable through imgproxy.
+  image-protection:
+    image: fecs-image-protection:${IMAGE_TAG:?run scripts/deploy.sh release backend}
+    restart: unless-stopped
+    environment:
+      BIBAE_ENV: production
+      BIBAE_API_KEY: ${IMAGE_PROTECTION_API_KEY:-}
+      BIBAE_WATERMARK_SECRET: ${IMAGE_PROTECTION_WATERMARK_SECRET:-}
+      BIBAE_WATERMARK_KEY_ID: ${IMAGE_PROTECTION_WATERMARK_KEY_ID:-prod-v1}
+      BIBAE_DETECTOR_MODE: imagesorcery
+      BIBAE_IMAGESORCERY_URL: http://imagesorcery:8000/mcp
+      BIBAE_IMAGESORCERY_MODEL: ${IMAGE_PROTECTION_IMAGESORCERY_MODEL:-yoloe-11s-seg-pf.pt}
+      BIBAE_WORK_DIR: /work
+      BIBAE_MAX_MASTER_SIDE: "2048"
+      BIBAE_MIN_VERIFIABLE_WIDTH: "640"
+      BIBAE_DETECTOR_TIMEOUT_SECONDS: "120"
+    volumes:
+      - image_protection_work:/work
+    depends_on:
+      imagesorcery: { condition: service_healthy }
+    ports: ["${BACKEND_PRIVATE_IP:?}:8090:8080"]
+    deploy:
+      resources:
+        limits: { memory: 768m }
+    logging: *logging
+  # Object/person segmentation for safe logo placement. No host port: only the
+  # protection engine can call it on the compose network.
+  imagesorcery:
+    image: fecs-imagesorcery:${IMAGE_TAG:?run scripts/deploy.sh release backend}
+    restart: unless-stopped
+    environment:
+      IMAGESORCERY_AVAILABLE_PATHS: /work
+    volumes:
+      - image_protection_work:/work
+      - imagesorcery_models:/usr/local/lib/python3.11/models
+    expose: ["8000"]
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import socket; s=socket.create_connection(('127.0.0.1',8000),2); s.close()",
+        ]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 90s
+    deploy:
+      resources:
+        limits: { memory: 1536m }
+    logging: *logging
 
   # Product search. Reachable only inside the compose network (no published
   # port): Medusa queries it and the storefront goes through Medusa. The index is
@@ -183,7 +239,8 @@ services:
         limits: { memory: 384m }
     logging: *logging
 
-  # One-shot: creates the two buckets and sets their public-read policies.
+  # One-shot: creates the two buckets. ecommerce-media keeps its public
+  # derivative policy; ecommerce-medusa is private once MEDUSA_MEDIA_PRIVATE=true.
   minio-init:
     image: amazon/aws-cli:2.27.50
     profiles: [tools]
@@ -193,6 +250,7 @@ services:
       AWS_ACCESS_KEY_ID: ${MINIO_ROOT_USER:?}
       AWS_SECRET_ACCESS_KEY: ${MINIO_ROOT_PASSWORD:?}
       AWS_DEFAULT_REGION: us-east-1
+      MEDUSA_MEDIA_PRIVATE: ${MEDUSA_MEDIA_PRIVATE:-false}
     volumes:
       - ./minio:/policies:ro
     entrypoint:
@@ -206,8 +264,15 @@ services:
         done
         aws --endpoint-url http://minio:9000 s3api put-bucket-policy \
           --bucket ecommerce-media --policy file:///policies/public-read-media.json
-        aws --endpoint-url http://minio:9000 s3api put-bucket-policy \
-          --bucket ecommerce-medusa --policy file:///policies/public-read-medusa.json
+        if [ "$$MEDUSA_MEDIA_PRIVATE" = "true" ]; then
+          aws --endpoint-url http://minio:9000 s3api delete-bucket-policy \
+            --bucket ecommerce-medusa 2>/dev/null || true
+          echo "ecommerce-medusa is private"
+        else
+          aws --endpoint-url http://minio:9000 s3api put-bucket-policy \
+            --bucket ecommerce-medusa --policy file:///policies/public-read-medusa.json
+          echo "ecommerce-medusa is public; run scripts/deploy.sh lock-medusa-media"
+        fi
         echo "buckets ready"
     logging: *logging
 
@@ -253,3 +318,5 @@ volumes:
   redis_data:
   minio_data:
   meili_data:
+  image_protection_work:
+  imagesorcery_models:

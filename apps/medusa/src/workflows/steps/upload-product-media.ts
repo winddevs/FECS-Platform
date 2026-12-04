@@ -1,46 +1,193 @@
+import type { IFileModuleService } from "@medusajs/framework/types";
+import { MedusaError, Modules } from "@medusajs/framework/utils";
 import { createStep, StepResponse } from "@medusajs/framework/workflows-sdk";
-import { MedusaError } from "@medusajs/framework/utils";
 
+import {
+  contentTypeForFilename,
+  medusaMediaBases,
+  resolveMediaSource,
+} from "../../lib/media/medusa-media";
+import type {
+  ProductMediaMapping,
+  UploadedProductImage,
+  UploadedVariantThumbnail,
+} from "../../lib/media/product-media-updates";
 import { PAYLOAD_MODULE } from "../../modules/payload";
 import type PayloadModuleService from "../../modules/payload/service";
 
 type ProductImageData = {
   id: string;
   thumbnail?: string | null;
-  images?: Array<{ id: string; url: string }>;
+  metadata?: Record<string, unknown> | null;
+  images?: Array<{
+    id: string;
+    url: string;
+    metadata?: Record<string, unknown> | null;
+  }> | null;
+  variants?: Array<{
+    id: string;
+    thumbnail?: string | null;
+    metadata?: Record<string, unknown> | null;
+  }> | null;
 };
 
 type StepInput = {
   products: ProductImageData[];
 };
 
-type MediaUpload = {
-  productId: string;
-  thumbnailId: number | null;
-  imageIds: number[];
+type UploadedMedia = {
+  id: number;
+  url: string;
 };
 
+/**
+ * Uploads every product original to Payload and returns the mapping used to
+ * rewrite Medusa product records to protected public derivatives.
+ *
+ * Originals are read through the file module, so this works while
+ * `ecommerce-medusa` is private. Re-running the step reuses the Payload media
+ * recorded in metadata instead of creating duplicates.
+ */
 export const uploadProductMediaStep = createStep(
   "upload-product-media",
   async ({ products }: StepInput, { container }) => {
     const payloadService: PayloadModuleService =
       container.resolve(PAYLOAD_MODULE);
-    const allMediaIds: number[] = [];
-    const results: MediaUpload[] = [];
+    const fileService = container.resolve<IFileModuleService>(Modules.FILE);
+    const bases = medusaMediaBases();
+    const uploadedMediaIds: number[] = [];
+    const results: ProductMediaMapping[] = [];
+
+    const uploadOriginal = async (key: string): Promise<UploadedMedia> => {
+      const buffer = await fileService.getAsBuffer(key);
+      const filename = key.split("/").pop() || key;
+      const result = await payloadService.uploadBuffer(
+        buffer,
+        filename,
+        contentTypeForFilename(filename)
+      );
+      return { id: result.doc.id, url: result.doc.url };
+    };
+
+    const resolveStoredSource = (
+      url: string,
+      metadata: Record<string, unknown>,
+      fields: { key: string; id: string; url: string }
+    ): {
+      key: string | null;
+      reusableId: number | null;
+      reusableUrl: string | null;
+    } => {
+      try {
+        return resolveMediaSource(url, metadata, fields, bases);
+      } catch (error) {
+        throw new MedusaError(
+          MedusaError.Types.INVALID_DATA,
+          error instanceof Error ? error.message : "Invalid media metadata"
+        );
+      }
+    };
+
+    const resolveSource = (url: string, metadata: Record<string, unknown>) =>
+      resolveStoredSource(url, metadata, {
+        key: "medusa_file_key",
+        id: "payload_media_id",
+        url: "payload_url",
+      });
+
+    const resolveThumbnail = async (
+      sourceUrl: string,
+      metadata: Record<string, unknown>,
+      imageMappings: UploadedProductImage[]
+    ): Promise<{
+      thumbnailId: number | null;
+      thumbnailUrl: string | null;
+      medusaThumbnailKey: string | null;
+    }> => {
+      const matchingImage = imageMappings.find(
+        (image) => image.url === sourceUrl
+      );
+      if (matchingImage) {
+        return {
+          thumbnailId: matchingImage.payloadId,
+          thumbnailUrl: matchingImage.payloadUrl,
+          medusaThumbnailKey: matchingImage.medusaFileKey,
+        };
+      }
+
+      const {
+        key: medusaThumbnailKey,
+        reusableId: reusableThumbnailId,
+        reusableUrl: reusableThumbnailUrl,
+      } = resolveStoredSource(sourceUrl, metadata, {
+        key: "medusa_thumbnail_key",
+        id: "payload_thumbnail_id",
+        url: "payload_thumbnail_url",
+      });
+
+      if (reusableThumbnailId !== null && reusableThumbnailUrl) {
+        return {
+          thumbnailId: reusableThumbnailId,
+          thumbnailUrl: reusableThumbnailUrl,
+          medusaThumbnailKey,
+        };
+      }
+
+      const uploaded = medusaThumbnailKey
+        ? await uploadOriginal(medusaThumbnailKey)
+        : await payloadService.uploadFile(sourceUrl).then((result) => ({
+            id: result.doc.id,
+            url: result.doc.url,
+          }));
+      uploadedMediaIds.push(uploaded.id);
+      return {
+        thumbnailId: uploaded.id,
+        thumbnailUrl: uploaded.url,
+        medusaThumbnailKey,
+      };
+    };
 
     for (const product of products) {
-      const productImages = product.images || [];
-      let thumbnailId: number | null = null;
-      const imageIds: number[] = [];
+      const productImages = product.images ?? [];
+      const productMetadata = product.metadata ?? {};
 
       const uploadResults = await Promise.allSettled(
-        productImages.map(async (image) => {
-          const result = await payloadService.uploadFile(image.url);
-          const mediaId = result.doc.id;
-          return { url: image.url, mediaId };
+        productImages.map(async (image): Promise<UploadedProductImage> => {
+          const metadata = image.metadata ?? {};
+          const { key, reusableId, reusableUrl } = resolveSource(
+            image.url,
+            metadata
+          );
+
+          if (reusableId !== null && reusableUrl) {
+            return {
+              id: image.id,
+              url: image.url,
+              payloadId: reusableId,
+              payloadUrl: reusableUrl,
+              medusaFileKey: key,
+            };
+          }
+
+          const uploaded = key
+            ? await uploadOriginal(key)
+            : await payloadService.uploadFile(image.url).then((result) => ({
+                id: result.doc.id,
+                url: result.doc.url,
+              }));
+          uploadedMediaIds.push(uploaded.id);
+
+          return {
+            id: image.id,
+            url: image.url,
+            payloadId: uploaded.id,
+            payloadUrl: uploaded.url,
+            medusaFileKey: key,
+          };
         })
       );
 
+      const imageMappings: UploadedProductImage[] = [];
       for (const upload of uploadResults) {
         if (upload.status === "rejected") {
           throw new MedusaError(
@@ -48,32 +195,83 @@ export const uploadProductMediaStep = createStep(
             `Failed to upload image for product ${product.id}: ${upload.reason}`
           );
         }
-        const { url, mediaId } = upload.value;
-        allMediaIds.push(mediaId);
-        imageIds.push(mediaId);
+        imageMappings.push(upload.value);
+      }
 
-        if (product.thumbnail && url === product.thumbnail) {
-          thumbnailId = mediaId;
+      let thumbnailId: number | null = null;
+      let thumbnailUrl: string | null = null;
+      let medusaThumbnailKey: string | null = null;
+      const thumbnailCache = new Map<
+        string,
+        {
+          thumbnailId: number | null;
+          thumbnailUrl: string | null;
+          medusaThumbnailKey: string | null;
         }
+      >();
+
+      if (product.thumbnail) {
+        const thumbnail = await resolveThumbnail(
+          product.thumbnail,
+          productMetadata,
+          imageMappings
+        );
+        thumbnailId = thumbnail.thumbnailId;
+        thumbnailUrl = thumbnail.thumbnailUrl;
+        medusaThumbnailKey = thumbnail.medusaThumbnailKey;
+        thumbnailCache.set(product.thumbnail, thumbnail);
       }
 
-      if (product.thumbnail && !thumbnailId) {
-        const result = await payloadService.uploadFile(product.thumbnail);
-        thumbnailId = result.doc.id;
-        allMediaIds.push(thumbnailId);
+      const variantMappings: UploadedVariantThumbnail[] = [];
+      for (const variant of product.variants ?? []) {
+        if (!variant.thumbnail) {
+          variantMappings.push({
+            id: variant.id,
+            sourceThumbnailUrl: null,
+            payloadThumbnailId: null,
+            thumbnailUrl: null,
+            medusaThumbnailKey: null,
+          });
+          continue;
+        }
+        const cached = thumbnailCache.get(variant.thumbnail);
+        const thumbnail =
+          cached ??
+          (await resolveThumbnail(
+            variant.thumbnail,
+            variant.metadata ?? {},
+            imageMappings
+          ));
+        thumbnailCache.set(variant.thumbnail, thumbnail);
+        variantMappings.push({
+          id: variant.id,
+          sourceThumbnailUrl: variant.thumbnail,
+          payloadThumbnailId: thumbnail.thumbnailId,
+          thumbnailUrl: thumbnail.thumbnailUrl,
+          medusaThumbnailKey: thumbnail.medusaThumbnailKey,
+        });
       }
 
-      results.push({ productId: product.id, thumbnailId, imageIds });
+      results.push({
+        productId: product.id,
+        thumbnailId,
+        imageIds: imageMappings.map((image) => image.payloadId),
+        thumbnailUrl,
+        sourceThumbnailUrl: product.thumbnail ?? null,
+        medusaThumbnailKey,
+        images: imageMappings,
+        variants: variantMappings,
+      });
     }
 
-    return new StepResponse(results, { allMediaIds });
+    return new StepResponse(results, { uploadedMediaIds });
   },
   async (compensateData, { container }) => {
     if (!compensateData) return;
 
-    const { allMediaIds } = compensateData;
+    const { uploadedMediaIds } = compensateData;
 
-    if (allMediaIds.length === 0) return;
+    if (uploadedMediaIds.length === 0) return;
 
     const payloadService: PayloadModuleService =
       container.resolve(PAYLOAD_MODULE);
@@ -81,7 +279,7 @@ export const uploadProductMediaStep = createStep(
     await payloadService.delete("media", {
       where: {
         id: {
-          in: allMediaIds.join(","),
+          in: uploadedMediaIds.join(","),
         },
       },
     });

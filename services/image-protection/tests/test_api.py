@@ -1,0 +1,63 @@
+from __future__ import annotations
+
+import asyncio
+import base64
+import json
+
+import httpx
+
+from biba_image_protection.api import create_app, get_engine
+from biba_image_protection.engine import ImageProtectionEngine
+
+
+def _decode_manifest_header(value: str) -> dict[str, object]:
+    padding = "=" * (-len(value) % 4)
+    return json.loads(base64.urlsafe_b64decode(value + padding))
+
+
+def test_http_protect_and_verify_round_trip(
+    engine: ImageProtectionEngine, synthetic_image_bytes: bytes
+) -> None:
+    app = create_app()
+    app.dependency_overrides[get_engine] = lambda: engine
+
+    async def run() -> None:
+        transport = httpx.ASGITransport(app=app)
+        async with httpx.AsyncClient(
+            transport=transport, base_url="http://engine.test"
+        ) as client:
+            health = await client.get("/healthz")
+            assert health.status_code == 200
+            assert health.json()["status"] == "ok"
+
+            profiles = await client.get("/v1/profiles")
+            assert profiles.status_code == 200
+            assert len(profiles.json()["profiles"]) == 3
+
+            protected = await client.post(
+                "/v1/protect",
+                files={"file": ("studio.jpg", synthetic_image_bytes, "image/jpeg")},
+                data={"profile": "ecommerce", "visible_mode": "auto"},
+            )
+            assert protected.status_code == 200, protected.text
+            assert protected.headers["content-type"] == "image/png"
+            assert protected.headers["x-bibae-protection-status"] == "protected"
+            watermark_id = protected.headers["x-bibae-watermark-id"]
+            assert watermark_id.startswith("bb_")
+            manifest = _decode_manifest_header(protected.headers["x-bibae-manifest"])
+            assert manifest["watermark_id"] == watermark_id
+            assert manifest["provenance"]["self_verified"] is True
+
+            verified = await client.post(
+                "/v1/verify",
+                files={"file": ("protected.png", protected.content, "image/png")},
+                data={
+                    "manifest": json.dumps(manifest),
+                    "watermark_id": watermark_id,
+                },
+            )
+            assert verified.status_code == 200, verified.text
+            assert verified.json()["valid"] is True
+            assert verified.json()["watermark_id"] == watermark_id
+
+    asyncio.run(run())

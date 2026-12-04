@@ -2,6 +2,7 @@ import * as migration_20250923_000738 from "./20250923_000738";
 import * as migration_20250924_131937 from "./20250924_131937";
 import * as migration_20260624_195826 from "./20260624_195826";
 import * as migration_20261011_034331_add_vietnamese_locale from "./20261011_034331_add_vietnamese_locale";
+import * as migration_20261204_074243_image_protection from "./20261204_074243_image_protection";
 
 export const migrations = [
   {
@@ -23,5 +24,10 @@ export const migrations = [
     up: migration_20261011_034331_add_vietnamese_locale.up,
     down: migration_20261011_034331_add_vietnamese_locale.down,
     name: "20261011_034331_add_vietnamese_locale",
+  },
+  {
+    up: migration_20261204_074243_image_protection.up,
+    down: migration_20261204_074243_image_protection.down,
+    name: "20261204_074243_image_protection",
   },
 ];

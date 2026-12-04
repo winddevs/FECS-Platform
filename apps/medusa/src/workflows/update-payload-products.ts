@@ -4,8 +4,12 @@ import {
   when,
   WorkflowResponse,
 } from "@medusajs/framework/workflows-sdk";
-import { useQueryGraphStep } from "@medusajs/medusa/core-flows";
+import {
+  updateProductsWorkflow,
+  useQueryGraphStep,
+} from "@medusajs/medusa/core-flows";
 
+import { buildProductMediaUpdates } from "../lib/media/product-media-updates";
 import {
   PayloadCollectionItem,
   PayloadUpsertData,
@@ -31,7 +35,11 @@ export const updatePayloadProductsWorkflow = createWorkflow(
         "created_at",
         "updated_at",
         "thumbnail",
+        "metadata",
         "images.*",
+        "images.metadata",
+        "variants.*",
+        "variants.metadata",
         "payload_product.*",
       ],
       filters: {
@@ -46,47 +54,51 @@ export const updatePayloadProductsWorkflow = createWorkflow(
       products,
     });
 
-    const updateData = transform(
-      { products, mediaMappings },
-      (data) => {
-        const mediaMap = new Map(
-          data.mediaMappings.map((m) => [m.productId, m])
-        );
-        const items: PayloadUpsertData[] = [];
-
-        data.products.forEach((product) => {
-          // @ts-expect-error
-          const payloadProduct =
-            product.payload_product as PayloadCollectionItem;
-          if (!payloadProduct) return;
-
-          const media = mediaMap.get(product.id);
-          const update: PayloadUpsertData = {
-            id: payloadProduct.id,
-            title: product.title,
-            subtitle: product.subtitle || "",
-            description: product.description || "",
-            status: product.status,
-            updatedAt: product.updated_at as string,
-          };
-
-          if (media?.thumbnailId) {
-            update.thumbnail = media.thumbnailId;
-          }
-
-          if (media?.imageIds?.length) {
-            update.images = media.imageIds.map((id) => ({ image: id }));
-          }
-
-          items.push(update);
-        });
-
-        return {
-          collection: "products",
-          items,
-        };
-      }
+    const productMediaUpdates = transform({ products, mediaMappings }, (data) =>
+      buildProductMediaUpdates(data.products, data.mediaMappings)
     );
+
+    updateProductsWorkflow.runAsStep({
+      input: {
+        products: productMediaUpdates,
+      },
+    });
+
+    const updateData = transform({ products, mediaMappings }, (data) => {
+      const mediaMap = new Map(data.mediaMappings.map((m) => [m.productId, m]));
+      const items: PayloadUpsertData[] = [];
+
+      data.products.forEach((product) => {
+        // @ts-expect-error
+        const payloadProduct = product.payload_product as PayloadCollectionItem;
+        if (!payloadProduct) return;
+
+        const media = mediaMap.get(product.id);
+        const update: PayloadUpsertData = {
+          id: payloadProduct.id,
+          title: product.title,
+          subtitle: product.subtitle || "",
+          description: product.description || "",
+          status: product.status,
+          updatedAt: product.updated_at as string,
+        };
+
+        if (media?.thumbnailId) {
+          update.thumbnail = media.thumbnailId;
+        }
+
+        if (media?.imageIds?.length) {
+          update.images = media.imageIds.map((id) => ({ image: id }));
+        }
+
+        items.push(update);
+      });
+
+      return {
+        collection: "products",
+        items,
+      };
+    });
 
     const result = when(
       { updateData },

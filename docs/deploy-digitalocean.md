@@ -331,8 +331,9 @@ Consequences:
   a limited user (`mc`) are no longer published. Anyone who gets `.env` gets the
   storage. Keep file permissions and the firewall tight.
 - Two buckets are created: `ecommerce-media` (Payload CMS media, public read for
-  `cms/media/*` only) and `ecommerce-medusa` (Medusa product images, **everything
-  in it is public read**). Do not store private files in `ecommerce-medusa`.
+  `cms/media/*` only) and `ecommerce-medusa` (Medusa originals). New installs
+  keep `ecommerce-medusa` private from the first `release backend`; an existing
+  install becomes private after `scripts/deploy.sh lock-medusa-media` (§6.1.2).
 - Browsers upload to `https://s3.bibaestudios.com` directly with presigned URLs
   (Payload `clientUploads`). CORS is allowed for `https://bibaestudios.com` and
   `https://www.bibaestudios.com` only.
@@ -358,8 +359,9 @@ What is in place once it is on:
   the Cloudflare rules below cannot be skipped by going to the droplet directly.
   nginx also limits a visitor to 20 cache misses a second (`zone=img`).
 - Payload media shown through `Media`/`PayloadImage` and the product cards and
-  gallery use it. Medusa-only product photos (`ecommerce-medusa`), the cart and the
-  search box still go through the Next.js optimizer.
+  gallery use it. Product photos added in Medusa Admin are copied to Payload by
+  the product sync and then use the same protected derivatives. The cart and
+  the search box still go through the Next.js optimizer.
 
 **Turn it on** (the order matters; nothing changes for visitors until the last step):
 
@@ -416,11 +418,16 @@ Cloudflare (_Caching > Purge > Hostname_).
 backend droplet watch `scripts/deploy.sh status` after the first large upload;
 imgproxy rejects sources over 50 MP or 50 MB.
 
-**What this does not protect.** The original files stay public:
+**What this does not protect.** Without the optional image protection engine,
+the original files stay public:
 `https://s3.bibaestudios.com/ecommerce-media/cms/media/<name>` returns the
-full-size upload, and everything in `ecommerce-medusa` (photos added in Medusa
-Admin) is public too. A picture that a browser can show can always be saved, so
-the aim is to make bulk copying slow and the public copies small, not impossible.
+full-size upload. With the engine enabled, new CMS originals move to the
+private `cms/originals/` prefix, but legacy objects remain public until the
+backfill in §6.1.1 has run. Medusa originals in `ecommerce-medusa` are private
+on new installs; on an existing install run `scripts/deploy.sh lock-medusa-media`
+(§6.1.2). A picture that a browser can show can always be
+saved, so the aim is to make bulk copying slow and the public copies small, not
+impossible.
 
 The originals are not closed yet because the site still reads them directly:
 
@@ -439,6 +446,80 @@ allows videos only. Add a watermark at the same time: imgproxy needs a logo file
 Legal measures (a copyright clause in the terms, keeping the originals as proof)
 work alongside the technical ones.
 
+### 6.1.1 Fashion Image Protection Engine (optional)
+
+The engine adds a visible brand mark, keeps it off detected people/garments, and
+embeds an authenticated provenance watermark. It runs on the backend droplet
+next to MinIO; ImageSorcery has no public port and the engine listens only on the
+private VPC address (`<backend private IP>:8090`).
+
+```bash
+scripts/deploy.sh release backend       # first release, or after changing it
+scripts/deploy.sh image-protection      # build/ship engine + ImageSorcery, start them
+scripts/deploy.sh release store         # enable IMAGE_PROTECTION_URL in Payload
+```
+
+`image-protection` writes the engine URL and API key into the store `.env`, so
+the two services share a secret without putting it in git. It also sets
+`IMAGE_PROTECTION_ALLOW_UNPROTECTED=false`: GIF, SVG and video uploads are
+rejected while protection is on, because the raster engine cannot protect them.
+Use `scripts/prepare-video.sh` for video and only then opt into the legacy
+pass-through with `IMAGE_PROTECTION_ALLOW_UNPROTECTED=true`.
+
+**Memory.** The engine is limited to 768 MB and ImageSorcery to 1536 MB. Use a
+4 GiB backend droplet; the 2 GiB demo droplet does not have enough headroom.
+The ImageSorcery image is large (CPU PyTorch + YOLOE), so the first build and
+ship takes longer than the Medusa image.
+
+**Existing media.** New uploads go to the private `cms/originals/` prefix and
+only protected derivatives are public under `cms/media/`. Media uploaded before
+this feature stays public until it is backfilled:
+
+```bash
+cd apps/store
+DRY_RUN=1 pnpm exec payload run scripts/backfill-image-protection.ts
+pnpm exec payload run scripts/backfill-image-protection.ts
+```
+
+The script needs the same environment as the app plus `IMAGE_PROTECTION_URL`
+and `IMAGE_PROTECTION_API_KEY`. It copies originals to the private prefix first,
+then replaces the public objects and records the provenance manifest.
+
+### 6.1.2 Locking the Medusa originals
+
+Medusa Admin uploads go to `ecommerce-medusa`. New installs keep that bucket
+private from the first release: `S3_FILE_URL` is
+`https://<api domain>/admin/media`, and the admin dashboard loads originals
+through the authenticated `/admin/media/:key` route (session cookie,
+`catalog:read`). The product sync copies each original to Payload and rewrites
+the product's `thumbnail`/`images` to the protected derivatives, so the
+storefront, cart and orders never need the private bucket.
+An install created before this change still has a public bucket and product
+records that point at `https://<s3 domain>/ecommerce-medusa/...`. Lock it once,
+after `image-protection` and a `release backend` that contains the media route:
+
+```bash
+scripts/deploy.sh lock-medusa-media --dry-run   # count products, change nothing
+scripts/deploy.sh lock-medusa-media             # backfill, then close the bucket
+```
+
+The command:
+
+1. runs `backfill-product-media` in a one-shot Medusa container. It downloads
+   each original through the file module (authenticated S3, works while the
+   bucket is public or private), uploads it to Payload, and stores
+   `medusa_file_key`, `payload_media_id` and `payload_url` on the image plus the
+   thumbnail references on the product and its variants. Existing cart and
+   order line items get the same old-URL to protected-URL rewrite;
+2. sets `S3_FILE_URL=https://<api domain>/admin/media` and
+   `MEDUSA_MEDIA_PRIVATE=true` in the backend `.env`;
+3. runs `minio-init`, which deletes the `ecommerce-medusa` public policy, and
+   restarts Medusa.
+   It is safe to repeat: media already recorded in metadata is reused, not
+   uploaded again. `--dry-run` only reports how many products still need migration.
+   Until the command runs, `minio-init` keeps the legacy public policy so an
+   existing install does not break before the backfill.
+
 ### 6.2 Media on Cloudflare R2, and protecting the videos
 
 Plan: the CMS media library (images and videos, bucket `ecommerce-media`, prefix
@@ -453,7 +534,8 @@ Plan: the CMS media library (images and videos, bucket `ecommerce-media`, prefix
 - MinIO is an archived project and has no backup; R2 is managed.
 - imgproxy reads with a read-only token instead of the MinIO root key.
 
-Medusa product photos (`ecommerce-medusa`) stay on MinIO.
+Medusa originals (`ecommerce-medusa`) stay on MinIO and are private; only the
+protected Payload derivatives are public.
 
 **What protects the videos** (a video that a browser can play can always be saved;
 these layers stop embedding, bulk copying and unmarked copies):

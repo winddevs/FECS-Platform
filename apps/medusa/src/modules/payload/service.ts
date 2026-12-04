@@ -188,31 +188,16 @@ export default class PayloadModuleService {
     return result;
   }
 
-  async uploadFile(
-    fileUrl: string,
-    filename?: string
+  async uploadBuffer(
+    buffer: Buffer,
+    filename: string,
+    mimeType: string
   ): Promise<{ doc: { id: number; url: string } }> {
-    const downloadResponse = await fetch(fileUrl);
-
-    if (!downloadResponse.ok) {
-      throw new MedusaError(
-        MedusaError.Types.UNEXPECTED_STATE,
-        `Failed to download file from ${fileUrl}: ${downloadResponse.statusText}`
-      );
-    }
-
-    const arrayBuffer = await downloadResponse.arrayBuffer();
-    const blob = new Blob([arrayBuffer], {
-      type:
-        downloadResponse.headers.get("content-type") || "image/jpeg",
+    const blob = new Blob([new Uint8Array(buffer)], {
+      type: mimeType || "application/octet-stream",
     });
-    const name =
-      filename ||
-      fileUrl.split("/").pop() ||
-      `image-${Date.now()}`;
-
     const formData = new FormData();
-    formData.append("file", blob, name);
+    formData.append("file", blob, filename);
 
     const url = `${this.baseUrl}/media?is_from_medusa=true`;
     const response = await fetch(url, {
@@ -234,6 +219,35 @@ export default class PayloadModuleService {
     }
 
     return response.json();
+  }
+
+  async uploadFile(
+    fileUrl: string,
+    filename?: string
+  ): Promise<{ doc: { id: number; url: string } }> {
+    const downloadResponse = await fetch(fileUrl);
+
+    if (!downloadResponse.ok) {
+      throw new MedusaError(
+        MedusaError.Types.UNEXPECTED_STATE,
+        `Failed to download file from ${fileUrl}: ${downloadResponse.statusText}`
+      );
+    }
+
+    const arrayBuffer = await downloadResponse.arrayBuffer();
+    const mimeType =
+      downloadResponse.headers.get("content-type")?.split(";")[0]?.trim() ||
+      "image/jpeg";
+    const rawName = fileUrl.split("/").pop()?.split(/[?#]/)[0] ?? "";
+    let decodedName = rawName;
+    try {
+      decodedName = decodeURIComponent(rawName);
+    } catch {
+      // Keep the raw name when the URL contains a malformed escape.
+    }
+    const name = filename || decodedName || `image-${Date.now()}`;
+
+    return this.uploadBuffer(Buffer.from(arrayBuffer), name, mimeType);
   }
 
   async list(filter: { product_id: string | string[] }) {

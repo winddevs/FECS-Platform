@@ -401,6 +401,7 @@ Tránh dùng hai khối này, vì code hiện chưa dùng được chúng:
 - Khi ảnh được lưu lại (cắt ảnh, đổi điểm lấy nét), địa chỉ ảnh đổi tham số phiên bản, nên trình duyệt và CDN tải bản mới.
 - Dán URL: chỉ cho phép một vài tên miền kiểm thử. Hãy tải tệp lên trực tiếp.
 - **Video:** nên thêm watermark trước khi tải: `scripts/prepare-video.sh clip.mov --logo logo.png`. Chi tiết bảo vệ ảnh và video: [deploy-digitalocean.md](deploy-digitalocean.md) mục 6.
+- **Khi bật Fashion Image Protection:** ảnh JPG/PNG/WebP/AVIF/HEIC được đóng dấu theo **Watermark profile** (`Editorial / Luxury`, `E-commerce`, `Social Media`) và có watermark ẩn. Bản gốc nằm ở vùng private; chỉ bản đã bảo vệ được hiển thị. GIF, SVG và video bị từ chối để tránh tưởng nhầm là đã được bảo vệ. Chỉ đặt `IMAGE_PROTECTION_ALLOW_UNPROTECTED=true` khi đã có quy trình bảo vệ riêng cho các định dạng đó. Ảnh gốc do Medusa Admin tải lên nằm trong bucket `ecommerce-medusa` private; storefront, giỏ hàng và đơn hàng dùng bản đã bảo vệ từ Payload. Với bản cài cũ, chạy `scripts/deploy.sh lock-medusa-media --dry-run` rồi `scripts/deploy.sh lock-medusa-media` sau khi đã bật image protection.
 
 ### 5.7 Biểu mẫu
 

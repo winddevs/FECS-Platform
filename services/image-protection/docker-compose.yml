@@ -1,0 +1,40 @@
+services:
+  imagesorcery:
+    build:
+      context: .
+      dockerfile: Dockerfile.imagesorcery
+    environment:
+      IMAGESORCERY_AVAILABLE_PATHS: /work
+    volumes:
+      - protection-work:/work
+      - imagesorcery-models:/usr/local/lib/python3.11/models
+    expose:
+      - "8000"
+    restart: unless-stopped
+
+  image-protection:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    depends_on:
+      imagesorcery:
+        condition: service_healthy
+    environment:
+      BIBAE_ENV: development
+      BIBAE_API_KEY: ${BIBAE_API_KEY:-local-development-key}
+      BIBAE_WATERMARK_SECRET: ${BIBAE_WATERMARK_SECRET:-local-development-only-change-me-32-bytes}
+      BIBAE_WATERMARK_KEY_ID: ${BIBAE_WATERMARK_KEY_ID:-local-v1}
+      BIBAE_DETECTOR_MODE: imagesorcery
+      BIBAE_IMAGESORCERY_URL: http://imagesorcery:8000/mcp
+      BIBAE_IMAGESORCERY_MODEL: ${BIBAE_IMAGESORCERY_MODEL:-yoloe-11s-seg-pf.pt}
+      BIBAE_WORK_DIR: /work
+      BIBAE_DETECTOR_TIMEOUT_SECONDS: "120"
+    volumes:
+      - protection-work:/work
+    ports:
+      - "127.0.0.1:8090:8080"
+    restart: unless-stopped
+
+volumes:
+  protection-work:
+  imagesorcery-models:

@@ -272,6 +272,30 @@ export interface CalloutBlock {
 export interface Media {
   id: number;
   alt?: string | null;
+  /**
+   * Applies the next time an image is uploaded. Re-upload to re-protect an existing file.
+   */
+  watermarkProfile?: ("editorial" | "ecommerce" | "social") | null;
+  visibleWatermarkMode?: ("auto" | "omit") | null;
+  /**
+   * Required for Social Media. Editorial and E-commerce may omit it by default.
+   */
+  campaignAllowVisibleOmit?: boolean | null;
+  protectionStatus?:
+    | ("pending" | "protected" | "manual_review" | "unprotected" | "failed")
+    | null;
+  watermarkId?: string | null;
+  protectionManifest?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  protectionError?: string | null;
+  protectedAt?: string | null;
   prefix?: string | null;
   updatedAt: string;
   createdAt: string;
@@ -2265,6 +2289,14 @@ export interface PostsSelect<T extends boolean = true> {
  */
 export interface MediaSelect<T extends boolean = true> {
   alt?: T;
+  watermarkProfile?: T;
+  visibleWatermarkMode?: T;
+  campaignAllowVisibleOmit?: T;
+  protectionStatus?: T;
+  watermarkId?: T;
+  protectionManifest?: T;
+  protectionError?: T;
+  protectedAt?: T;
   prefix?: T;
   updatedAt?: T;
   createdAt?: T;

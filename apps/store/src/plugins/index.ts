@@ -14,6 +14,10 @@ import { Plugin } from "payload";
 
 import { requireCaptcha } from "@/hooks/requireCaptcha";
 import { revalidateRedirects } from "@/hooks/revalidateRedirects";
+import {
+  ORIGINAL_MEDIA_PREFIX,
+  PUBLIC_MEDIA_PREFIX,
+} from "@/lib/image-protection/config";
 import { Page, Post } from "@/payload-types";
 import { translateAdminLabels } from "@/plugins/translateAdminLabels";
 import { beforeSyncWithSearch } from "@/search/beforeSync";
@@ -32,7 +36,7 @@ const generateURL: GenerateURL<Post | Page> = ({ doc }) => {
   return doc?.slug ? `${url}/${doc.slug}` : url;
 };
 
-const prefix = "cms/media";
+const prefix = ORIGINAL_MEDIA_PREFIX;
 
 export const plugins: Plugin[] = [
   redirectsPlugin({
@@ -120,7 +124,7 @@ export const plugins: Plugin[] = [
         // The file name goes into a URL path, so spaces and non-Latin letters
         // (e.g. "áo thun.png") must be encoded.
         generateFileURL: ({ filename }: { filename: string }) => {
-          return `${process.env.S3_FILE_URL}/${prefix}/${encodeURIComponent(filename)}`;
+          return `${process.env.S3_FILE_URL}/${PUBLIC_MEDIA_PREFIX}/${encodeURIComponent(filename)}`;
         },
       },
     },

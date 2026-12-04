@@ -160,7 +160,8 @@ server {
 # Payload uploads straight from the browser with presigned URLs
 # (clientUploads: true), so this host must be public. Writes need a signature;
 # anonymous reads work only for the public prefixes set by minio-init
-# (ecommerce-media/cms/media/*, ecommerce-medusa/*). The console is not exposed.
+# (ecommerce-media/cms/media/*; ecommerce-medusa is private once
+# MEDUSA_MEDIA_PRIVATE=true). The console is not exposed.
 
 server {
     listen 443 ssl http2;

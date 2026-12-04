@@ -1,0 +1,192 @@
+from __future__ import annotations
+
+import asyncio
+import io
+from dataclasses import replace
+
+import numpy as np
+import pytest
+from PIL import Image
+
+from biba_image_protection.detector import DisabledDetector
+from biba_image_protection.engine import (
+    ImageProtectionEngine,
+    ProtectionError,
+    ProtectOptions,
+)
+from biba_image_protection.placement import (
+    choose_safe_placement,
+    logo_size_for,
+    margin_for,
+)
+from biba_image_protection.profiles import PROFILES, can_omit_visible, get_profile
+from biba_image_protection.provenance import (
+    decode_payload,
+    encode_payload,
+    new_watermark_id,
+)
+
+
+def test_brand_profiles_match_the_approved_starting_ranges() -> None:
+    editorial = get_profile("editorial")
+    ecommerce = get_profile("ecommerce")
+    social = get_profile("social")
+
+    assert (editorial.logo_width.minimum, editorial.logo_width.maximum) == (0.05, 0.06)
+    assert (ecommerce.logo_width.minimum, ecommerce.logo_width.maximum) == (0.06, 0.08)
+    assert (social.logo_width.minimum, social.logo_width.maximum) == (0.08, 0.10)
+    assert (editorial.opacity.minimum, editorial.opacity.maximum) == (0.20, 0.25)
+    assert (ecommerce.opacity.minimum, ecommerce.opacity.maximum) == (0.25, 0.35)
+    assert (social.opacity.minimum, social.opacity.maximum) == (0.30, 0.40)
+    assert all(profile.invisible_watermark for profile in PROFILES.values())
+    assert can_omit_visible(editorial, campaign_approved=False)
+    assert can_omit_visible(ecommerce, campaign_approved=False)
+    assert not can_omit_visible(social, campaign_approved=False)
+    assert can_omit_visible(social, campaign_approved=True)
+
+
+def test_safe_placement_has_zero_overlap_with_protected_mask() -> None:
+    image = Image.new("RGB", (1600, 2000), (230, 228, 224))
+    mask = np.zeros((2000, 1600), dtype=bool)
+    mask[80:1900, 480:1220] = True
+    logo_size = logo_size_for(
+        image.size, 6.0, get_profile("ecommerce").logo_width.default
+    )
+    margin = margin_for(image.width, get_profile("ecommerce").edge_margin.default)
+
+    placement = choose_safe_placement(image, mask, logo_size, margin)
+
+    assert placement is not None
+    box = placement.box
+    assert not np.any(mask[box.y : box.y + box.height, box.x : box.x + box.width])
+    assert box.x >= 0 and box.y >= 0
+    assert box.x + box.width <= image.width
+    assert box.y + box.height <= image.height
+
+
+def test_engine_places_visible_mark_in_safe_area_and_self_verifies(
+    engine: ImageProtectionEngine, synthetic_image_bytes: bytes
+) -> None:
+    result = asyncio.run(
+        engine.protect(
+            synthetic_image_bytes,
+            "studio.jpg",
+            ProtectOptions(profile_id="editorial"),
+        )
+    )
+
+    assert result.status == "protected"
+    assert result.manifest["visible"]["mode"] == "safe-area"
+    assert result.manifest["output"]["width"] == 1600
+    assert result.manifest["output"]["height"] == 2000
+    assert result.manifest["provenance"]["self_verified"] is True
+    assert result.manifest["provenance"]["master_width"] == 1600
+    assert result.manifest["provenance"]["master_height"] == 2000
+
+    verified = engine.verify(result.image_bytes, result.manifest, result.watermark_id)
+    assert verified.valid
+    assert verified.watermark_id == result.watermark_id
+    assert verified.error is None
+
+
+def test_engine_fails_closed_to_extended_canvas_when_detector_is_disabled(
+    settings, synthetic_image_bytes: bytes
+) -> None:
+    engine = ImageProtectionEngine(settings, DisabledDetector())
+    result = asyncio.run(
+        engine.protect(
+            synthetic_image_bytes,
+            "studio.jpg",
+            ProtectOptions(profile_id="ecommerce"),
+        )
+    )
+
+    assert result.manifest["visible"]["mode"] == "extended-canvas"
+    assert result.manifest["output"]["height"] > 2000
+    box = result.manifest["visible"]["box"]
+    assert box["y"] >= 2000
+    assert result.manifest["warnings"]
+    assert engine.verify(result.image_bytes, result.manifest, result.watermark_id).valid
+
+
+def test_engine_can_omit_visible_mark_only_when_profile_allows_it(
+    engine: ImageProtectionEngine, synthetic_image_bytes: bytes
+) -> None:
+    with pytest.raises(ProtectionError, match="campaign approval"):
+        asyncio.run(
+            engine.protect(
+                synthetic_image_bytes,
+                "studio.jpg",
+                ProtectOptions(profile_id="social", visible_mode="omit"),
+            )
+        )
+
+    result = asyncio.run(
+        engine.protect(
+            synthetic_image_bytes,
+            "studio.jpg",
+            ProtectOptions(profile_id="ecommerce", visible_mode="omit"),
+        )
+    )
+    assert result.manifest["visible"]["mode"] == "omitted"
+    assert result.manifest["output"]["width"] == 1600
+    assert result.manifest["output"]["height"] == 2000
+
+
+def test_provenance_payload_is_authenticated_and_error_corrected(settings) -> None:
+    watermark_id = new_watermark_id()
+    bits, _raw, _encoded = encode_payload(
+        watermark_id, settings.watermark_key_id, settings.watermark_secret
+    )
+    damaged = bits.copy()
+    damaged[:12] = 1 - damaged[:12]
+
+    decoded = decode_payload(
+        damaged,
+        settings.watermark_key_id,
+        settings.watermark_secret,
+        expected_watermark_id=watermark_id,
+    )
+    assert decoded.valid
+    assert decoded.watermark_id == watermark_id
+    assert decoded.corrected_bytes > 0
+
+    wrong_asset = decode_payload(
+        bits,
+        settings.watermark_key_id,
+        settings.watermark_secret,
+        expected_watermark_id=new_watermark_id(),
+    )
+    assert not wrong_asset.valid
+    assert "does not match" in (wrong_asset.error or "")
+
+    wrong_key = decode_payload(
+        bits,
+        "another-key",
+        settings.watermark_secret,
+    )
+    assert not wrong_key.valid
+
+
+def test_verification_rejects_an_unrelated_image(
+    engine: ImageProtectionEngine, synthetic_image_bytes: bytes
+) -> None:
+    result = asyncio.run(
+        engine.protect(
+            synthetic_image_bytes,
+            "studio.jpg",
+            ProtectOptions(profile_id="ecommerce"),
+        )
+    )
+    other = Image.new("RGB", (1200, 1200), (250, 250, 250))
+    buffer = io.BytesIO()
+    other.save(buffer, format="PNG")
+
+    verified = engine.verify(buffer.getvalue(), result.manifest, result.watermark_id)
+    assert not verified.valid
+
+
+def test_engine_settings_are_reproducible(settings) -> None:
+    first = replace(settings, watermark_key_id="another-key")
+    assert first.watermark_key_id == "another-key"
+    assert settings.min_verifiable_width == 640

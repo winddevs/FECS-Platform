@@ -1,0 +1,47 @@
+[build-system]
+requires = ["setuptools==80.9.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "biba-image-protection"
+version = "0.1.0"
+description = "Fashion image branding, protection and provenance engine for BiBae Studios"
+requires-python = ">=3.11,<3.14"
+dependencies = [
+  "blind-watermark==0.4.4",
+  "fastapi==0.165.1",
+  "fastmcp==2.14.7",
+  "numpy==2.2.6",
+  "opencv-python-headless==4.14.0.94",
+  "Pillow==13.0.0",
+  "pillow-heif==1.9.0",
+  "pydantic==2.14.4",
+  "python-multipart==0.0.34",
+  "reedsolo==1.7.0",
+  "uvicorn==0.55.0",
+]
+
+[project.optional-dependencies]
+dev = [
+  "httpx==0.29.0",
+  "pytest==8.4.2",
+]
+
+[project.scripts]
+biba-image-protection = "biba_image_protection.__main__:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
+addopts = "-q"
+
+[tool.ruff]
+line-length = 88
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "B", "I"]
+ignore = ["E501"]

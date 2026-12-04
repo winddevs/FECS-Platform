@@ -15,6 +15,13 @@ def _decode_manifest_header(value: str) -> dict[str, object]:
     return json.loads(base64.urlsafe_b64decode(value + padding))
 
 
+def test_native_telemetry_is_disabled() -> None:
+    # FastAPI 0.165.1 calls opentelemetry get_logger with positional args,
+    # which opentelemetry-api 1.46 rejects. The engine does not need it.
+    app = create_app()
+    assert app._native_telemetry.enabled() is False
+
+
 def test_http_protect_and_verify_round_trip(
     engine: ImageProtectionEngine, synthetic_image_bytes: bytes
 ) -> None:

@@ -131,6 +131,15 @@ def create_app() -> FastAPI:
             "Profile-driven visible branding, hard-constrained garment-safe "
             "placement, and authenticated invisible provenance."
         ),
+        # The engine is an internal service; native FastAPI telemetry is both
+        # unnecessary and incompatible with opentelemetry-api 1.46's
+        # keyword-only get_logger signature.
+        telemetry={
+            "tracing": False,
+            "metrics": False,
+            "logs": False,
+            "operation_spans": False,
+        },
     )
 
     @app.exception_handler(PermissionError)

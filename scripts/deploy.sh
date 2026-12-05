@@ -76,6 +76,9 @@ Media storage
                              copy Medusa originals to Payload, rewrite product images to the
                              protected derivatives, then make ecommerce-medusa private.
                              Run once on an existing install, after 'image-protection'.
+  import-products [--apply]  import products from the Google Sheets workbook.
+                             Default is a dry run. --replace also requires
+                             --confirm-delete-all and deletes every product first.
   media-to-r2 [--dry-run]    copy cms/media/ from MinIO to the Cloudflare R2 bucket (safe to repeat,
                              never deletes). Needs R2_ACCOUNT_ID, MEDIA_BUCKET, R2_WRITE_KEY_ID and
                              R2_WRITE_SECRET in the backend .env (docs/deploy-digitalocean.md 6.2)
@@ -1195,6 +1198,44 @@ cmd_publishable_key() {
 # Copies Medusa originals to Payload, rewrites the product records to the
 # protected derivatives, then removes the public policy from ecommerce-medusa.
 # Run once on an existing install; new installs are private from setup.
+cmd_import_products() {
+  load_conf
+  target backend
+  local apply=false replace=false confirm=""
+  case "${1:-}" in
+    ""|--dry-run)
+      ;;
+    --plan-replace)
+      replace=true
+      ;;
+    --apply)
+      apply=true
+      ;;
+    --replace)
+      apply=true
+      replace=true
+      [ "${2:-}" = "--confirm-delete-all" ] ||
+        die "refusing to delete products without --confirm-delete-all"
+      confirm=DELETE_ALL_PRODUCTS
+      ;;
+    *)
+      die "usage: import-products [--apply|--plan-replace|--replace --confirm-delete-all]"
+      ;;
+  esac
+
+  log "Google Sheets product import (apply=$apply, replace_all=$replace)"
+  rsh "$T_HOST" bash -s -- "$T_DIR" "$apply" "$replace" "$confirm" <<'EOF'
+set -euo pipefail
+cd "$1"
+compose="docker compose --env-file .env --env-file release.env"
+$compose run --rm -T \
+  -e IMPORT_APPLY="$2" \
+  -e IMPORT_REPLACE_ALL="$3" \
+  -e IMPORT_CONFIRM_DELETE_ALL="$4" \
+  cli exec ./src/scripts/import-google-drive-products.js </dev/null
+EOF
+}
+
 cmd_lock_medusa_media() {
   load_conf
   target backend
@@ -1409,6 +1450,7 @@ main() {
     imgproxy) cmd_imgproxy ;;
     image-protection) release_image_protection ;;
     lock-medusa-media) cmd_lock_medusa_media "$@" ;;
+    import-products) cmd_import_products "$@" ;;
     media-to-r2) cmd_media_to_r2 "$@" ;;
     ssh) cmd_ssh "$@" ;;
     *)

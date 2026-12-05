@@ -1231,7 +1231,7 @@ compose="docker compose --env-file .env --env-file release.env"
 $compose run --rm -T \
   -e IMPORT_APPLY="$2" \
   -e IMPORT_REPLACE_ALL="$3" \
-  -e IMPORT_CONFIRM_DELETE_ALL="$4" \
+  -e IMPORT_CONFIRM_DELETE_ALL="${4:-}" \
   cli exec ./src/scripts/import-google-drive-products.js </dev/null
 EOF
 }

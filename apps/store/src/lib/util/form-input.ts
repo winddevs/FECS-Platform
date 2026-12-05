@@ -101,11 +101,14 @@ export type AddressInput = {
 
 /**
  * Reads and validates an address. `prefix` is e.g. `shipping_address.`.
+ * `requirePhone` rejects an empty or malformed phone (checkout shipping);
+ * by default phone stays optional but must be well-formed when present.
  * Returns `null` when a required part is missing or malformed.
  */
 export const readAddress = (
   formData: FormData,
-  prefix = ""
+  prefix = "",
+  { requirePhone = false }: { requirePhone?: boolean } = {}
 ): AddressInput | null => {
   const read = (key: string, max: number) =>
     readText(formData, `${prefix}${key}`, max);
@@ -129,7 +132,9 @@ export const readAddress = (
     address.address_1 &&
     address.city &&
     address.postal_code;
-  const phoneOk = address.phone === "" || isValidPhone(address.phone);
+  const phoneOk = requirePhone
+    ? isValidPhone(address.phone)
+    : address.phone === "" || isValidPhone(address.phone);
 
   if (!(requiredPresent && phoneOk && isCountryCode(address.country_code))) {
     return null;

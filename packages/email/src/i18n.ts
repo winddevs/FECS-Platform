@@ -20,7 +20,7 @@ export type EmailLocale = (typeof EMAIL_LOCALES)[number];
 
 export const FALLBACK_EMAIL_LOCALE: EmailLocale = "vi";
 
-export const DEFAULT_SUPPORT_ADDRESS = "support@fecs.vn";
+export const DEFAULT_SUPPORT_ADDRESS = "support@bibaestudios.com";
 
 const LOCALE_SEPARATOR = /[-_]/;
 
@@ -77,7 +77,7 @@ export const resolveNotificationLocale = (data: unknown): EmailLocale => {
   return resolveEmailLocale(data.locale, order?.locale, metadata?.locale);
 };
 
-/** Support contact: `EMAIL_SUPPORT_ADDRESS`, else `support@fecs.vn`. */
+/** Support contact: `EMAIL_SUPPORT_ADDRESS`, else `support@bibaestudios.com`. */
 export const getSupportAddress = (): string => {
   const configured = process.env.EMAIL_SUPPORT_ADDRESS?.trim();
   return configured ? configured : DEFAULT_SUPPORT_ADDRESS;
@@ -146,8 +146,8 @@ export type EmailCopy = {
 export const emailCopy: Record<EmailLocale, EmailCopy> = {
   vi: {
     common: {
-      brand: "bibaestudios",
-      footerRights: (year) => `© ${year} bibaestudios. Bảo lưu mọi quyền.`,
+      brand: "BIBAE STUDIOS",
+      footerRights: (year) => `© ${year} BIBAE STUDIOS. Bảo lưu mọi quyền.`,
       greeting: (email) => (email ? `Xin chào ${email},` : "Xin chào,"),
       copyUrlHint:
         "Hoặc sao chép và dán đường dẫn này vào trình duyệt của bạn:",
@@ -155,10 +155,10 @@ export const emailCopy: Record<EmailLocale, EmailCopy> = {
     subjects: {
       "order-placed": "Xác nhận đơn hàng của bạn",
       "password-reset": "Đặt lại mật khẩu của bạn",
-      "user-invited": "Bạn được mời tham gia bibaestudios",
+      "user-invited": "Bạn được mời tham gia BIBAE STUDIOS",
     },
     orderPlaced: {
-      preview: "Cảm ơn bạn đã đặt hàng tại bibaestudios",
+      preview: "Cảm ơn bạn đã đặt hàng tại BIBAE STUDIOS",
       badge: "Đã xác nhận đơn hàng",
       heading: (firstName) =>
         firstName
@@ -201,7 +201,7 @@ export const emailCopy: Record<EmailLocale, EmailCopy> = {
         "Vì lý do bảo mật, đừng chia sẻ liên kết này với bất kỳ ai. Nếu nút ở trên không hoạt động, hãy sao chép và dán đường dẫn vào trình duyệt web của bạn.",
     },
     userInvited: {
-      preview: "Bạn được mời tham gia nền tảng của bibaestudios",
+      preview: "Bạn được mời tham gia nền tảng của BIBAE STUDIOS",
       badge: "Lời mời",
       heading: "Bạn được mời tham gia",
       intro:
@@ -213,8 +213,8 @@ export const emailCopy: Record<EmailLocale, EmailCopy> = {
   },
   en: {
     common: {
-      brand: "bibaestudios",
-      footerRights: (year) => `© ${year} bibaestudios. All rights reserved.`,
+      brand: "BIBAE STUDIOS",
+      footerRights: (year) => `© ${year} BIBAE STUDIOS. All rights reserved.`,
       greeting: (email) => (email ? `Hello ${email},` : "Hello,"),
       copyUrlHint: "Or copy and paste this URL into your browser:",
     },
@@ -224,7 +224,7 @@ export const emailCopy: Record<EmailLocale, EmailCopy> = {
       "user-invited": "You're Invited!",
     },
     orderPlaced: {
-      preview: "Thank you for your order from bibaestudios",
+      preview: "Thank you for your order from BIBAE STUDIOS",
       badge: "Order Confirmed",
       heading: (firstName) =>
         firstName

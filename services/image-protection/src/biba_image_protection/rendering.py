@@ -12,7 +12,7 @@ Color = tuple[int, int, int]
 
 class LogoRenderer:
     def __init__(
-        self, logo_path: Path | None = None, text: str = "bibaestudios"
+        self, logo_path: Path | None = None, text: str = "BIBAE STUDIOS"
     ) -> None:
         self.logo_path = logo_path
         self.text = text

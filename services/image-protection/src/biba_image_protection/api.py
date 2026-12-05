@@ -113,8 +113,26 @@ def _parse_manifest(raw: str) -> dict[str, Any]:
 
 
 def _manifest_header(manifest: dict[str, Any]) -> str:
+    # Keep the response header below Node's default 16 KB header limit.
+    # Detection polygons can be very large, while verification only needs the
+    # provenance block. The full detection result remains on the engine's
+    # ProtectionResult; the transport manifest carries a compact audit summary.
+    detection = manifest.get("detection")
+    transport_manifest = manifest
+    if isinstance(detection, dict):
+        transport_manifest = {
+            **manifest,
+            "detection": {
+                "status": detection.get("status"),
+                "provider": detection.get("provider"),
+                "region_count": detection.get("region_count", 0),
+                "error": detection.get("error"),
+            },
+        }
     encoded = base64.urlsafe_b64encode(
-        json.dumps(manifest, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
+        json.dumps(
+            transport_manifest, separators=(",", ":"), ensure_ascii=False
+        ).encode("utf-8")
     ).decode("ascii")
     return encoded.rstrip("=")
 

@@ -6,15 +6,15 @@
     "goTo": "Go to slide {number}",
     "slides": {
       "one": {
-        "eyebrow": "New season",
-        "title": "Everyday essentials, made well",
-        "subtitle": "Timeless basics in quality fabrics",
-        "cta": "Shop now"
+        "eyebrow": "BIBAE STUDIOS",
+        "title": "Comfort × Fashion × Everyday Living",
+        "subtitle": "Modern, refined and natural design for the rhythm of every day.",
+        "cta": "Discover IN BETWEEN"
       },
       "two": {
-        "eyebrow": "Made to order",
-        "title": "Tailored to your measurements",
-        "subtitle": "Pieces cut for you and finished with care",
+        "eyebrow": "The IN BETWEEN collection",
+        "title": "Beauty in just enough",
+        "subtitle": "Clean silhouettes, comfortable materials and intentional details.",
         "cta": "Explore the collection"
       }
     },
@@ -22,10 +22,10 @@
     "play": "Play slideshow"
   },
   "marquee": {
-    "one": "Quality fabrics",
-    "two": "Made-to-order tailoring",
-    "three": "Considered design",
-    "four": "Carefully packed"
+    "one": "Comfort",
+    "two": "Aesthetics",
+    "three": "Modern living",
+    "four": "Every day"
   },
   "trending": {
     "eyebrow": "Trending now",
@@ -42,14 +42,14 @@
   },
   "banners": {
     "one": {
-      "eyebrow": "Made to order",
-      "title": "Cut to your measurements",
+      "eyebrow": "IN BETWEEN",
+      "title": "Moves with you,\nthrough every moment",
       "cta": "Discover"
     },
     "two": {
-      "eyebrow": "The essentials",
-      "title": "Wardrobe basics,\nrefined",
-      "cta": "Explore"
+      "eyebrow": "Intentional design",
+      "title": "Natural,\nrefined,\nevery day",
+      "cta": "Explore the collection"
     }
   },
   "bestSellers": {
@@ -58,24 +58,24 @@
     "viewAll": "View all"
   },
   "values": {
-    "eyebrow": "Why bibaestudios",
-    "title": "Made with intention",
+    "eyebrow": "Why BIBAE STUDIOS",
+    "title": "Beauty in just enough",
     "quality": {
-      "title": "Quality",
-      "text": "Fabrics chosen for how they feel, wear and last, season after season."
+      "title": "Comfort",
+      "text": "Materials chosen for how they feel on the body and the ease they bring to every movement."
     },
     "craft": {
-      "title": "Craftsmanship",
-      "text": "Careful construction and finishing, from the first cut to the last stitch."
+      "title": "Refinement",
+      "text": "Clean silhouettes and intentional details that feel distinct without trying too hard."
     },
     "care": {
-      "title": "Care",
-      "text": "Thoughtful service and packaging, so every order feels looked after."
+      "title": "Everyday living",
+      "text": "Designs that move with you, from everyday moments to occasions that call for more character."
     }
   },
   "quote": {
-    "text": "Clothes should feel as good as they look.",
-    "attribution": "bibaestudios"
+    "text": "Modern, refined, natural and made to live with you beyond a single moment.",
+    "attribution": "BIBAE STUDIOS"
   },
   "featured": {
     "viewAll": "View all"

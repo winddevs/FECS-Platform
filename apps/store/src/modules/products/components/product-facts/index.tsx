@@ -62,8 +62,8 @@ export default function ProductFacts({ product }: ProductFactsProps) {
   }
 
   facts.push(
-    { label: t("delivery"), value: tTabs("fastDeliveryText") },
-    { label: t("returns"), value: tTabs("returnsText") }
+    { label: t("delivery"), value: t("deliverySummary") },
+    { label: t("returns"), value: t("returnsSummary") }
   );
 
   return (

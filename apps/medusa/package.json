@@ -14,6 +14,7 @@
   "scripts": {
     "build": "npx medusa build",
     "seed": "npx medusa exec ./src/scripts/seed.ts",
+    "seed:bibae": "npx medusa exec ./src/scripts/seed-bibae-catalog.ts",
     "start": "npx medusa start",
     "migrate": "npx medusa db:migrate",
     "dev": "npx medusa develop --port 9100",

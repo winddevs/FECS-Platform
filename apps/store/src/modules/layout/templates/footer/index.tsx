@@ -23,7 +23,7 @@ export default async function Footer() {
       <div className="sf-footer-grid">
         <div>
           <LocalizedClientLink href="/" className="sf-footer-brand">
-            bibaestudios
+            BIBAE STUDIOS
           </LocalizedClientLink>
           <p className="sf-footer-about">{t("about")}</p>
           <div className="sf-footer-theme">

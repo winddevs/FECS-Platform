@@ -414,7 +414,9 @@ export async function setAddresses(currentState: unknown, formData: FormData) {
     }
 
     const email = readText(formData, "email", LIMITS.email).toLowerCase();
-    const shipping = readAddress(formData, "shipping_address.");
+    const shipping = readAddress(formData, "shipping_address.", {
+      requirePhone: true,
+    });
     if (!(shipping && isValidEmail(email))) {
       return t("invalidAddress");
     }

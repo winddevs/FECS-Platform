@@ -2,9 +2,8 @@
 
 import { applyPromotions, submitPromotionForm } from "@lib/data/cart";
 import { convertToLocale } from "@lib/util/money";
-import { InformationCircleSolid } from "@medusajs/icons";
 import { HttpTypes } from "@medusajs/types";
-import { Badge, Heading, Input, Label, Text, Tooltip } from "@medusajs/ui";
+import { Badge, Heading, Input, Label, Text } from "@medusajs/ui";
 import Trash from "@modules/common/icons/trash";
 import { useLocale, useTranslations } from "next-intl";
 import React, { useActionState } from "react";
@@ -29,7 +28,7 @@ const DiscountCode: React.FC<DiscountCodeProps> = ({ cart }) => {
   const locale = useLocale();
   const [isOpen, setIsOpen] = React.useState(false);
 
-  const { items = [], promotions = [] } = cart;
+  const { promotions = [] } = cart;
   const removePromotionCode = async (code: string) => {
     const validPromotions = promotions.filter(
       (promotion) => promotion.code !== code
@@ -57,7 +56,7 @@ const DiscountCode: React.FC<DiscountCodeProps> = ({ cart }) => {
     }
   };
 
-  const [message, formAction] = useActionState(submitPromotionForm, null);
+  const [message] = useActionState(submitPromotionForm, null);
 
   return (
     <div className="w-full bg-white flex flex-col">
@@ -108,6 +107,14 @@ const DiscountCode: React.FC<DiscountCodeProps> = ({ cart }) => {
           )}
         </form>
 
+        {promotions.some((promotion) => promotion.is_automatic) && (
+          <p
+            className="txt-small text-ui-fg-subtle mb-4"
+            data-testid="invoice-discount-policy"
+          >
+            {t("invoicePolicy")}
+          </p>
+        )}
         {promotions.length > 0 && (
           <div className="w-full flex items-center">
             <div className="flex flex-col w-full">
@@ -137,7 +144,9 @@ const DiscountCode: React.FC<DiscountCodeProps> = ({ cart }) => {
                               "percentage"
                                 ? `${promotion.application_method.value}%`
                                 : convertToLocale({
-                                    amount: promotion.application_method.value,
+                                    amount: Number(
+                                      promotion.application_method.value
+                                    ),
                                     currency_code:
                                       promotion.application_method
                                         .currency_code,

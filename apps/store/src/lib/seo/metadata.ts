@@ -12,7 +12,7 @@ type MetadataGenerator = Omit<Metadata, "description" | "title"> & {
   locale?: string;
 };
 
-const applicationName = "bibaestudios";
+const applicationName = "BIBAE STUDIOS";
 const author = { name: applicationName };
 const publisher = applicationName;
 

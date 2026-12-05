@@ -83,7 +83,7 @@
   },
   "review": {
     "title": "Review",
-    "terms": "By clicking the Place Order button, you confirm that you have read, understand and accept our Terms of Use, Terms of Sale and Returns Policy and acknowledge that you have read bibaestudios's Privacy Policy.",
+    "terms": "By clicking the Place Order button, you confirm that you have read, understand and accept our Terms of Use, Terms of Sale and Returns Policy and acknowledge that you have read the BIBAE STUDIOS Privacy Policy.",
     "placeOrder": "Place order",
     "selectPaymentMethod": "Select a payment method"
   },
@@ -92,6 +92,7 @@
     "inputLabel": "Promotion code",
     "apply": "Apply",
     "applied": "Promotion(s) applied:",
-    "remove": "Remove discount code from order"
+    "remove": "Remove discount code from order",
+    "invoicePolicy": "Invoice discounts apply automatically and cannot be combined with other promotion codes."
   }
 }

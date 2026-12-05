@@ -83,7 +83,7 @@ export const checkoutReturnUrl = (input: CheckoutUrlInput): string => {
   return `${input.storefrontUrl}/${locale}/${country}/checkout/payos`;
 };
 
-const DESCRIPTION_PREFIX = "FECS";
+const DESCRIPTION_PREFIX = "BIBAE";
 const DESCRIPTION_MAX_LENGTH = 9;
 
 /**

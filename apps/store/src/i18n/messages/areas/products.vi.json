@@ -24,6 +24,21 @@
   "tabs": {
     "productInformation": "Thông tin sản phẩm",
     "shippingReturns": "Vận chuyển & Đổi trả",
+    "sizeGuide": "Bảng size",
+    "sizeGuideTitle": "Bảng size BIBAE STUDIOS",
+    "sizeGuideIntro": "Số đo cơ thể tham khảo, đơn vị cm.",
+    "sizeGuideNote": "Số đo có thể chênh lệch 1–2 cm.",
+    "size": "Size",
+    "bust": "Vòng ngực",
+    "waist": "Vòng eo",
+    "hip": "Vòng mông",
+    "productCode": "Mã sản phẩm",
+    "color": "Màu sắc",
+    "fit": "Phom dáng",
+    "design": "Thiết kế",
+    "model": "Người mẫu",
+    "gift": "Quà tặng kèm",
+    "care": "Hướng dẫn bảo quản",
     "material": "Chất liệu",
     "origin": "Xuất xứ",
     "type": "Loại",
@@ -31,12 +46,12 @@
     "weightValue": "{weight} g",
     "dimensions": "Kích thước",
     "dimensionsValue": "Dài {length} x Rộng {width} x Cao {height}",
-    "fastDeliveryTitle": "Giao hàng nhanh",
-    "fastDeliveryText": "Đơn hàng sẽ đến tay bạn sau 3-5 ngày làm việc, tại điểm nhận hàng hoặc ngay tại nhà.",
-    "exchangesTitle": "Đổi hàng dễ dàng",
-    "exchangesText": "Sản phẩm chưa vừa ý? Đừng lo, chúng tôi sẽ đổi cho bạn sản phẩm mới.",
-    "returnsTitle": "Trả hàng dễ dàng",
-    "returnsText": "Bạn chỉ cần gửi trả sản phẩm, chúng tôi sẽ hoàn tiền cho bạn mà không hỏi lý do. Chúng tôi luôn cố gắng để việc trả hàng diễn ra thật nhẹ nhàng."
+    "fastDeliveryTitle": "Phí vận chuyển",
+    "fastDeliveryText": "Miễn phí vận chuyển toàn quốc cho đơn từ 1.000.000 ₫. Đơn dưới 1.000.000 ₫: 30.000 ₫. Khu vực vùng xa hoặc có cước cao: BIBAE STUDIOS hỗ trợ tối đa 30.000 ₫, khách hàng thanh toán phần chênh lệch.",
+    "exchangesTitle": "Đổi hàng",
+    "exchangesText": "Vui lòng liên hệ BIBAE STUDIOS để được hướng dẫn đổi sản phẩm theo chính sách hiện hành.",
+    "returnsTitle": "Trả hàng",
+    "returnsText": "Vui lòng liên hệ BIBAE STUDIOS để được hướng dẫn đổi/trả theo chính sách hiện hành."
   },
   "facts": {
     "title": "Thông tin nhanh",
@@ -45,7 +60,9 @@
     "outOfStock": "Hết hàng",
     "soldOutVariants": "hết hàng: {list}",
     "delivery": "Giao hàng",
-    "returns": "Đổi trả"
+    "deliverySummary": "Miễn phí từ 1.000.000 ₫; 30.000 ₫ cho đơn thấp hơn.",
+    "returns": "Đổi trả",
+    "returnsSummary": "Liên hệ BIBAE STUDIOS để được hướng dẫn đổi/trả."
   },
   "related": {
     "title": "Sản phẩm liên quan",

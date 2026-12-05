@@ -82,7 +82,7 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
       t("categoryDescription", { name: productCategory.name });
 
     return {
-      title: `${productCategory.name} | bibaestudios`,
+      title: `${productCategory.name} | BIBAE STUDIOS`,
       description,
       alternates: localizedAlternates({
         locale: params.locale,

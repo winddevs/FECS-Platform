@@ -4,6 +4,10 @@
  * translated by `tr()` in `lib/i18n`.
  */
 const en = {
+  login: {
+    title: "Welcome to Bibae Studios",
+    hint: "Sign in to access the Bibae Studios admin",
+  },
   menu: {
     procurement: "Procurement",
     rawMaterials: "Raw Materials",
@@ -20,6 +24,10 @@ const en = {
 };
 
 const vi = {
+  login: {
+    title: "Chào mừng đến với Bibae Studios",
+    hint: "Đăng nhập để truy cập trang quản trị Bibae Studios",
+  },
   menu: {
     procurement: "Mua hàng",
     rawMaterials: "Nguyên phụ liệu",

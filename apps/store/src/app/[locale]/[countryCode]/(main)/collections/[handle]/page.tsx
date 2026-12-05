@@ -84,7 +84,7 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
   });
 
   const metadata = {
-    title: `${collection.title} | bibaestudios`,
+    title: `${collection.title} | BIBAE STUDIOS`,
     description: t("collectionDescription", { title: collection.title }),
     alternates: localizedAlternates({
       locale: params.locale,

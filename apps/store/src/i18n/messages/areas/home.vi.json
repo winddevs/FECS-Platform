@@ -6,26 +6,26 @@
     "goTo": "Chuyển đến slide {number}",
     "slides": {
       "one": {
-        "eyebrow": "Mùa mới",
-        "title": "Cơ bản mỗi ngày, làm thật tử tế",
-        "subtitle": "Những món đồ vượt thời gian từ chất liệu tốt",
-        "cta": "Mua sắm ngay"
+        "eyebrow": "BIBAE STUDIOS",
+        "title": "Comfort × Fashion × Everyday Living",
+        "subtitle": "Thiết kế hiện đại, tinh tế và tự nhiên cho nhịp sống mỗi ngày.",
+        "cta": "Khám phá IN BETWEEN"
       },
       "two": {
-        "eyebrow": "May đo theo yêu cầu",
-        "title": "Vừa vặn theo số đo của bạn",
-        "subtitle": "Được cắt may riêng và hoàn thiện cẩn thận",
-        "cta": "Khám phá bộ sưu tập"
+        "eyebrow": "Bộ sưu tập IN BETWEEN",
+        "title": "Vẻ đẹp trong những điều vừa đủ",
+        "subtitle": "Phom dáng sạch, chất liệu dễ chịu và những chi tiết có chủ đích.",
+        "cta": "Xem bộ sưu tập"
       }
     },
     "pause": "Tạm dừng trình chiếu",
     "play": "Phát trình chiếu"
   },
   "marquee": {
-    "one": "Chất liệu chọn lọc",
-    "two": "May đo theo yêu cầu",
-    "three": "Thiết kế tinh tế",
-    "four": "Đóng gói cẩn thận"
+    "one": "Thoải mái",
+    "two": "Thẩm mỹ",
+    "three": "Hiện đại",
+    "four": "Cho mỗi ngày"
   },
   "trending": {
     "eyebrow": "Xu hướng",
@@ -42,14 +42,14 @@
   },
   "banners": {
     "one": {
-      "eyebrow": "May đo",
-      "title": "Cắt may theo số đo của bạn",
+      "eyebrow": "IN BETWEEN",
+      "title": "Chuyển động cùng bạn,\ntrong từng khoảnh khắc",
       "cta": "Khám phá"
     },
     "two": {
-      "eyebrow": "Món đồ cơ bản",
-      "title": "Tủ đồ cơ bản,\ntinh giản hơn",
-      "cta": "Xem ngay"
+      "eyebrow": "Thiết kế có chủ đích",
+      "title": "Tự nhiên,\ntinh tế,\nmỗi ngày",
+      "cta": "Xem bộ sưu tập"
     }
   },
   "bestSellers": {
@@ -58,24 +58,24 @@
     "viewAll": "Xem tất cả"
   },
   "values": {
-    "eyebrow": "Vì sao chọn bibaestudios",
-    "title": "Làm ra có chủ đích",
+    "eyebrow": "Vì sao chọn BIBAE STUDIOS",
+    "title": "Vẻ đẹp trong những điều vừa đủ",
     "quality": {
-      "title": "Chất lượng",
-      "text": "Chất liệu được chọn vì cảm giác khi mặc và độ bền theo từng mùa."
+      "title": "Thoải mái",
+      "text": "Chất liệu được chọn vì cảm giác tốt trên cơ thể và sự thoải mái trong từng chuyển động."
     },
     "craft": {
-      "title": "Thủ công",
-      "text": "Đường may và hoàn thiện cẩn thận, từ nhát cắt đầu tiên đến mũi chỉ cuối cùng."
+      "title": "Tinh tế",
+      "text": "Phom dáng sạch và chi tiết có chủ đích, không phô trương nhưng vẫn tạo dấu ấn riêng."
     },
     "care": {
-      "title": "Chăm chút",
-      "text": "Dịch vụ và đóng gói chu đáo, để mỗi đơn hàng đều được quan tâm."
+      "title": "Gần gũi",
+      "text": "Thiết kế chuyển động cùng bạn, từ những khoảnh khắc thường ngày đến những lần xuất hiện cần nhiều cá tính hơn."
     }
   },
   "quote": {
-    "text": "Quần áo nên đẹp khi nhìn và dễ chịu khi mặc.",
-    "attribution": "bibaestudios"
+    "text": "Hiện đại, tinh tế, tự nhiên và có thể sống cùng bạn lâu hơn một khoảnh khắc.",
+    "attribution": "BIBAE STUDIOS"
   },
   "featured": {
     "viewAll": "Xem tất cả"

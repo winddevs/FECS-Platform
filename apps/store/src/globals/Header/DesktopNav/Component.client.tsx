@@ -343,7 +343,7 @@ export const HeaderClient: React.FC<HeaderClientProps> = ({
           className="sf-logo"
           data-testid="nav-store-link"
         >
-          bibaestudios
+          BIBAE STUDIOS
         </LocalizedClientLink>
 
         <div className="sf-actions">
@@ -389,7 +389,7 @@ export const HeaderClient: React.FC<HeaderClientProps> = ({
               aria-label={t("mobileNav")}
             >
               <div className="sf-drawer-head">
-                <span className="sf-drawer-title">bibaestudios</span>
+                <span className="sf-drawer-title">BIBAE STUDIOS</span>
                 <button
                   ref={drawerCloseRef}
                   type="button"

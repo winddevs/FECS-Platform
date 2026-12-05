@@ -29,6 +29,9 @@ const getRemotePattern = (fileURL) => {
 const fileRemotePatterns = [
   getRemotePattern(process.env.S3_FILE_URL),
   getRemotePattern(process.env.MEDUSA_FILE_URL),
+  // Product photos bundled with the storefront (seeded BIBAE catalogue).
+  getRemotePattern(process.env.NEXT_PUBLIC_BASE_URL),
+  getRemotePattern(process.env.STOREFRONT_URL),
 ].filter(Boolean);
 
 /**

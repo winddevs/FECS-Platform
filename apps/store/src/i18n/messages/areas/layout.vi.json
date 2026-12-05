@@ -11,7 +11,7 @@
     "store": "Cửa hàng",
     "account": "Tài khoản",
     "cart": "Giỏ hàng",
-    "copyright": "© {year} bibaestudios. Bảo lưu mọi quyền."
+    "copyright": "© {year} BIBAE STUDIOS. Bảo lưu mọi quyền."
   },
   "countrySelect": {
     "shippingTo": "Giao hàng đến:"
@@ -40,15 +40,15 @@
     "links": "Liên kết",
     "blog": "Blog",
     "poweredBy": "Được cung cấp bởi",
-    "about": "Trang phục tinh tế, làm cẩn thận và may đo theo yêu cầu.",
+    "about": "Thiết kế hiện đại, tinh tế và tự nhiên cho nhịp sống mỗi ngày.",
     "shop": "Cửa hàng",
     "allProducts": "Tất cả sản phẩm",
-    "copyright": "© bibaestudios. Bảo lưu mọi quyền."
+    "copyright": "© BIBAE STUDIOS. Bảo lưu mọi quyền."
   },
   "announcement": {
     "label": "Thông báo",
-    "one": "Nhận may đo theo yêu cầu",
-    "two": "Khám phá bộ sưu tập mới",
+    "one": "Bộ sưu tập IN BETWEEN đã ra mắt",
+    "two": "Thiết kế cho nhịp sống hiện đại",
     "three": "Thanh toán an toàn"
   },
   "header": {

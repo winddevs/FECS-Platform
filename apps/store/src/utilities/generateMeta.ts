@@ -28,8 +28,8 @@ export const generateMeta = async (args: {
   const ogImage = getImageURL(doc?.meta?.image);
 
   const title = doc?.meta?.title
-    ? doc?.meta?.title + " | bibaestudios"
-    : "bibaestudios";
+    ? doc?.meta?.title + " | BIBAE STUDIOS"
+    : "BIBAE STUDIOS";
 
   return {
     description: doc?.meta?.description,

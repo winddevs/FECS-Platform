@@ -4,14 +4,14 @@ import { getServerSideURL } from "./getURL";
 
 const defaultOpenGraph: Metadata["openGraph"] = {
   type: "website",
-  description: "bibaestudios",
+  description: "Comfort × Fashion × Everyday Living",
   images: [
     {
       url: `${getServerSideURL()}/public-logo.png`,
     },
   ],
-  siteName: "bibaestudios",
-  title: "Ecommerce",
+  siteName: "BIBAE STUDIOS",
+  title: "BIBAE STUDIOS",
 };
 
 export const mergeOpenGraph = (

@@ -18,11 +18,11 @@
     },
     "profile": {
       "title": "Hồ sơ",
-      "description": "Xem và chỉnh sửa hồ sơ bibaestudios của bạn."
+      "description": "Xem và chỉnh sửa hồ sơ BIBAE STUDIOS của bạn."
     },
     "signIn": {
       "title": "Đăng nhập",
-      "description": "Đăng nhập vào tài khoản bibaestudios của bạn."
+      "description": "Đăng nhập vào tài khoản BIBAE STUDIOS của bạn."
     }
   },
   "pages": {
@@ -76,9 +76,9 @@
     "join": "Đăng ký ngay"
   },
   "register": {
-    "title": "Trở thành thành viên bibaestudios",
-    "subtitle": "Tạo hồ sơ thành viên bibaestudios để có trải nghiệm mua sắm tốt hơn.",
-    "agree": "Khi tạo tài khoản, bạn đồng ý với <privacy>Chính sách bảo mật</privacy> và <terms>Điều khoản sử dụng</terms> của bibaestudios.",
+    "title": "Trở thành thành viên BIBAE STUDIOS",
+    "subtitle": "Tạo hồ sơ thành viên BIBAE STUDIOS để có trải nghiệm mua sắm tốt hơn.",
+    "agree": "Khi tạo tài khoản, bạn đồng ý với <privacy>Chính sách bảo mật</privacy> và <terms>Điều khoản sử dụng</terms> của BIBAE STUDIOS.",
     "submit": "Đăng ký",
     "alreadyMember": "Bạn đã có tài khoản?",
     "signIn": "Đăng nhập"

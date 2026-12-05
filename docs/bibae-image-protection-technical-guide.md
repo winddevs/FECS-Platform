@@ -49,7 +49,7 @@ flowchart LR
   subgraph Media["Media protection"]
     Engine["BIBAE Image Protection Engine"]
     Detector["ImageSorcery detector"]
-    MinIO["MinIO / S3"]
+    MinIO["S3 / R2 storage"]
     Imgproxy["imgproxy"]
   end
 
@@ -131,6 +131,32 @@ backfill đọc đúng nguồn cũ.
 `putOriginalObjectIfAbsent` được dùng để không ghi đè original đã tồn tại.
 Với client upload, hook chủ động ghi original và size buffers private trước
 khi ghi derivative, vì S3 plugin bỏ qua `clientUploadContext`.
+
+### Cloudflare R2: tách bucket public và private
+
+Production dùng Cloudflare R2 cho media Payload. R2 có điểm khác MinIO:
+
+- Bucket gắn public custom domain sẽ expose **mọi key** trong bucket, không có
+  bucket policy theo prefix như MinIO.
+- Vì vậy `cms/media` nằm trong bucket public `S3_BUCKET`, còn
+  `cms/originals` phải nằm trong bucket riêng tư `S3_ORIGINALS_BUCKET`.
+- `apps/store/src/plugins/index.ts` dùng bucket private cho Payload upload.
+  `storage.ts` ghi public derivative vào `S3_BUCKET` và original vào
+  `S3_ORIGINALS_BUCKET`.
+- Nếu dùng R2 mà thiếu `S3_ORIGINALS_BUCKET`, client upload bị tắt và
+  server-side upload bị chặn. Đây là fail-closed để không lộ ảnh gốc.
+
+Giá trị production hiện tại:
+
+```text
+S3_BUCKET=bibaestudios-media
+S3_FILE_URL=https://cdn.bibaestudios.com
+S3_ORIGINALS_BUCKET=bibaestudios-originals
+S3_REGION=auto
+```
+
+Bucket `bibaestudios-originals` phải được tạo ở chế độ private, không gắn
+public custom domain.
 
 ## 4. Hợp đồng trạng thái với engine
 
@@ -271,14 +297,15 @@ bảo vệ.
 
 ### Store / Payload
 
-| Biến                                       | Ý nghĩa                                 |
-| ------------------------------------------ | --------------------------------------- |
-| `IMAGE_PROTECTION_URL`                     | URL engine; bỏ trống để tắt hook        |
-| `IMAGE_PROTECTION_API_KEY`                 | API key gửi engine                      |
-| `IMAGE_PROTECTION_TIMEOUT_MS`              | Timeout client, hiện là `180000`        |
-| `IMAGE_PROTECTION_ALLOW_UNPROTECTED`       | Chỉ bật cho pipeline ngoài có kiểm soát |
-| `S3_ENDPOINT`, `S3_BUCKET`, `S3_REGION`    | S3/MinIO                                |
-| `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` | Credentials                             |
+| Biến                                       | Ý nghĩa                                                                 |
+| ------------------------------------------ | ----------------------------------------------------------------------- |
+| `IMAGE_PROTECTION_URL`                     | URL engine; bỏ trống để tắt hook                                        |
+| `IMAGE_PROTECTION_API_KEY`                 | API key gửi engine                                                      |
+| `IMAGE_PROTECTION_TIMEOUT_MS`              | Timeout client, hiện là `180000`                                        |
+| `IMAGE_PROTECTION_ALLOW_UNPROTECTED`       | Chỉ bật cho pipeline ngoài có kiểm soát                                 |
+| `S3_ENDPOINT`, `S3_BUCKET`, `S3_REGION`    | S3-compatible storage: local MinIO, production Cloudflare R2            |
+| `S3_ORIGINALS_BUCKET`                      | Bucket private riêng cho original khi dùng R2; bắt buộc trên production |
+| `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` | Credentials                                                             |
 
 Client timeout 180 giây lớn hơn detector timeout 60 giây để còn thời gian
 render, embed/self-verify và truyền ảnh.
@@ -425,11 +452,14 @@ Các vùng đã có regression test:
 4. Quyết định rõ `IMAGE_PROTECTION_INVISIBLE_WATERMARK`:
    - `false`: trạng thái trung thực là `visible_only`;
    - `true`: phải kiểm tra chất lượng và verify trước khi bật.
-5. Không publish bucket policy cho `cms/originals`.
-6. Backup private originals trước khi migrate.
-7. Nếu dữ liệu cũ bị lỗi "private original đã watermark", khôi phục từ nguồn
+5. Với R2, tạo bucket `S3_ORIGINALS_BUCKET` ở chế độ private và cấu hình CORS
+   cho client upload; không gắn public custom domain cho bucket này.
+6. Không publish bucket policy cho `cms/originals`; chỉ public `cms/media`
+   trên bucket public/CDN.
+7. Backup private originals trước khi migrate.
+8. Nếu dữ liệu cũ bị lỗi "private original đã watermark", khôi phục từ nguồn
    sạch rồi mới backfill.
-8. Theo dõi full manifest trên work volume; engine tự dọn manifest cũ hơn
+9. Theo dõi full manifest trên work volume; engine tự dọn manifest cũ hơn
    30 ngày, còn Payload giữ bản full manifest theo media record.
 
 ## 11. Troubleshooting

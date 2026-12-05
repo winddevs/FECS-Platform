@@ -8,7 +8,9 @@ Google Sheets làm nguồn dữ liệu sản phẩm:
 - không cần file seed local và không cần Google service account khi workbook
   được chia sẻ công khai;
 - ảnh được upload vào Payload trước, sau đó mới tạo/cập nhật sản phẩm để
-  tránh Medusa/Payload phải tải URL ngoài.
+  tránh Medusa/Payload phải tải URL ngoài;
+- trên production, Payload ghi media vào Cloudflare R2: derivative public ở
+  `S3_BUCKET`, còn original private ở `S3_ORIGINALS_BUCKET` riêng tư.
 
 ## 1. Cấu trúc sheet hiện tại
 

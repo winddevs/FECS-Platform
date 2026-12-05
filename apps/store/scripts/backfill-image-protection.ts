@@ -110,14 +110,17 @@ const prepareOriginal = async (
   mimeType: string
 ): Promise<{ bytes: Buffer; sourceIsPrivate: boolean }> => {
   const privateKey = originalMediaKey(filename);
-  const privateExists = await objectExists(privateKey);
+  const privateExists = await objectExists(privateKey, "original");
   const sourceIsPrivate = doc.prefix === ORIGINAL_MEDIA_PREFIX || privateExists;
   if (doc.prefix === ORIGINAL_MEDIA_PREFIX && !privateExists) {
     throw new Error(`Private original is missing: ${privateKey}`);
   }
 
   const sourceKey = sourceIsPrivate ? privateKey : sourceKeyFor(doc, filename);
-  const bytes = await getObjectBytes(sourceKey);
+  const bytes = await getObjectBytes(
+    sourceKey,
+    sourceIsPrivate ? "original" : "public"
+  );
   if (!sourceIsPrivate && !dryRun) {
     await putOriginalObjectIfAbsent(filename, bytes, mimeType);
   }
@@ -135,13 +138,14 @@ const prepareSize = async (
   }
   const filename = size.filename;
   const privateKey = originalMediaKey(filename);
-  const privateExists = await objectExists(privateKey);
+  const privateExists = await objectExists(privateKey, "original");
   if (!privateExists && doc.prefix === ORIGINAL_MEDIA_PREFIX) {
     throw new Error(`Private derivative original is missing: ${privateKey}`);
   }
 
   const bytes = await getObjectBytes(
-    privateExists ? privateKey : publicSizeKeyFor(filename)
+    privateExists ? privateKey : publicSizeKeyFor(filename),
+    privateExists ? "original" : "public"
   );
   if (!privateExists && !dryRun) {
     await putOriginalObjectIfAbsent(

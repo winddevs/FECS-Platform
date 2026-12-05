@@ -32,13 +32,35 @@ const getClient = (): S3Client => {
   return client;
 };
 
-const getBucket = (): string => {
+export type MediaBucket = "public" | "original";
+
+const getPublicBucket = (): string => {
   const bucket = process.env.S3_BUCKET;
   if (!bucket) {
     throw new Error("S3_BUCKET is not configured for image protection");
   }
   return bucket;
 };
+
+const getOriginalBucket = (): string => {
+  const configured = process.env.S3_ORIGINALS_BUCKET;
+  if (configured) {
+    return configured;
+  }
+  if (process.env.S3_ENDPOINT?.includes(".r2.cloudflarestorage.com")) {
+    throw new Error(
+      "S3_ORIGINALS_BUCKET is required for Cloudflare R2 so clean originals stay private"
+    );
+  }
+  return getPublicBucket();
+};
+
+export const requiresSeparateOriginalBucket = (): boolean =>
+  Boolean(process.env.S3_ENDPOINT?.includes(".r2.cloudflarestorage.com")) &&
+  !process.env.S3_ORIGINALS_BUCKET;
+
+const getBucket = (bucket: MediaBucket): string =>
+  bucket === "original" ? getOriginalBucket() : getPublicBucket();
 
 const mediaKey = (prefix: string, filename: string): string => {
   const normalized = filename.replaceAll("\\", "/").replace(/^\/+/, "");
@@ -66,7 +88,7 @@ export const putPublicObject = async (
 ): Promise<void> => {
   await getClient().send(
     new PutObjectCommand({
-      Bucket: getBucket(),
+      Bucket: getBucket("public"),
       Key: publicMediaKey(filename),
       Body: body,
       ContentType: contentType,
@@ -84,7 +106,7 @@ export const putOriginalObject = async (
 ): Promise<void> => {
   await getClient().send(
     new PutObjectCommand({
-      Bucket: getBucket(),
+      Bucket: getBucket("original"),
       Key: originalMediaKey(filename),
       Body: body,
       ContentType: contentType,
@@ -94,10 +116,13 @@ export const putOriginalObject = async (
 };
 
 /** Returns false only for a missing object; other S3 errors still fail. */
-export const objectExists = async (key: string): Promise<boolean> => {
+export const objectExists = async (
+  key: string,
+  bucket: MediaBucket = "public"
+): Promise<boolean> => {
   try {
     await getClient().send(
-      new HeadObjectCommand({ Bucket: getBucket(), Key: key })
+      new HeadObjectCommand({ Bucket: getBucket(bucket), Key: key })
     );
     return true;
   } catch (error) {
@@ -127,15 +152,18 @@ export const putOriginalObjectIfAbsent = async (
   body: Buffer,
   contentType: string
 ): Promise<boolean> => {
-  if (await objectExists(originalMediaKey(filename))) {
+  if (await objectExists(originalMediaKey(filename), "original")) {
     return false;
   }
   await putOriginalObject(filename, body, contentType);
   return true;
 };
-export const getObjectBytes = async (key: string): Promise<Buffer> => {
+export const getObjectBytes = async (
+  key: string,
+  bucket: MediaBucket = "public"
+): Promise<Buffer> => {
   const response = await getClient().send(
-    new GetObjectCommand({ Bucket: getBucket(), Key: key })
+    new GetObjectCommand({ Bucket: getBucket(bucket), Key: key })
   );
   if (!response.Body) {
     throw new Error(`Object has no body: ${key}`);
@@ -152,7 +180,7 @@ export const deletePublicObjects = async (
     unique.map((filename) =>
       getClient().send(
         new DeleteObjectCommand({
-          Bucket: getBucket(),
+          Bucket: getBucket("public"),
           Key: publicMediaKey(filename),
         })
       )

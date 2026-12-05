@@ -18,6 +18,7 @@ import {
   ORIGINAL_MEDIA_PREFIX,
   PUBLIC_MEDIA_PREFIX,
 } from "@/lib/image-protection/config";
+import { requiresSeparateOriginalBucket } from "@/lib/image-protection/storage";
 import { Page, Post } from "@/payload-types";
 import { translateAdminLabels } from "@/plugins/translateAdminLabels";
 import { beforeSyncWithSearch } from "@/search/beforeSync";
@@ -37,6 +38,7 @@ const generateURL: GenerateURL<Post | Page> = ({ doc }) => {
 };
 
 const prefix = ORIGINAL_MEDIA_PREFIX;
+const blockClientUploads = requiresSeparateOriginalBucket();
 
 export const plugins: Plugin[] = [
   redirectsPlugin({
@@ -116,7 +118,7 @@ export const plugins: Plugin[] = [
   // the bucket through presigned URLs, so large videos never pass through the
   // Next.js server. The bucket needs a CORS rule for the admin origin.
   s3Storage({
-    clientUploads: true,
+    clientUploads: !blockClientUploads,
     collections: {
       media: {
         disablePayloadAccessControl: true,
@@ -128,7 +130,7 @@ export const plugins: Plugin[] = [
         },
       },
     },
-    bucket: process.env.S3_BUCKET!,
+    bucket: process.env.S3_ORIGINALS_BUCKET || process.env.S3_BUCKET!,
     config: {
       endpoint: process.env.S3_ENDPOINT!,
       region: process.env.S3_REGION || "auto",

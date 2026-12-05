@@ -643,6 +643,9 @@ S3_ENDPOINT=https://$S3_DOMAIN
 S3_FILE_URL=https://$S3_DOMAIN/ecommerce-media
 S3_BUCKET=ecommerce-media
 S3_REGION=us-east-1
+# Clean originals live in a separate private bucket when the public bucket is
+# exposed through an R2 custom domain. Empty keeps the MinIO prefix policy.
+S3_ORIGINALS_BUCKET=
 S3_ACCESS_KEY_ID=$s3user
 S3_SECRET_ACCESS_KEY=$s3pass
 NEXT_PUBLIC_R2_HOSTNAME=

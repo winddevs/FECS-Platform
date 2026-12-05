@@ -28,6 +28,7 @@ declare global {
       S3_SECRET_ACCESS_KEY: string;
       S3_REGION: string;
       S3_BUCKET: string;
+      S3_ORIGINALS_BUCKET?: string;
       S3_ENDPOINT: string;
       IMAGE_PROTECTION_URL?: string;
       IMAGE_PROTECTION_API_KEY?: string;

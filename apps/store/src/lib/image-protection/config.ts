@@ -37,6 +37,6 @@ export const getEngineAPIKey = (): string | undefined =>
   process.env.IMAGE_PROTECTION_API_KEY || undefined;
 
 export const getEngineTimeoutMs = (): number => {
-  const parsed = Number(process.env.IMAGE_PROTECTION_TIMEOUT_MS ?? "120000");
-  return Number.isFinite(parsed) && parsed >= 1000 ? parsed : 120_000;
+  const parsed = Number(process.env.IMAGE_PROTECTION_TIMEOUT_MS ?? "180000");
+  return Number.isFinite(parsed) && parsed >= 1000 ? parsed : 180_000;
 };

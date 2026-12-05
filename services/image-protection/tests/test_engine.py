@@ -190,3 +190,65 @@ def test_engine_settings_are_reproducible(settings) -> None:
     first = replace(settings, watermark_key_id="another-key")
     assert first.watermark_key_id == "another-key"
     assert settings.min_verifiable_width == 640
+
+
+def test_invisible_watermark_can_be_disabled_for_visual_fidelity(
+    settings, synthetic_image_bytes: bytes, fake_detector
+) -> None:
+    engine = ImageProtectionEngine(
+        replace(settings, invisible_watermark=False), fake_detector
+    )
+    result = asyncio.run(
+        engine.protect(
+            synthetic_image_bytes,
+            "studio.jpg",
+            ProtectOptions(profile_id="ecommerce"),
+        )
+    )
+    assert result.status == "visible_only"
+    assert result.manifest["watermark_id"] is None
+    assert result.manifest["provenance"] == {"mode": "disabled"}
+    verified = engine.verify(result.image_bytes, result.manifest)
+    assert not verified.valid
+    assert verified.status == "disabled"
+    assert "disabled" in (verified.error or "")
+
+
+def test_disabling_invisible_provenance_cannot_leave_an_unprotected_image(
+    settings, synthetic_image_bytes: bytes, fake_detector
+) -> None:
+    engine = ImageProtectionEngine(
+        replace(settings, invisible_watermark=False), fake_detector
+    )
+
+    with pytest.raises(ProtectionError, match="unprotected"):
+        asyncio.run(
+            engine.protect(
+                synthetic_image_bytes,
+                "studio.jpg",
+                ProtectOptions(profile_id="ecommerce", visible_mode="omit"),
+            )
+        )
+
+
+def test_custom_logo_is_tinted_for_contrast() -> None:
+    from biba_image_protection.rendering import LogoRenderer
+
+    logo = Image.new("RGBA", (20, 10), (0, 0, 0, 0))
+    for x in range(20):
+        for y in range(10):
+            if 2 <= x < 18 and 2 <= y < 8:
+                logo.putpixel((x, y), (12, 34, 56, 255))
+
+    import tempfile
+    from pathlib import Path
+
+    with tempfile.TemporaryDirectory() as directory:
+        path = Path(directory) / "logo.png"
+        logo.save(path)
+        renderer = LogoRenderer(path)
+        light = renderer.render((20, 10), 1.0, (255, 255, 255))
+        dark = renderer.render((20, 10), 1.0, (17, 17, 17))
+
+    assert light.getpixel((5, 5)) == (255, 255, 255, 255)
+    assert dark.getpixel((5, 5)) == (17, 17, 17, 255)

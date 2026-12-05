@@ -282,7 +282,14 @@ export interface Media {
    */
   campaignAllowVisibleOmit?: boolean | null;
   protectionStatus?:
-    | ("pending" | "protected" | "manual_review" | "unprotected" | "failed")
+    | (
+        | "pending"
+        | "protected"
+        | "visible_only"
+        | "manual_review"
+        | "unprotected"
+        | "failed"
+      )
     | null;
   watermarkId?: string | null;
   protectionManifest?:

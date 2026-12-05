@@ -56,12 +56,22 @@ export const GET = async (
     throw error;
   }
 
-  res.setHeader("Content-Type", contentTypeForFilename(key));
+  const contentType = contentTypeForFilename(key);
+  const safeInline =
+    contentType.startsWith("image/") && contentType !== "image/svg+xml";
+
+  res.setHeader(
+    "Content-Type",
+    safeInline ? contentType : "application/octet-stream"
+  );
   res.setHeader("Cache-Control", "private, max-age=3600");
   res.setHeader("X-Content-Type-Options", "nosniff");
+  if (!safeInline) {
+    res.setHeader("Content-Security-Policy", "sandbox; default-src 'none'");
+  }
   res.setHeader(
     "Content-Disposition",
-    `inline; filename="${encodeURIComponent(key)}"`
+    `${safeInline ? "inline" : "attachment"}; filename="${encodeURIComponent(key)}"`
   );
   stream.on("error", () => res.destroy());
   stream.pipe(res);

@@ -1,3 +1,6 @@
+import { existsSync } from "node:fs";
+import { join } from "node:path";
+
 import type {
   CreatePromotionDTO,
   ExecArgs,
@@ -43,6 +46,10 @@ import {
  * Set ARCHIVE_LEGACY_DEMO=true to hide the two generic products created by
  * seed-fashion-demo.ts. The script is idempotent: products are matched by
  * handle, variants by SKU and inventory levels by item/location.
+ *
+ * Product photos live in seed-assets/in-between (outside the public web
+ * root). They are uploaded directly to Payload, where the media pipeline
+ * applies the BIBAE watermark before anything is exposed publicly.
  */
 const CURRENCY = "vnd";
 const LEGACY_DEMO_HANDLES = [
@@ -58,15 +65,21 @@ type ExistingProduct = {
 
 const catalog: readonly BibaeProduct[] = BIBAE_PRODUCTS;
 
-const storefrontBaseUrl = () =>
-  (
-    process.env.STOREFRONT_URL ??
-    process.env.NEXT_PUBLIC_BASE_URL ??
-    "http://localhost:8000"
-  ).replace(/\/$/, "");
+const seedImageFile = (product: BibaeProduct): string => {
+  const filePath = join(
+    process.cwd(),
+    "seed-assets",
+    "in-between",
+    product.imageFile
+  );
+  if (!existsSync(filePath)) {
+    throw new Error(`Missing seed image for ${product.code}: ${filePath}`);
+  }
+  return product.imageFile;
+};
 
-const productImageUrl = (product: BibaeProduct) =>
-  `${storefrontBaseUrl()}/products/in-between/${product.imageFile}`;
+const seedImageReference = (product: BibaeProduct): string =>
+  `https://bibae-seed.local/in-between/${product.imageFile}`;
 
 const productMetadata = (product: BibaeProduct) => ({
   brand: BIBAE_BRAND_NAME,
@@ -250,8 +263,11 @@ export default async function seedBibaeCatalog({ container }: ExecArgs) {
     existingProducts.map((product) => [product.handle, product])
   );
 
-  const sharedProductFields = (product: BibaeProduct) => {
-    const imageUrl = productImageUrl(product);
+  const sharedProductFields = (
+    product: BibaeProduct,
+    includeImages: boolean
+  ) => {
+    const imageReference = includeImages ? seedImageReference(product) : null;
     return {
       title: product.title,
       handle: product.handle,
@@ -261,8 +277,17 @@ export default async function seedBibaeCatalog({ container }: ExecArgs) {
         .filter(Boolean)
         .join(" — "),
       status: ProductStatus.PUBLISHED,
-      thumbnail: imageUrl,
-      images: [{ url: imageUrl }],
+      ...(imageReference
+        ? {
+            thumbnail: imageReference,
+            images: [
+              {
+                url: imageReference,
+                metadata: { seed_image_file: seedImageFile(product) },
+              },
+            ],
+          }
+        : {}),
       collection_id: collection.id,
       shipping_profile_id: shippingProfile.id,
       sales_channels: [{ id: channel.id }],
@@ -277,7 +302,7 @@ export default async function seedBibaeCatalog({ container }: ExecArgs) {
     await createProductsWorkflow(container).run({
       input: {
         products: newProducts.map((product) => ({
-          ...sharedProductFields(product),
+          ...sharedProductFields(product, true),
           options: [{ title: "Size", values: [...product.sizes] }],
           variants: product.sizes.map((size) => ({
             title: size,
@@ -299,7 +324,7 @@ export default async function seedBibaeCatalog({ container }: ExecArgs) {
       input: {
         products: productsToUpdate.map((product) => ({
           id: existingByHandle.get(product.handle)!.id,
-          ...sharedProductFields(product),
+          ...sharedProductFields(product, false),
         })),
       },
     });

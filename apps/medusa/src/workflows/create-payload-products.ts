@@ -1,6 +1,7 @@
 import {
   createWorkflow,
   transform,
+  when,
   WorkflowResponse,
 } from "@medusajs/framework/workflows-sdk";
 import {
@@ -119,10 +120,12 @@ export const createPayloadProductsWorkflow = createWorkflow(
       }
     );
 
-    updateProductsWorkflow.runAsStep({
-      input: {
-        products: updateData,
-      },
+    when({ updateData }, (data) => data.updateData.length > 0).then(() => {
+      updateProductsWorkflow.runAsStep({
+        input: {
+          products: updateData,
+        },
+      });
     });
 
     return new WorkflowResponse({

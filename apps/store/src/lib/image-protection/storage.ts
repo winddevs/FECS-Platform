@@ -3,6 +3,7 @@ import { Buffer } from "node:buffer";
 import {
   DeleteObjectCommand,
   GetObjectCommand,
+  HeadObjectCommand,
   PutObjectCommand,
   S3Client,
 } from "@aws-sdk/client-s3";
@@ -92,7 +93,46 @@ export const putOriginalObject = async (
   );
 };
 
-/** Reads an object by key; used by the legacy-media backfill. */
+/** Returns false only for a missing object; other S3 errors still fail. */
+export const objectExists = async (key: string): Promise<boolean> => {
+  try {
+    await getClient().send(
+      new HeadObjectCommand({ Bucket: getBucket(), Key: key })
+    );
+    return true;
+  } catch (error) {
+    const candidate = error as {
+      name?: string;
+      Code?: string;
+      $metadata?: { httpStatusCode?: number };
+    };
+    if (
+      candidate?.name === "NoSuchKey" ||
+      candidate?.name === "NotFound" ||
+      candidate?.Code === "NoSuchKey" ||
+      candidate?.$metadata?.httpStatusCode === 404
+    ) {
+      return false;
+    }
+    throw error;
+  }
+};
+
+/**
+ * Writes a clean original only when the private key is still empty. Backfills
+ * use this so a retry can never replace a pristine original with a derivative.
+ */
+export const putOriginalObjectIfAbsent = async (
+  filename: string,
+  body: Buffer,
+  contentType: string
+): Promise<boolean> => {
+  if (await objectExists(originalMediaKey(filename))) {
+    return false;
+  }
+  await putOriginalObject(filename, body, contentType);
+  return true;
+};
 export const getObjectBytes = async (key: string): Promise<Buffer> => {
   const response = await getClient().send(
     new GetObjectCommand({ Bucket: getBucket(), Key: key })

@@ -1,6 +1,7 @@
 import {
   createWorkflow,
   transform,
+  when,
   WorkflowResponse,
 } from "@medusajs/framework/workflows-sdk";
 import {
@@ -49,10 +50,12 @@ export const backfillProductMediaWorkflow = createWorkflow(
       buildProductMediaUpdates(data.products, data.mediaMappings)
     );
 
-    updateProductsWorkflow.runAsStep({
-      input: {
-        products: updates,
-      },
+    when({ updates }, (data) => data.updates.length > 0).then(() => {
+      updateProductsWorkflow.runAsStep({
+        input: {
+          products: updates,
+        },
+      });
     });
 
     const updatedCount = transform({ updates }, (data) => data.updates.length);

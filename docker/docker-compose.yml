@@ -121,7 +121,7 @@ services:
       IMGPROXY_ONLY_PRESETS: "true"
       IMGPROXY_PRESETS_PATH: /config/presets.txt
       # Output: WebP, EXIF removed, caching headers for a year (files never change).
-      IMGPROXY_FORMAT_QUALITY: webp=78,avif=60
+      IMGPROXY_FORMAT_QUALITY: webp=90,avif=70
       IMGPROXY_TTL: "31536000"
       IMGPROXY_USE_ETAG: "true"
       # Limits: huge sources and request pile-ups are refused, not queued forever.

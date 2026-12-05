@@ -1,3 +1,6 @@
+import { readFile } from "node:fs/promises";
+import { basename } from "node:path";
+
 import type { IFileModuleService } from "@medusajs/framework/types";
 import { MedusaError, Modules } from "@medusajs/framework/utils";
 import { createStep, StepResponse } from "@medusajs/framework/workflows-sdk";
@@ -12,6 +15,7 @@ import type {
   UploadedProductImage,
   UploadedVariantThumbnail,
 } from "../../lib/media/product-media-updates";
+import { resolveSeedImagePath } from "../../lib/media/seed-media";
 import { PAYLOAD_MODULE } from "../../modules/payload";
 import type PayloadModuleService from "../../modules/payload/service";
 
@@ -61,6 +65,35 @@ export const uploadProductMediaStep = createStep(
     const uploadOriginal = async (key: string): Promise<UploadedMedia> => {
       const buffer = await fileService.getAsBuffer(key);
       const filename = key.split("/").pop() || key;
+      const result = await payloadService.uploadBuffer(
+        buffer,
+        filename,
+        contentTypeForFilename(filename)
+      );
+      return { id: result.doc.id, url: result.doc.url };
+    };
+    const uploadSeedImage = async (
+      metadata: Record<string, unknown>,
+      sourceUrl: string
+    ): Promise<UploadedMedia | null> => {
+      const hasSeedReference =
+        typeof metadata.seed_image_path === "string" ||
+        typeof metadata.seed_image_file === "string";
+      const seedPath = resolveSeedImagePath({
+        metadata,
+        url: sourceUrl,
+      });
+      if (!seedPath) {
+        if (hasSeedReference) {
+          throw new MedusaError(
+            MedusaError.Types.INVALID_DATA,
+            "Seed image must name a file registered in seed-assets/in-between"
+          );
+        }
+        return null;
+      }
+      const buffer = await readFile(seedPath);
+      const filename = basename(seedPath);
       const result = await payloadService.uploadBuffer(
         buffer,
         filename,
@@ -133,12 +166,17 @@ export const uploadProductMediaStep = createStep(
         };
       }
 
+      const seedThumbnail = medusaThumbnailKey
+        ? null
+        : await uploadSeedImage({}, sourceUrl);
       const uploaded = medusaThumbnailKey
         ? await uploadOriginal(medusaThumbnailKey)
-        : await payloadService.uploadFile(sourceUrl).then((result) => ({
-            id: result.doc.id,
-            url: result.doc.url,
-          }));
+        : seedThumbnail
+          ? seedThumbnail
+          : await payloadService.uploadFile(sourceUrl).then((result) => ({
+              id: result.doc.id,
+              url: result.doc.url,
+            }));
       uploadedMediaIds.push(uploaded.id);
       return {
         thumbnailId: uploaded.id,
@@ -169,12 +207,16 @@ export const uploadProductMediaStep = createStep(
             };
           }
 
-          const uploaded = key
-            ? await uploadOriginal(key)
-            : await payloadService.uploadFile(image.url).then((result) => ({
-                id: result.doc.id,
-                url: result.doc.url,
-              }));
+          const seedUpload = await uploadSeedImage(metadata, image.url);
+          let uploaded: UploadedMedia;
+          if (seedUpload) {
+            uploaded = seedUpload;
+          } else if (key) {
+            uploaded = await uploadOriginal(key);
+          } else {
+            const result = await payloadService.uploadFile(image.url);
+            uploaded = { id: result.doc.id, url: result.doc.url };
+          }
           uploadedMediaIds.push(uploaded.id);
 
           return {

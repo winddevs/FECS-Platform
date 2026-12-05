@@ -9,11 +9,18 @@ import { protectImage, type ProtectionManifest } from "./client";
 import {
   IMAGE_PROTECTION_ALLOW_UNPROTECTED,
   IMAGE_PROTECTION_ENABLED,
+  ORIGINAL_MEDIA_PREFIX,
+  PUBLIC_MEDIA_PREFIX,
   type ImageProtectionProfile,
   type VisibleWatermarkMode,
 } from "./config";
 import { assertMediaCanBeStored, isProtectedRasterImage } from "./policy";
-import { deletePublicObjects, putPublicObject } from "./storage";
+import { deriveProtectionState } from "./protection-state";
+import {
+  deletePublicObjects,
+  putOriginalObjectIfAbsent,
+  putPublicObject,
+} from "./storage";
 
 const PROFILE_VALUES = new Set<ImageProtectionProfile>([
   "editorial",
@@ -33,6 +40,7 @@ type MediaSize = {
 type MediaData = {
   filename?: string | null;
   mimeType?: string | null;
+  prefix?: string | null;
   width?: number | null;
   height?: number | null;
   sizes?: Record<string, MediaSize> | null;
@@ -90,6 +98,10 @@ const protectRaster = async (
   const campaignAllowVisibleOmit = media.campaignAllowVisibleOmit === true;
   const watermarkId = createWatermarkId();
 
+  // Client uploads are already in S3 before this hook runs. Preserve the clean
+  // bytes privately even when the cloud adapter skips its own upload pass.
+  await putOriginalObjectIfAbsent(filename, file.data, mimeType);
+
   const original = await protectImage({
     data: file.data,
     filename,
@@ -114,6 +126,11 @@ const protectRaster = async (
       if (!sizeBuffer) {
         throw new Error(`Missing generated image size buffer: ${name}`);
       }
+      await putOriginalObjectIfAbsent(
+        size.filename,
+        sizeBuffer,
+        size.mimeType || mimeType
+      );
       const protectedSize = await protectImage({
         data: sizeBuffer,
         filename: size.filename,
@@ -132,23 +149,21 @@ const protectRaster = async (
     })
   );
 
-  const needsReview = Object.values(manifests).some(
-    (manifest) => manifest.status === "manual_review"
-  );
+  const protectionState = deriveProtectionState(manifests, watermarkId);
 
   return {
     ...media,
+    prefix: ORIGINAL_MEDIA_PREFIX,
     width: original.manifest.output.width,
     height: original.manifest.output.height,
     sizes,
     watermarkProfile: profile,
     visibleWatermarkMode: visibleMode,
     campaignAllowVisibleOmit,
-    watermarkId,
-    protectionStatus: needsReview ? "manual_review" : "protected",
+    watermarkId: protectionState.watermarkId,
+    protectionStatus: protectionState.protectionStatus,
     protectionManifest: {
-      version: 1,
-      watermark_id: watermarkId,
+      ...protectionState.protectionManifest,
       profile,
       derivatives: manifests,
     },
@@ -176,6 +191,7 @@ const passThroughUnsupported = async (
   }
   return {
     ...media,
+    prefix: PUBLIC_MEDIA_PREFIX,
     protectionStatus: "unprotected",
     protectionError:
       "This format is outside the raster image engine and needs its own protection pipeline",
@@ -239,9 +255,8 @@ export const protectMediaBeforeChange: CollectionBeforeChangeHook = async ({
 export const deleteProtectedMedia: CollectionAfterDeleteHook = async ({
   doc,
 }) => {
-  if (!IMAGE_PROTECTION_ENABLED) {
-    return doc;
-  }
+  // Cleanup follows the document, not the current feature flag. Otherwise a
+  // rollback that unsets IMAGE_PROTECTION_URL leaves public derivatives behind.
   await deletePublicObjects(sizeFilenames(doc as MediaDocument));
   return doc;
 };

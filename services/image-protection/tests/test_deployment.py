@@ -26,6 +26,15 @@ def test_backend_compose_runs_image_protection_on_private_network() -> None:
     )
     assert "yoloe-11s-seg-pf.pt" in engine["environment"]["BIBAE_IMAGESORCERY_MODEL"]
     assert engine["environment"]["BIBAE_WATERMARK_KEY_ID"]
+    assert (
+        engine["environment"]["BIBAE_INVISIBLE_WATERMARK"]
+        == "${IMAGE_PROTECTION_INVISIBLE_WATERMARK:-false}"
+    )
+    assert (
+        engine["environment"]["BIBAE_DETECTOR_TIMEOUT_SECONDS"]
+        == "${IMAGE_PROTECTION_DETECTOR_TIMEOUT_SECONDS:-60}"
+    )
+    assert engine["environment"]["BIBAE_LOGO_PATH"] == "/app/assets/logo.png"
     assert engine["depends_on"]["imagesorcery"]["condition"] == "service_healthy"
     assert any(
         "BACKEND_PRIVATE_IP" in str(port) and "8090:8080" in str(port)
@@ -37,6 +46,17 @@ def test_backend_compose_runs_image_protection_on_private_network() -> None:
     volumes = compose["volumes"]
     assert "image_protection_work" in volumes
     assert "imagesorcery_models" in volumes
+
+
+def test_logo_asset_is_present_and_decodable() -> None:
+    from biba_image_protection.rendering import LogoRenderer
+
+    logo = ROOT / "services/image-protection/assets/logo.png"
+    renderer = LogoRenderer(logo)
+
+    assert logo.is_file()
+    assert renderer.is_custom
+    assert renderer.aspect_ratio > 0
 
 
 def test_deploy_script_builds_ships_and_configures_image_protection() -> None:
@@ -57,4 +77,5 @@ def test_backend_and_store_env_templates_keep_protection_opt_in() -> None:
 
     assert "IMAGE_PROTECTION_ENABLED=false" in deploy_script
     assert "IMAGE_PROTECTION_URL=" in store_template
-    assert "IMAGE_PROTECTION_ALLOW_UNPROTECTED=false" in store_template
+    assert "IMAGE_PROTECTION_TIMEOUT_MS=180000" in deploy_script
+    assert "IMAGE_PROTECTION_TIMEOUT_MS=180000" in store_template

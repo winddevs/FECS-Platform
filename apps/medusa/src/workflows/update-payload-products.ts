@@ -58,10 +58,15 @@ export const updatePayloadProductsWorkflow = createWorkflow(
       buildProductMediaUpdates(data.products, data.mediaMappings)
     );
 
-    updateProductsWorkflow.runAsStep({
-      input: {
-        products: productMediaUpdates,
-      },
+    when(
+      { productMediaUpdates },
+      (data) => data.productMediaUpdates.length > 0
+    ).then(() => {
+      updateProductsWorkflow.runAsStep({
+        input: {
+          products: productMediaUpdates,
+        },
+      });
     });
 
     const updateData = transform({ products, mediaMappings }, (data) => {

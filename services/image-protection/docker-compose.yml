@@ -27,8 +27,10 @@ services:
       BIBAE_DETECTOR_MODE: imagesorcery
       BIBAE_IMAGESORCERY_URL: http://imagesorcery:8000/mcp
       BIBAE_IMAGESORCERY_MODEL: ${BIBAE_IMAGESORCERY_MODEL:-yoloe-11s-seg-pf.pt}
+      BIBAE_INVISIBLE_WATERMARK: "${BIBAE_INVISIBLE_WATERMARK:-false}"
+      BIBAE_LOGO_PATH: /app/assets/logo.png
       BIBAE_WORK_DIR: /work
-      BIBAE_DETECTOR_TIMEOUT_SECONDS: "120"
+      BIBAE_DETECTOR_TIMEOUT_SECONDS: "${BIBAE_DETECTOR_TIMEOUT_SECONDS:-60}"
     volumes:
       - protection-work:/work
     ports:

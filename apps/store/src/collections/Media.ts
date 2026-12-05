@@ -1,12 +1,27 @@
-import type { CollectionAfterReadHook, CollectionConfig } from "payload";
+import type {
+  CollectionAfterReadHook,
+  CollectionConfig,
+  FieldHook,
+} from "payload";
 
-import { IMAGE_PROTECTION_ENABLED } from "@/lib/image-protection/config";
+import {
+  IMAGE_PROTECTION_ENABLED,
+  ORIGINAL_MEDIA_PREFIX,
+} from "@/lib/image-protection/config";
 import {
   deleteProtectedMedia,
   protectMediaBeforeChange,
 } from "@/lib/image-protection/protect-media";
 
 const VERSION_RADIX = 36;
+
+/**
+ * The admin uses the stored prefix to request a client-upload signed URL.
+ * Legacy rows still have `cms/media`; returning the private prefix here keeps
+ * the browser from uploading a clean original to the public prefix.
+ */
+const usePrivateUploadPrefix: FieldHook = ({ value, req }) =>
+  IMAGE_PROTECTION_ENABLED && req?.user ? ORIGINAL_MEDIA_PREFIX : value;
 
 const withVersion = (url: unknown, version: string): unknown => {
   if (typeof url !== "string" || url === "" || url.includes("?v=")) {
@@ -95,6 +110,17 @@ export const Media: CollectionConfig = {
   },
   fields: [
     {
+      name: "prefix",
+      type: "text",
+      admin: {
+        hidden: true,
+        readOnly: true,
+      },
+      hooks: {
+        afterRead: [usePrivateUploadPrefix],
+      },
+    },
+    {
       name: "alt",
       type: "text",
       label: "Alt Text",
@@ -149,6 +175,7 @@ export const Media: CollectionConfig = {
       options: [
         { label: "Pending", value: "pending" },
         { label: "Protected", value: "protected" },
+        { label: "Visible mark only", value: "visible_only" },
         { label: "Manual review", value: "manual_review" },
         { label: "Unprotected format", value: "unprotected" },
         { label: "Failed", value: "failed" },

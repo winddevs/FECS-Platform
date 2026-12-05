@@ -2,6 +2,12 @@ import { MedusaError } from "@medusajs/framework/utils";
 import qs from "qs";
 
 import {
+  isAllowedMediaFetchUrl,
+  mediaFetchMaxBytes,
+  mediaFetchTimeoutMs,
+  readResponseBytesWithLimit,
+} from "../../lib/media/remote-media";
+import {
   PayloadModuleOptions,
   PayloadCollectionItem,
   PayloadUpsertData,
@@ -225,8 +231,24 @@ export default class PayloadModuleService {
     fileUrl: string,
     filename?: string
   ): Promise<{ doc: { id: number; url: string } }> {
-    const downloadResponse = await fetch(fileUrl);
+    if (!isAllowedMediaFetchUrl(fileUrl)) {
+      throw new MedusaError(
+        MedusaError.Types.INVALID_DATA,
+        "Media URL is not an allowed source"
+      );
+    }
 
+    const downloadResponse = await fetch(fileUrl, {
+      redirect: "manual",
+      signal: AbortSignal.timeout(mediaFetchTimeoutMs()),
+    });
+
+    if (downloadResponse.status >= 300 && downloadResponse.status < 400) {
+      throw new MedusaError(
+        MedusaError.Types.INVALID_DATA,
+        "Media URL redirects are not allowed"
+      );
+    }
     if (!downloadResponse.ok) {
       throw new MedusaError(
         MedusaError.Types.UNEXPECTED_STATE,
@@ -234,20 +256,23 @@ export default class PayloadModuleService {
       );
     }
 
-    const arrayBuffer = await downloadResponse.arrayBuffer();
+    const bytes = await readResponseBytesWithLimit(
+      downloadResponse,
+      mediaFetchMaxBytes()
+    );
     const mimeType =
       downloadResponse.headers.get("content-type")?.split(";")[0]?.trim() ||
       "image/jpeg";
-    const rawName = fileUrl.split("/").pop()?.split(/[?#]/)[0] ?? "";
-    let decodedName = rawName;
+    let rawName = "";
     try {
-      decodedName = decodeURIComponent(rawName);
+      rawName = new URL(fileUrl).pathname.split("/").pop() ?? "";
+      rawName = decodeURIComponent(rawName);
     } catch {
-      // Keep the raw name when the URL contains a malformed escape.
+      // Keep the fallback name when the URL has a malformed escape.
     }
-    const name = filename || decodedName || `image-${Date.now()}`;
+    const name = (filename || rawName || `image-${Date.now()}`).slice(0, 255);
 
-    return this.uploadBuffer(Buffer.from(arrayBuffer), name, mimeType);
+    return this.uploadBuffer(bytes, name, mimeType);
   }
 
   async list(filter: { product_id: string | string[] }) {

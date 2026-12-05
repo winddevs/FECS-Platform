@@ -652,7 +652,7 @@ NEXT_PUBLIC_IMGPROXY_URL=
 # ---- Fashion Image Protection (set by scripts/deploy.sh image-protection) ----
 IMAGE_PROTECTION_URL=
 IMAGE_PROTECTION_API_KEY=
-IMAGE_PROTECTION_TIMEOUT_MS=120000
+IMAGE_PROTECTION_TIMEOUT_MS=180000
 IMAGE_PROTECTION_ALLOW_UNPROTECTED=false
 
 # ---- captcha (FCaptcha container on this droplet) ----
@@ -894,7 +894,7 @@ release_image_protection() {
   target store
   env_set "$T_HOST" "$T_DIR" IMAGE_PROTECTION_URL "http://$BACKEND_PRIVATE_IP:8090"
   env_set "$T_HOST" "$T_DIR" IMAGE_PROTECTION_API_KEY "$api_key"
-  env_set "$T_HOST" "$T_DIR" IMAGE_PROTECTION_TIMEOUT_MS 120000
+  env_set "$T_HOST" "$T_DIR" IMAGE_PROTECTION_TIMEOUT_MS 180000
   env_set "$T_HOST" "$T_DIR" IMAGE_PROTECTION_ALLOW_UNPROTECTED false
   log "image protection is running. Run 'scripts/deploy.sh release store' to enable it in Payload."
 }

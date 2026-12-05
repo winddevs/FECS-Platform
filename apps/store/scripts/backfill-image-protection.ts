@@ -40,11 +40,13 @@ import {
   assertMediaCanBeStored,
   isProtectedRasterImage,
 } from "../src/lib/image-protection/policy";
+import { deriveProtectionState } from "../src/lib/image-protection/protection-state";
 import {
   getObjectBytes,
+  objectExists,
   originalMediaKey,
   publicMediaKey,
-  putOriginalObject,
+  putOriginalObjectIfAbsent,
   putPublicObject,
 } from "../src/lib/image-protection/storage";
 import type { Media } from "../src/payload-types";
@@ -96,26 +98,77 @@ const sourceKeyFor = (doc: Media, filename: string): string => {
 
 const publicSizeKeyFor = (filename: string): string => publicMediaKey(filename);
 
-const copySizeOriginal = async (
-  size: MediaSize,
-  sourceIsPrivate: boolean,
-  fallbackMimeType: string
-): Promise<void> => {
-  if (typeof size.filename !== "string" || !size.filename) {
-    return;
+type PreparedSize = {
+  name: string;
+  size: MediaSize;
+  bytes: Buffer;
+};
+
+const prepareOriginal = async (
+  doc: Media,
+  filename: string,
+  mimeType: string
+): Promise<{ bytes: Buffer; sourceIsPrivate: boolean }> => {
+  const privateKey = originalMediaKey(filename);
+  const privateExists = await objectExists(privateKey);
+  const sourceIsPrivate = doc.prefix === ORIGINAL_MEDIA_PREFIX || privateExists;
+  if (doc.prefix === ORIGINAL_MEDIA_PREFIX && !privateExists) {
+    throw new Error(`Private original is missing: ${privateKey}`);
   }
-  const bytes = await getObjectBytes(
-    sourceIsPrivate
-      ? originalMediaKey(size.filename)
-      : publicSizeKeyFor(size.filename)
-  );
+
+  const sourceKey = sourceIsPrivate ? privateKey : sourceKeyFor(doc, filename);
+  const bytes = await getObjectBytes(sourceKey);
   if (!sourceIsPrivate && !dryRun) {
-    await putOriginalObject(
-      size.filename,
+    await putOriginalObjectIfAbsent(filename, bytes, mimeType);
+  }
+  return { bytes, sourceIsPrivate };
+};
+
+const prepareSize = async (
+  doc: Media,
+  name: string,
+  size: MediaSize,
+  fallbackMimeType: string
+): Promise<PreparedSize | null> => {
+  if (typeof size.filename !== "string" || !size.filename) {
+    return null;
+  }
+  const filename = size.filename;
+  const privateKey = originalMediaKey(filename);
+  const privateExists = await objectExists(privateKey);
+  if (!privateExists && doc.prefix === ORIGINAL_MEDIA_PREFIX) {
+    throw new Error(`Private derivative original is missing: ${privateKey}`);
+  }
+
+  const bytes = await getObjectBytes(
+    privateExists ? privateKey : publicSizeKeyFor(filename)
+  );
+  if (!privateExists && !dryRun) {
+    await putOriginalObjectIfAbsent(
+      filename,
       bytes,
       size.mimeType || fallbackMimeType
     );
   }
+  return { name, size, bytes };
+};
+
+const checkpointPrivatePrefix = async (doc: Media): Promise<void> => {
+  if (dryRun || doc.prefix === ORIGINAL_MEDIA_PREFIX) {
+    return;
+  }
+  // Persist the private source before any public derivative can be replaced.
+  // A retry then always resumes from the clean private original.
+  await payload.update({
+    collection: "media",
+    id: doc.id,
+    data: {
+      prefix: ORIGINAL_MEDIA_PREFIX,
+      protectionStatus: "pending",
+      protectionError: null,
+    },
+    context: { skipCloudStorage: true },
+  });
 };
 
 const processMedia = async (doc: Media): Promise<"protected" | "skipped"> => {
@@ -133,31 +186,33 @@ const processMedia = async (doc: Media): Promise<"protected" | "skipped"> => {
   }
 
   const mimeType = doc.mimeType || "application/octet-stream";
-  const sourceIsPrivate = doc.prefix === ORIGINAL_MEDIA_PREFIX;
   assertMediaCanBeStored({
     protectionEnabled: true,
     allowUnprotected: IMAGE_PROTECTION_ALLOW_UNPROTECTED,
     mimeType,
   });
-  const originalBytes = await getObjectBytes(sourceKeyFor(doc, doc.filename));
 
+  const original = await prepareOriginal(doc, doc.filename, mimeType);
   if (dryRun) {
     console.log(
       `media ${doc.id}: would protect ${doc.filename} (${mimeType}) from ${
-        sourceIsPrivate ? "private" : "public"
+        original.sourceIsPrivate ? "private" : "public"
       } storage`
     );
     return "protected";
   }
 
-  if (!sourceIsPrivate) {
-    await putOriginalObject(doc.filename, originalBytes, mimeType);
+  const preparedSizes: PreparedSize[] = [];
+  for (const [name, size] of Object.entries(doc.sizes ?? {})) {
+    const prepared = await prepareSize(doc, name, size, mimeType);
+    if (prepared) {
+      preparedSizes.push(prepared);
+    }
   }
 
+  await checkpointPrivatePrefix(doc);
+
   if (!isProtectedRasterImage(mimeType)) {
-    for (const size of Object.values(doc.sizes ?? {})) {
-      await copySizeOriginal(size, sourceIsPrivate, mimeType);
-    }
     await payload.update({
       collection: "media",
       id: doc.id,
@@ -181,73 +236,59 @@ const processMedia = async (doc: Media): Promise<"protected" | "skipped"> => {
   const campaignAllowVisibleOmit = doc.campaignAllowVisibleOmit === true;
   const watermarkId = `bb_${randomBytes(8).toString("hex")}`;
 
-  const original = await protectImage({
-    data: originalBytes,
+  const protectedOriginal = await protectImage({
+    data: original.bytes,
     filename: doc.filename,
     profile,
     visibleMode,
     campaignAllowVisibleOmit,
     watermarkId,
   });
-  await putPublicObject(doc.filename, original.bytes, "image/png");
+  await putPublicObject(doc.filename, protectedOriginal.bytes, "image/png");
 
   const manifests: Record<string, ProtectionManifest> = {
-    original: original.manifest,
+    original: protectedOriginal.manifest,
   };
   const sizes: Record<string, MediaSize> = { ...doc.sizes };
 
-  for (const [name, size] of Object.entries(sizes)) {
-    if (typeof size?.filename !== "string" || !size.filename) {
-      continue;
-    }
-    const sizeBytes = await getObjectBytes(
-      sourceIsPrivate
-        ? originalMediaKey(size.filename)
-        : publicSizeKeyFor(size.filename)
-    );
-    if (!sourceIsPrivate) {
-      await putOriginalObject(
-        size.filename,
-        sizeBytes,
-        size.mimeType || mimeType
-      );
-    }
+  for (const prepared of preparedSizes) {
     const protectedSize = await protectImage({
-      data: sizeBytes,
-      filename: size.filename,
+      data: prepared.bytes,
+      filename: prepared.size.filename as string,
       profile,
       visibleMode,
       campaignAllowVisibleOmit,
       watermarkId,
     });
-    await putPublicObject(size.filename, protectedSize.bytes, "image/png");
-    manifests[name] = protectedSize.manifest;
-    sizes[name] = {
-      ...size,
+    await putPublicObject(
+      prepared.size.filename as string,
+      protectedSize.bytes,
+      "image/png"
+    );
+    manifests[prepared.name] = protectedSize.manifest;
+    sizes[prepared.name] = {
+      ...prepared.size,
       width: protectedSize.manifest.output.width,
       height: protectedSize.manifest.output.height,
     };
   }
 
-  const needsReview = Object.values(manifests).some(
-    (manifest) => manifest.status === "manual_review"
-  );
+  const protectionState = deriveProtectionState(manifests, watermarkId);
   await payload.update({
     collection: "media",
     id: doc.id,
     data: {
       prefix: ORIGINAL_MEDIA_PREFIX,
-      width: original.manifest.output.width,
-      height: original.manifest.output.height,
+      width: protectedOriginal.manifest.output.width,
+      height: protectedOriginal.manifest.output.height,
       sizes,
       watermarkProfile: profile,
       visibleWatermarkMode: visibleMode,
       campaignAllowVisibleOmit,
-      watermarkId,
-      protectionStatus: needsReview ? "manual_review" : "protected",
+      watermarkId: protectionState.watermarkId,
+      protectionStatus: protectionState.protectionStatus,
       protectionManifest: {
-        version: 1,
-        watermark_id: watermarkId,
+        ...protectionState.protectionManifest,
         profile,
         derivatives: manifests,
       },

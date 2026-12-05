@@ -14,7 +14,14 @@ def _env_bool(name: str, default: bool = False) -> bool:
     value = os.getenv(name)
     if value is None:
         return default
-    return value.strip().lower() in {"1", "true", "yes", "on"}
+    normalized = value.strip().lower()
+    if normalized in {"1", "true", "yes", "on"}:
+        return True
+    if normalized in {"0", "false", "no", "off"}:
+        return False
+    raise ValueError(
+        f"{name} must be one of: 1, 0, true, false, yes, no, on, off"
+    )
 
 
 def _env_int(name: str, default: int, minimum: int = 1) -> int:
@@ -42,6 +49,7 @@ class Settings:
     max_master_side: int
     min_verifiable_width: int
     detector_timeout_seconds: int
+    invisible_watermark: bool = True
 
     @classmethod
     def from_env(cls) -> Settings:
@@ -92,6 +100,7 @@ class Settings:
             detector_timeout_seconds=_env_int(
                 "BIBAE_DETECTOR_TIMEOUT_SECONDS", 45, minimum=1
             ),
+            invisible_watermark=_env_bool("BIBAE_INVISIBLE_WATERMARK", True),
         )
 
 

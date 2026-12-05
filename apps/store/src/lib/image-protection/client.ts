@@ -10,7 +10,7 @@ import {
 
 export interface ProtectionManifest {
   status: string;
-  watermark_id: string;
+  watermark_id: string | null;
   output: {
     width: number;
     height: number;
@@ -44,6 +44,25 @@ export class ImageProtectionRequestError extends Error {
   }
 }
 
+const parseManifestValue = (value: unknown): ProtectionManifest => {
+  if (!value || typeof value !== "object" || Array.isArray(value)) {
+    throw new Error("invalid manifest shape");
+  }
+  const manifest = value as ProtectionManifest;
+  if (
+    !(
+      typeof manifest.watermark_id === "string" ||
+      manifest.watermark_id === null
+    ) ||
+    typeof manifest.status !== "string" ||
+    !manifest.output ||
+    !manifest.provenance
+  ) {
+    throw new Error("invalid manifest shape");
+  }
+  return manifest;
+};
+
 const parseManifest = (header: string | null): ProtectionManifest => {
   if (!header) {
     throw new ImageProtectionRequestError(
@@ -51,24 +70,37 @@ const parseManifest = (header: string | null): ProtectionManifest => {
     );
   }
   try {
-    const manifest = JSON.parse(
-      Buffer.from(header, "base64url").toString("utf8")
-    ) as ProtectionManifest;
-    if (
-      typeof manifest.watermark_id !== "string" ||
-      typeof manifest.status !== "string" ||
-      !manifest.output ||
-      !manifest.provenance
-    ) {
-      throw new Error("invalid manifest shape");
-    }
-    return manifest;
+    return parseManifestValue(
+      JSON.parse(Buffer.from(header, "base64url").toString("utf8"))
+    );
   } catch (error) {
     throw new ImageProtectionRequestError(
       `Protection engine returned an invalid manifest: ${
         error instanceof Error ? error.message : "unknown error"
       }`
     );
+  }
+};
+
+const fetchFullManifest = async (
+  manifestId: string
+): Promise<ProtectionManifest | null> => {
+  const apiKey = getEngineAPIKey();
+  try {
+    const response = await fetch(
+      `${getEngineURL()}/v1/manifests/${encodeURIComponent(manifestId)}`,
+      {
+        headers: apiKey ? { "x-api-key": apiKey } : undefined,
+        signal: AbortSignal.timeout(getEngineTimeoutMs()),
+      }
+    );
+    if (!response.ok) {
+      return null;
+    }
+    const manifest = parseManifestValue(await response.json());
+    return manifest.manifest_id === manifestId ? manifest : null;
+  } catch {
+    return null;
   }
 };
 
@@ -107,8 +139,32 @@ export const protectImage = async ({
   }
 
   const bytes = Buffer.from(await response.arrayBuffer());
+  const compactManifest = parseManifest(
+    response.headers.get("x-bibae-manifest")
+  );
+  const manifestId = response.headers.get("x-bibae-manifest-id");
+  if (!manifestId) {
+    return { bytes, manifest: compactManifest };
+  }
+
+  const fullManifest = await fetchFullManifest(manifestId);
+  if (fullManifest) {
+    return { bytes, manifest: fullManifest };
+  }
+
+  const warnings = Array.isArray(compactManifest.warnings)
+    ? compactManifest.warnings.filter(
+        (warning): warning is string => typeof warning === "string"
+      )
+    : [];
   return {
     bytes,
-    manifest: parseManifest(response.headers.get("x-bibae-manifest")),
+    manifest: {
+      ...compactManifest,
+      warnings: [
+        ...warnings,
+        "Full audit manifest could not be retrieved from the protection engine",
+      ],
+    },
   };
 };

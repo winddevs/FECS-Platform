@@ -16,6 +16,7 @@ RUN apt-get update \
 WORKDIR /app
 COPY pyproject.toml ./
 COPY src ./src
+COPY assets ./assets
 RUN pip install --no-cache-dir . \
     && pip install --no-cache-dir --no-deps --force-reinstall opencv-python-headless==4.14.0.94
 

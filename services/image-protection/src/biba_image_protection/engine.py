@@ -114,8 +114,9 @@ class ProtectionResult:
     manifest: dict[str, Any]
 
     @property
-    def watermark_id(self) -> str:
-        return str(self.manifest["watermark_id"])
+    def watermark_id(self) -> str | None:
+        value = self.manifest.get("watermark_id")
+        return value if isinstance(value, str) else None
 
     @property
     def status(self) -> str:
@@ -129,10 +130,16 @@ class VerificationResult:
     corrected_bytes: int
     error: str | None
     below_minimum_width: bool
+    status: str | None = None
+
+    def __post_init__(self) -> None:
+        if self.status is None:
+            object.__setattr__(self, "status", "valid" if self.valid else "invalid")
 
     def as_dict(self) -> dict[str, object]:
         return {
             "valid": self.valid,
+            "status": self.status,
             "watermark_id": self.watermark_id,
             "corrected_bytes": self.corrected_bytes,
             "error": self.error,
@@ -436,15 +443,25 @@ class ImageProtectionEngine:
             )
         options = options or ProtectOptions()
         profile = get_profile(options.profile_id)
+        invisible_enabled = (
+            profile.invisible_watermark and self.settings.invisible_watermark
+        )
         if options.visible_mode == "omit" and not can_omit_visible(
             profile, options.campaign_allow_visible_omit
         ):
             raise ProtectionError(
                 "This profile requires campaign approval before the visible mark can be omitted"
             )
+        if options.visible_mode == "omit" and not invisible_enabled:
+            raise ProtectionError(
+                "Refusing to create an unprotected image: enable the visible mark "
+                "or invisible provenance"
+            )
 
-        watermark_id = options.watermark_id or new_watermark_id()
-        validate_watermark_id(watermark_id)
+        watermark_id: str | None = None
+        if invisible_enabled:
+            watermark_id = options.watermark_id or new_watermark_id()
+            validate_watermark_id(watermark_id)
 
         source, source_format = _load_source(data)
         master_size = _canonical_size(
@@ -468,14 +485,35 @@ class ImageProtectionEngine:
             source, profile, detection, manual_regions, options.visible_mode
         )
 
-        protected_image, wm_shape = self._embed_provenance(visible_image, watermark_id)
-        self_check = self._extract_provenance(
-            protected_image, wm_shape, expected_watermark_id=watermark_id
-        )
-        if not self_check.valid:
-            raise ProtectionError(
-                f"Internal provenance verification failed: {self_check.error}"
+        if invisible_enabled:
+            assert watermark_id is not None
+            protected_image, wm_shape = self._embed_provenance(
+                visible_image, watermark_id
             )
+            self_check = self._extract_provenance(
+                protected_image, wm_shape, expected_watermark_id=watermark_id
+            )
+            if not self_check.valid:
+                raise ProtectionError(
+                    f"Internal provenance verification failed: {self_check.error}"
+                )
+            provenance_manifest: dict[str, Any] = {
+                "algorithm": "blind-watermark-0.4.4/dwt-dct-svd+reed-solomon",
+                "key_id": self.settings.watermark_key_id,
+                "wm_shape": wm_shape,
+                "master_width": protected_image.width,
+                "master_height": protected_image.height,
+                "ecc_bytes": self.security.ecc_bytes,
+                "strength": {"d1": self.security.d1, "d2": self.security.d2},
+                "min_verifiable_width": self.settings.min_verifiable_width,
+                "self_verified": self_check.valid,
+                "corrected_bytes_at_master": self_check.corrected_bytes,
+            }
+        else:
+            # Product imagery can prioritise visual fidelity. The visible brand
+            # mark remains, while the invisible provenance layer is disabled.
+            protected_image = visible_image
+            provenance_manifest = {"mode": "disabled"}
 
         buffer = io.BytesIO()
         protected_image.save(buffer, format="PNG", compress_level=6)
@@ -484,9 +522,11 @@ class ImageProtectionEngine:
         status = (
             "manual_review"
             if visible_manifest["mode"] == "manual-review"
+            else "visible_only"
+            if not invisible_enabled
             else "protected"
         )
-        if source.width < self.settings.min_verifiable_width:
+        if invisible_enabled and source.width < self.settings.min_verifiable_width:
             warnings.append(
                 f"Master width is below {self.settings.min_verifiable_width}px; "
                 "provenance verification is not guaranteed at this size"
@@ -514,18 +554,7 @@ class ImageProtectionEngine:
             },
             "visible": visible_manifest,
             "detection": detection.as_dict(),
-            "provenance": {
-                "algorithm": "blind-watermark-0.4.4/dwt-dct-svd+reed-solomon",
-                "key_id": self.settings.watermark_key_id,
-                "wm_shape": wm_shape,
-                "master_width": protected_image.width,
-                "master_height": protected_image.height,
-                "ecc_bytes": self.security.ecc_bytes,
-                "strength": {"d1": self.security.d1, "d2": self.security.d2},
-                "min_verifiable_width": self.settings.min_verifiable_width,
-                "self_verified": self_check.valid,
-                "corrected_bytes_at_master": self_check.corrected_bytes,
-            },
+            "provenance": provenance_manifest,
             "warnings": warnings,
         }
         return ProtectionResult(image_bytes=output_bytes, manifest=manifest)
@@ -542,6 +571,15 @@ class ImageProtectionEngine:
         if not isinstance(provenance, dict):
             return VerificationResult(
                 False, None, 0, "manifest has no provenance", False
+            )
+        if provenance.get("mode") == "disabled":
+            return VerificationResult(
+                False,
+                None,
+                0,
+                "invisible provenance is disabled for this asset",
+                False,
+                "disabled",
             )
 
         try:

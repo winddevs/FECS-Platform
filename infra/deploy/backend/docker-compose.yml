@@ -137,7 +137,7 @@ services:
       IMGPROXY_SOURCE_URL_QUERY_SEPARATOR: ""
       IMGPROXY_ONLY_PRESETS: "true"
       IMGPROXY_PRESETS_PATH: /config/presets.txt
-      IMGPROXY_FORMAT_QUALITY: webp=78,avif=60
+      IMGPROXY_FORMAT_QUALITY: webp=90,avif=70
       IMGPROXY_TTL: "31536000"
       IMGPROXY_USE_ETAG: "true"
       # Big photos are refused instead of filling the droplet's memory.
@@ -177,7 +177,9 @@ services:
       BIBAE_WORK_DIR: /work
       BIBAE_MAX_MASTER_SIDE: "2048"
       BIBAE_MIN_VERIFIABLE_WIDTH: "640"
-      BIBAE_DETECTOR_TIMEOUT_SECONDS: "120"
+      BIBAE_DETECTOR_TIMEOUT_SECONDS: "${IMAGE_PROTECTION_DETECTOR_TIMEOUT_SECONDS:-60}"
+      BIBAE_INVISIBLE_WATERMARK: "${IMAGE_PROTECTION_INVISIBLE_WATERMARK:-false}"
+      BIBAE_LOGO_PATH: /app/assets/logo.png
     volumes:
       - image_protection_work:/work
     depends_on:

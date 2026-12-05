@@ -158,8 +158,8 @@ test("rewrites variant thumbnails and keeps their metadata", () => {
   });
 });
 
-test("leaves images untouched when a product has none", () => {
-  const [update] = buildProductMediaUpdates(
+test("omits an empty update when a product has no media to rewrite", () => {
+  const updates = buildProductMediaUpdates(
     [{ id: "prod_empty", thumbnail: null, images: [], metadata: null }],
     [
       {
@@ -176,8 +176,69 @@ test("leaves images untouched when a product has none", () => {
     ]
   );
 
-  assert.equal(update.id, "prod_empty");
-  assert.equal(update.thumbnail, undefined);
-  assert.equal(update.images, undefined);
-  assert.equal(update.variants, undefined);
+  assert.deepEqual(updates, []);
+});
+
+test("removes local seed paths and filename references from public metadata", () => {
+  const seededProduct = {
+    ...product,
+    images: [
+      {
+        id: "img_1",
+        url: "https://bibae-seed.local/bb-01.jpg",
+        metadata: {
+          keep: "image",
+          seed_image_path:
+            "/Users/phong/apps/medusa/seed-assets/in-between/bb-01.jpg",
+          seed_image_file: "bb-01.jpg",
+        },
+      },
+    ],
+  };
+  const [update] = buildProductMediaUpdates([seededProduct], [mapping]);
+  assert.deepEqual(update.images?.[0]?.metadata, {
+    keep: "image",
+    medusa_file_key: "front-01J9.jpg",
+    payload_media_id: 21,
+    payload_url: "https://cdn.example.com/cms/media/front.webp",
+  });
+});
+
+test("omits updates whose product media is already in sync", () => {
+  const [first] = buildProductMediaUpdates([product], [mapping]);
+  const alreadySynced: ProductMediaSource = {
+    ...product,
+    thumbnail: first.thumbnail,
+    metadata: first.metadata,
+    images: first.images,
+    variants: first.variants,
+  };
+
+  assert.deepEqual(buildProductMediaUpdates([alreadySynced], [mapping]), []);
+});
+
+test("keeps the update when a product media field still differs", () => {
+  const [first] = buildProductMediaUpdates([product], [mapping]);
+  const stale = {
+    ...product,
+    thumbnail: first.thumbnail,
+    metadata: first.metadata,
+    images: first.images?.map((image) =>
+      image.id === "img_2"
+        ? { ...image, url: "https://old.example/back.jpg" }
+        : image
+    ),
+    variants: first.variants,
+  };
+
+  const updates = buildProductMediaUpdates([stale], [mapping]);
+  assert.equal(updates.length, 1);
+  assert.equal(updates[0]?.thumbnail, undefined);
+  assert.deepEqual(
+    updates[0]?.images?.map((image) => image.url),
+    [
+      "https://cdn.example.com/cms/media/front.webp",
+      "https://cdn.example.com/cms/media/back.webp",
+    ]
+  );
 });

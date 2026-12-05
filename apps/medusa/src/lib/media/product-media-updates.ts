@@ -6,6 +6,8 @@
  * backfill script, so a re-sync after the bucket is locked is idempotent.
  */
 
+import { isDeepStrictEqual } from "node:util";
+
 export type ProductMediaImage = {
   id: string;
   url: string;
@@ -74,6 +76,30 @@ const asMetadata = (
 ): Record<string, unknown> =>
   value && typeof value === "object" ? { ...value } : {};
 
+const withoutSeedSource = (
+  value: Record<string, unknown> | null | undefined
+): Record<string, unknown> => {
+  const metadata = asMetadata(value);
+  delete metadata.seed_image_path;
+  delete metadata.seed_image_file;
+  return metadata;
+};
+
+const imageNeedsUpdate = (
+  source: ProductMediaImage,
+  desired: { url: string; metadata?: Record<string, unknown> }
+): boolean =>
+  source.url !== desired.url ||
+  !isDeepStrictEqual(asMetadata(source.metadata), desired.metadata ?? {});
+
+const variantNeedsUpdate = (
+  source: ProductMediaVariant,
+  desired: { thumbnail?: string; metadata?: Record<string, unknown> }
+): boolean =>
+  (desired.thumbnail !== undefined && source.thumbnail !== desired.thumbnail) ||
+  (desired.metadata !== undefined &&
+    !isDeepStrictEqual(asMetadata(source.metadata), desired.metadata));
+
 /**
  * @param products Products as read from the query graph (with image metadata).
  * @param mappings Result of `uploadProductMediaStep`.
@@ -99,18 +125,21 @@ export const buildProductMediaUpdates = (
     const uploadedById = new Map(
       mapping.images.map((image) => [image.id, image])
     );
+    const sourceImageById = new Map(
+      (product.images ?? []).map((image) => [image.id, image])
+    );
 
     if (product.images?.length) {
-      update.images = product.images.map((image) => {
+      const images = product.images.map((image) => {
         const uploaded = uploadedById.get(image.id);
         if (!uploaded) {
           return {
             id: image.id,
             url: image.url,
-            metadata: asMetadata(image.metadata),
+            metadata: withoutSeedSource(image.metadata),
           };
         }
-        const metadata = asMetadata(image.metadata);
+        const metadata = withoutSeedSource(image.metadata);
         if (uploaded.medusaFileKey) {
           metadata.medusa_file_key = uploaded.medusaFileKey;
         }
@@ -122,15 +151,25 @@ export const buildProductMediaUpdates = (
           metadata,
         };
       });
+      const imagesChanged = images.some((image) => {
+        const source = sourceImageById.get(image.id);
+        return !source || imageNeedsUpdate(source, image);
+      });
+      if (imagesChanged) {
+        update.images = images;
+      }
     }
 
-    if (mapping.thumbnailUrl) {
+    if (mapping.thumbnailUrl && product.thumbnail !== mapping.thumbnailUrl) {
       update.thumbnail = mapping.thumbnailUrl;
     }
 
     if (product.variants?.length && mapping.variants.length) {
       const variantById = new Map(
         mapping.variants.map((variant) => [variant.id, variant])
+      );
+      const sourceVariantById = new Map(
+        product.variants.map((variant) => [variant.id, variant])
       );
       const variants = product.variants.flatMap((variant) => {
         const uploaded = variantById.get(variant.id);
@@ -153,7 +192,11 @@ export const buildProductMediaUpdates = (
           },
         ];
       });
-      if (variants.length) {
+      const variantsChanged = variants.some((variant) => {
+        const source = sourceVariantById.get(variant.id);
+        return !source || variantNeedsUpdate(source, variant);
+      });
+      if (variantsChanged) {
         update.variants = variants;
       }
     }
@@ -168,11 +211,21 @@ export const buildProductMediaUpdates = (
     if (mapping.medusaThumbnailKey) {
       metadata.medusa_thumbnail_key = mapping.medusaThumbnailKey;
     }
-    if (Object.keys(metadata).length > 0) {
+    if (
+      Object.keys(metadata).length > 0 &&
+      !isDeepStrictEqual(asMetadata(product.metadata), metadata)
+    ) {
       update.metadata = metadata;
     }
 
-    updates.push(update);
+    if (
+      update.thumbnail !== undefined ||
+      update.images !== undefined ||
+      update.variants !== undefined ||
+      update.metadata !== undefined
+    ) {
+      updates.push(update);
+    }
   }
 
   return updates;

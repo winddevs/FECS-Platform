@@ -15,4 +15,7 @@
 !**/.env.template
 **/*.log
 apps/store
+# Product seed images are source assets only. They are uploaded through the
+# admin/media pipeline and must not be shipped inside the backend image.
+apps/medusa/seed-assets
 docs

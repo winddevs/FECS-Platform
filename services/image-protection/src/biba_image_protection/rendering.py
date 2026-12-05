@@ -49,7 +49,12 @@ class LogoRenderer:
     ) -> Image.Image:
         width, height = size
         if self._source is not None:
-            logo = self._source.resize((width, height), Image.Resampling.LANCZOS)
+            source = self._source.resize((width, height), Image.Resampling.LANCZOS)
+            alpha = source.getchannel("A")
+            logo = Image.new(
+                "RGBA", (width, height), (*(color or (17, 17, 17)), 255)
+            )
+            logo.putalpha(alpha)
         else:
             logo = self._wordmark(width, color or (255, 255, 255))
             if (logo.width, logo.height) != (width, height):

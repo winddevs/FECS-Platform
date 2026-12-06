@@ -59,3 +59,16 @@ test("gives manual review precedence while retaining embedded provenance", () =>
   assert.equal(state.protectionStatus, "manual_review");
   assert.equal(state.watermarkId, "bb_0123456789abcdef");
 });
+
+test("marks a low-resolution source for review while keeping its watermark", () => {
+  const warning = "bb-18.jpg is 960×1280px; use an image at least 1536px wide.";
+  const state = deriveProtectionState(
+    { original: manifest({}) },
+    "bb_0123456789abcdef",
+    warning
+  );
+
+  assert.equal(state.protectionStatus, "manual_review");
+  assert.equal(state.watermarkId, "bb_0123456789abcdef");
+  assert.equal(state.protectionError, warning);
+});

@@ -1,6 +1,7 @@
 import { createStep, StepResponse } from "@medusajs/framework/workflows-sdk";
 
 import { PAYLOAD_MODULE } from "../../modules/payload";
+import type PayloadModuleService from "../../modules/payload/service";
 import { PayloadUpsertData } from "../../modules/payload/types";
 
 type StepInput = {
@@ -11,7 +12,8 @@ type StepInput = {
 export const createPayloadItemsStep = createStep(
   "create-payload-items",
   async ({ items, collection }: StepInput, { container }) => {
-    const payloadModuleService = container.resolve(PAYLOAD_MODULE);
+    const payloadModuleService =
+      container.resolve<PayloadModuleService>(PAYLOAD_MODULE);
 
     const createdItems = await Promise.all(
       items.map(
@@ -35,7 +37,8 @@ export const createPayloadItemsStep = createStep(
     }
     const { ids, collection } = data;
 
-    const payloadModuleService = container.resolve(PAYLOAD_MODULE);
+    const payloadModuleService =
+      container.resolve<PayloadModuleService>(PAYLOAD_MODULE);
 
     await payloadModuleService.delete(collection, {
       where: {

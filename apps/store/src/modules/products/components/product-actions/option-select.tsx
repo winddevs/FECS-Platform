@@ -25,7 +25,14 @@ const OptionSelect: React.FC<OptionSelectProps> = ({
 
   return (
     <div>
-      <p className="sf-pdp-label">{title}</p>
+      <div className="sf-pdp-option-head">
+        <p className="sf-pdp-label">{title}</p>
+        {current && (
+          <span className="sf-pdp-option-value" aria-live="polite">
+            {current}
+          </span>
+        )}
+      </div>
       <div
         role="group"
         aria-label={label}

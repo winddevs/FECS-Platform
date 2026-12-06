@@ -44,9 +44,11 @@ export const updatePayloadProductVariantsWorkflow = createWorkflow(
         const items: Record<string, PayloadUpsertData> = {};
 
         data.productVariants.forEach((variant) => {
-          // @ts-expect-error
-          const payloadProduct = variant.product
-            ?.payload_product as PayloadCollectionItem;
+          const payloadProduct = (
+            variant.product as unknown as {
+              payload_product?: PayloadCollectionItem;
+            }
+          )?.payload_product;
           if (!payloadProduct) return;
 
           if (!items[payloadProduct.id]) {

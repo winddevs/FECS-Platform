@@ -9,6 +9,7 @@ import {
   isMedusaRequestFieldLevel,
   isMedusaRequestFrom,
 } from "@/access/isMedusaRequest";
+import { revalidateLookbookDependencies } from "@/collections/Lookbooks/hooks/revalidateLookbook";
 
 export const Products: CollectionConfig = {
   slug: "products",
@@ -297,6 +298,7 @@ export const Products: CollectionConfig = {
     afterChange: [
       async ({ doc, req, operation, previousDoc }) => {
         if (isMedusaRequestFrom(req)) {
+          revalidateLookbookDependencies();
           return doc;
         }
 
@@ -331,6 +333,7 @@ export const Products: CollectionConfig = {
           }
         }
 
+        revalidateLookbookDependencies();
         return doc;
       },
     ],

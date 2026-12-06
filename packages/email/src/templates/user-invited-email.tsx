@@ -31,7 +31,7 @@ const emailTheme = {
       },
     },
   },
-} as const;
+};
 
 type UserInvitedEmailProps = {
   invite_url: string;

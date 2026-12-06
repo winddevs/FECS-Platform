@@ -17,6 +17,10 @@
   "images": {
     "thumbnail": "Thumbnail",
     "productImage": "Product image {number}",
+    "productImageAlt": "{title}, image {number}",
+    "gallery": "Product image gallery",
+    "galleryLabel": "{title} image gallery",
+    "imagePosition": "Image {current} of {total}",
     "previous": "Previous image",
     "next": "Next image",
     "showImage": "View image {number}"

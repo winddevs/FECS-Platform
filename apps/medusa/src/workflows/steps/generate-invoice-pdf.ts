@@ -2,6 +2,7 @@ import { OrderDTO, OrderLineItemDTO } from "@medusajs/framework/types";
 import { createStep, StepResponse } from "@medusajs/framework/workflows-sdk";
 
 import { INVOICE_MODULE } from "../../modules/invoice-generator";
+import type InvoiceModuleService from "../../modules/invoice-generator/service";
 
 export type GenerateInvoicePdfStepInput = {
   order: OrderDTO;
@@ -12,7 +13,8 @@ export type GenerateInvoicePdfStepInput = {
 export const generateInvoicePdfStep = createStep(
   "generate-invoice-pdf",
   async (input: GenerateInvoicePdfStepInput, { container }) => {
-    const invoiceGeneratorService = container.resolve(INVOICE_MODULE);
+    const invoiceGeneratorService =
+      container.resolve<InvoiceModuleService>(INVOICE_MODULE);
 
     const previousInv = await invoiceGeneratorService.retrieveInvoice(
       input.invoice_id
@@ -36,7 +38,8 @@ export const generateInvoicePdfStep = createStep(
       return;
     }
 
-    const invoiceGeneratorService = container.resolve(INVOICE_MODULE);
+    const invoiceGeneratorService =
+      container.resolve<InvoiceModuleService>(INVOICE_MODULE);
 
     await invoiceGeneratorService.updateInvoices({
       id: previousInv.id,

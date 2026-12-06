@@ -31,6 +31,8 @@ import {
   setAuthToken,
 } from "./cookies";
 
+const expireCacheTag = (tag: string) => revalidateTag(tag, { expire: 60 });
+
 async function fetchCachedCustomer(
   headers: Record<string, string>
 ): Promise<HttpTypes.StoreCustomer | null> {
@@ -108,7 +110,7 @@ export const updateCustomer = async (body: HttpTypes.StoreUpdateCustomer) => {
     .catch(medusaError);
 
   const cacheTag = await getCacheTag("customers");
-  revalidateTag(cacheTag);
+  expireCacheTag(cacheTag);
 
   return updateRes;
 };
@@ -188,7 +190,7 @@ export async function signup(_currentState: unknown, formData: FormData) {
     await setAuthToken(loginToken as string);
 
     const customerCacheTag = await getCacheTag("customers");
-    revalidateTag(customerCacheTag);
+    expireCacheTag(customerCacheTag);
 
     await transferCart();
 
@@ -241,7 +243,7 @@ export async function login(_currentState: unknown, formData: FormData) {
       .then(async (token) => {
         await setAuthToken(token as string);
         const customerCacheTag = await getCacheTag("customers");
-        revalidateTag(customerCacheTag);
+        expireCacheTag(customerCacheTag);
       });
   } catch (error: unknown) {
     // Wrong password and unknown email look the same to the visitor.
@@ -266,12 +268,12 @@ export async function signout(countryCode: string, locale: string) {
   await removeAuthToken();
 
   const customerCacheTag = await getCacheTag("customers");
-  revalidateTag(customerCacheTag);
+  expireCacheTag(customerCacheTag);
 
   await removeCartId();
 
   const cartCacheTag = await getCacheTag("carts");
-  revalidateTag(cartCacheTag);
+  expireCacheTag(cartCacheTag);
 
   redirect(`/${locale}/${countryCode}/account`);
 }
@@ -288,7 +290,7 @@ export async function transferCart() {
   await sdk.store.cart.transferCart(cartId, {}, headers);
 
   const cartCacheTag = await getCacheTag("carts");
-  revalidateTag(cartCacheTag);
+  expireCacheTag(cartCacheTag);
 }
 
 export const addCustomerAddress = async (
@@ -319,7 +321,7 @@ export const addCustomerAddress = async (
     .createAddress(address, {}, headers)
     .then(async ({ customer }) => {
       const customerCacheTag = await getCacheTag("customers");
-      revalidateTag(customerCacheTag);
+      expireCacheTag(customerCacheTag);
       return { success: true, error: null };
     })
     .catch(() => {
@@ -343,7 +345,7 @@ export const deleteCustomerAddress = async (
     .deleteAddress(addressId, headers)
     .then(async () => {
       const customerCacheTag = await getCacheTag("customers");
-      revalidateTag(customerCacheTag);
+      expireCacheTag(customerCacheTag);
       return { success: true, error: null };
     })
     .catch(() => {
@@ -395,7 +397,7 @@ export const updateCustomerAddress = async (
     .updateAddress(addressId, address, {}, headers)
     .then(async () => {
       const customerCacheTag = await getCacheTag("customers");
-      revalidateTag(customerCacheTag);
+      expireCacheTag(customerCacheTag);
       return { success: true, error: null };
     })
     .catch(() => {

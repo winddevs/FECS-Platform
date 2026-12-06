@@ -6,12 +6,29 @@ import {
   trackSearchEventWorkflow,
 } from "../../../workflows/track-user-events";
 
+type AnalyticsEventBody = {
+  event?: string;
+  properties?: {
+    product_id?: string;
+    customer_id?: string;
+    variant_id?: string;
+    query?: string;
+    results_count?: number;
+    cart_id?: string;
+  };
+};
+
 export const POST = async (req: MedusaRequest, res: MedusaResponse) => {
-  const { event, properties } = req.body;
+  const body = req.body as AnalyticsEventBody | null;
+  const event = body?.event;
+  const properties = body?.properties ?? {};
 
   try {
     switch (event) {
-      case "product_viewed":
+      case "product_viewed": {
+        if (!properties.product_id) {
+          return res.status(400).json({ error: "product_id is required" });
+        }
         await trackProductViewWorkflow(req.scope).run({
           input: {
             product_id: properties.product_id,
@@ -20,8 +37,12 @@ export const POST = async (req: MedusaRequest, res: MedusaResponse) => {
           },
         });
         break;
+      }
 
-      case "search_performed":
+      case "search_performed": {
+        if (!properties.query) {
+          return res.status(400).json({ error: "query is required" });
+        }
         await trackSearchEventWorkflow(req.scope).run({
           input: {
             query: properties.query,
@@ -30,17 +51,20 @@ export const POST = async (req: MedusaRequest, res: MedusaResponse) => {
           },
         });
         break;
+      }
 
-      case "add_to_cart":
+      case "add_to_cart": {
         if (properties.cart_id) {
           await trackCartEventWorkflow(req.scope).run({
             input: {
-              id: properties.cart_id,
+              cart_id: properties.cart_id,
               event_type: "item_added",
+              customer_id: properties.customer_id,
             },
           });
         }
         break;
+      }
 
       default:
         return res.status(400).json({
@@ -48,13 +72,13 @@ export const POST = async (req: MedusaRequest, res: MedusaResponse) => {
         });
     }
 
-    res.status(200).json({
+    return res.status(200).json({
       success: true,
       message: `Event ${event} tracked successfully`,
     });
   } catch (error) {
     console.error("Analytics tracking error:", error);
-    res.status(500).json({
+    return res.status(500).json({
       error: "Failed to track analytics event",
     });
   }

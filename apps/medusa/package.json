@@ -61,10 +61,12 @@
     "react-hook-form": "catalog:"
   },
   "devDependencies": {
+    "@medusajs/types": "2.18.0",
     "@swc/core": "1.15.47",
     "@types/node": "catalog:",
     "@types/nodemailer": "8.0.2",
     "@types/pdfmake": "^0.3.3",
+    "@types/qs": "6.15.1",
     "@types/react": "18.3.1",
     "@types/react-dom": "18.3.1",
     "prop-types": "^15.8.1",

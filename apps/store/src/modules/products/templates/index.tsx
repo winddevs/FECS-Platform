@@ -59,7 +59,7 @@ const ProductTemplate: React.FC<ProductTemplateProps> = ({
         </nav>
 
         <div className="sf-pdp-grid">
-          <ImageGallery images={productImages} title={title} />
+          <ImageGallery key={product.id} images={productImages} title={title} />
 
           <div className="sf-pdp-info">
             <ProductOnboardingCta />

@@ -1,20 +1,30 @@
 import { MedusaRequest, MedusaResponse } from "@medusajs/framework/http";
 import { Modules } from "@medusajs/framework/utils";
 
+type AnalyticsService = {
+  track: (data: {
+    event: string;
+    actor_id?: string;
+    properties?: Record<string, unknown>;
+  }) => Promise<void>;
+  getProvider?: () => unknown;
+};
+
 export const GET = async (req: MedusaRequest, res: MedusaResponse) => {
   try {
-    const analyticsModuleService = req.scope.resolve(Modules.ANALYTICS);
+    const analyticsModuleService = req.scope.resolve(
+      Modules.ANALYTICS
+    ) as unknown as AnalyticsService;
 
-    // Get analytics configuration status
-    const providers = await analyticsModuleService.listProviders();
+    // The analytics module exposes the configured provider, not a list.
+    const provider = analyticsModuleService.getProvider?.();
+    const providers = provider
+      ? [{ id: "analytics", name: "Analytics provider", enabled: true }]
+      : [];
 
     res.status(200).json({
       success: true,
-      providers: providers.map((provider) => ({
-        id: provider.id,
-        name: provider.name || provider.id,
-        enabled: true,
-      })),
+      providers,
       message: "Analytics configuration retrieved successfully",
     });
   } catch (error) {
@@ -26,15 +36,27 @@ export const GET = async (req: MedusaRequest, res: MedusaResponse) => {
 };
 
 export const POST = async (req: MedusaRequest, res: MedusaResponse) => {
-  const { event, actor_id, properties } = req.body;
+  const body = req.body as {
+    event?: string;
+    actor_id?: string;
+    properties?: Record<string, unknown>;
+  } | null;
+  const event = body?.event;
+
+  if (!event) {
+    res.status(400).json({ error: "Event is required" });
+    return;
+  }
 
   try {
-    const analyticsModuleService = req.scope.resolve(Modules.ANALYTICS);
+    const analyticsModuleService = req.scope.resolve(
+      Modules.ANALYTICS
+    ) as unknown as AnalyticsService;
 
     await analyticsModuleService.track({
       event,
-      actor_id,
-      properties,
+      actor_id: body?.actor_id,
+      properties: body?.properties,
     });
 
     res.status(200).json({

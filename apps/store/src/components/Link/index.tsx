@@ -48,7 +48,7 @@ export const CMSLink: React.FC<CMSLinkType> = (props) => {
   const finalHref = href || url || "";
   const Link = finalHref.startsWith("/admin") ? NextLink : i18nLink;
 
-  const size = appearance === "link" ? "clear" : sizeFromProps;
+  const size = appearance === "link" ? null : sizeFromProps;
   const newTabProps = newTab
     ? { rel: "noopener noreferrer", target: "_blank" }
     : {};
@@ -57,17 +57,23 @@ export const CMSLink: React.FC<CMSLinkType> = (props) => {
   if (appearance === "inline") {
     return (
       <Link className={cn(className)} href={href || url || ""} {...newTabProps}>
-        {label && label}
-        {children && children}
+        {label}
+        {children}
       </Link>
     );
   }
   return (
-    <Button asChild className={className} size={size} variant={appearance}>
-      <Link className={cn(className)} href={finalHref} {...newTabProps}>
-        {label && label}
-        {children && children}
-      </Link>
+    <Button
+      className={className}
+      size={size}
+      variant={appearance}
+      nativeButton={false}
+      render={
+        <Link className={cn(className)} href={finalHref} {...newTabProps} />
+      }
+    >
+      {label}
+      {children}
     </Button>
   );
 };

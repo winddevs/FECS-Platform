@@ -17,6 +17,11 @@ import {
 import { assertMediaCanBeStored, isProtectedRasterImage } from "./policy";
 import { deriveProtectionState } from "./protection-state";
 import {
+  productImageMinWidth,
+  productImageQualityWarning,
+  sourceDimensionsFromManifest,
+} from "./quality";
+import {
   deletePublicObjects,
   putOriginalObjectIfAbsent,
   putPublicObject,
@@ -149,7 +154,19 @@ const protectRaster = async (
     })
   );
 
-  const protectionState = deriveProtectionState(manifests, watermarkId);
+  const sourceDimensions = sourceDimensionsFromManifest(original.manifest);
+  const qualityWarning = sourceDimensions
+    ? productImageQualityWarning({
+        filename,
+        ...sourceDimensions,
+        minWidth: productImageMinWidth(),
+      })
+    : null;
+  const protectionState = deriveProtectionState(
+    manifests,
+    watermarkId,
+    qualityWarning
+  );
 
   return {
     ...media,
@@ -167,7 +184,7 @@ const protectRaster = async (
       profile,
       derivatives: manifests,
     },
-    protectionError: null,
+    protectionError: protectionState.protectionError,
     protectedAt: new Date().toISOString(),
     mimeType,
   };

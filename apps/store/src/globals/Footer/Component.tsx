@@ -12,22 +12,24 @@ export async function Footer({ locale }: { locale: TypedLocale }) {
   const t = await getTranslations({ locale, namespace: "components.footer" });
   const footerData: Footer = await getCachedGlobal("footer", 1, locale);
   const footerLogo = footerData?.logo;
+  const footerLogoMedia =
+    footerLogo && typeof footerLogo === "object" ? footerLogo : null;
   const footerColumns = footerData?.columns || [];
 
   return (
     <footer className="w-full bg-background">
       <div className="w-full flex flex-col justify-between">
         <div className="flex flex-col content-container">
-          {footerLogo && (
+          {footerLogoMedia?.url && (
             <div className="h-20 sm:h-32 md:h-38 lg:h-48 xl:h-56 relative overflow-hidden">
               <PayloadImage
-                src={footerLogo.url}
-                alt={footerLogo.alt || t("logoAlt")}
-                width={footerLogo.width || 200}
-                height={footerLogo.height || 30}
+                src={footerLogoMedia.url}
+                alt={footerLogoMedia.alt || t("logoAlt")}
+                width={footerLogoMedia.width || 200}
+                height={footerLogoMedia.height || 30}
                 className="object-contain w-full h-auto max-w-full absolute left-0 top-[25%] sm:top-[30%] md:top-[40%] lg:top-[15%] xl:top-[5%]"
                 style={{
-                  aspectRatio: `${footerLogo.width}/${footerLogo.height}`,
+                  aspectRatio: `${footerLogoMedia.width}/${footerLogoMedia.height}`,
                 }}
               />
             </div>

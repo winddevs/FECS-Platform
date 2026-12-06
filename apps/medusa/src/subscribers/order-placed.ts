@@ -10,7 +10,7 @@ export default async function orderPlacedHandler({
 }: SubscriberArgs<{ id: string }>) {
   await trackOrderPlacedWorkflow(container).run({
     input: {
-      id: data.id,
+      order_id: data.id,
     },
   });
 

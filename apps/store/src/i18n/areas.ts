@@ -19,6 +19,7 @@ export const MESSAGE_AREAS = [
   "errors",
   "shipping",
   "components",
+  "lookbook",
 ] as const;
 
 export type MessageArea = (typeof MESSAGE_AREAS)[number];

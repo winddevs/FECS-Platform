@@ -39,6 +39,7 @@ import { SlugComponent as SlugComponent_92cc057d0a2abb4f6cf0307edf59f986 } from 
 import { RowLabel as RowLabel_e5f2ea2a3ff3620de63526e885e3b034 } from "@/globals/Footer/RowLabel";
 import { RowLabel as RowLabel_17c6ef4bfe47bfa29d923fb5718170b7 } from "@/globals/Header/RowLabel";
 import { default as default_ea366715dec2bdecbc5f39e874150dd3 } from "@/icons/AdminIcon";
+import { StudioPanel as StudioPanel_77c638033d275a9a87ae7bf56852eebc } from "@/modules/lookbook-studio/admin/StudioPanel";
 
 /** @type import('payload').ImportMap */
 export const importMap = {
@@ -104,6 +105,8 @@ export const importMap = {
     SlugComponent_92cc057d0a2abb4f6cf0307edf59f986,
   "@payloadcms/richtext-lexical/client#BlocksFeatureClient":
     BlocksFeatureClient_e70f5e05f09f93e00b997edb1ef0c864,
+  "@/modules/lookbook-studio/admin/StudioPanel#StudioPanel":
+    StudioPanel_77c638033d275a9a87ae7bf56852eebc,
   "@payloadcms/plugin-search/client#LinkToDoc":
     LinkToDoc_aead06e4cbf6b2620c5c51c9ab283634,
   "@payloadcms/plugin-search/client#ReindexButton":
@@ -117,8 +120,8 @@ export const importMap = {
   "@/icons/AdminIcon#default": default_ea366715dec2bdecbc5f39e874150dd3,
   "@/components/Logo/AdminLogo#default":
     default_d0335e7a62aec198e4416a8134eda638,
-  "@payloadcms/next/rsc#CollectionCards":
-    CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1,
   "@payloadcms/storage-s3/client#S3ClientUploadHandler":
     S3ClientUploadHandler_f97aa6c64367fa259c5bc0567239ef24,
+  "@payloadcms/next/rsc#CollectionCards":
+    CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1,
 };

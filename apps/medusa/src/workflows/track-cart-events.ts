@@ -1,6 +1,14 @@
 import { Modules } from "@medusajs/framework/utils";
 import { createWorkflow, createStep } from "@medusajs/framework/workflows-sdk";
 
+type AnalyticsService = {
+  track: (data: {
+    event: string;
+    actor_id?: string;
+    properties?: Record<string, unknown>;
+  }) => Promise<void>;
+};
+
 type CartWorkflowInput = {
   cart_id: string;
   event_type: "item_added" | "item_removed" | "item_updated";
@@ -13,7 +21,9 @@ const trackCartEventStep = createStep(
     { cart_id, event_type, customer_id }: CartWorkflowInput,
     { container }
   ) => {
-    const analyticsModuleService = container.resolve(Modules.ANALYTICS);
+    const analyticsModuleService = container.resolve(
+      Modules.ANALYTICS
+    ) as AnalyticsService;
 
     await analyticsModuleService.track({
       event: `cart_${event_type}`,
@@ -53,7 +63,9 @@ const trackCheckoutStartedStep = createStep(
     { cart_id, customer_id, total, currency }: CheckoutWorkflowInput,
     { container }
   ) => {
-    const analyticsModuleService = container.resolve(Modules.ANALYTICS);
+    const analyticsModuleService = container.resolve(
+      Modules.ANALYTICS
+    ) as AnalyticsService;
 
     await analyticsModuleService.track({
       event: "checkout_started",

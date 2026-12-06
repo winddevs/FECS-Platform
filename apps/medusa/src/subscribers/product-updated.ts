@@ -40,7 +40,11 @@ export default async function productUpdatedHandler({
       `Successfully synced updated product ${event.data.id} to the search index`
     );
   } catch (error) {
-    logger.error(`Failed to sync updated product ${event.data.id}:`, error);
+    logger.error(
+      `Failed to sync updated product ${event.data.id}: ${
+        error instanceof Error ? error.message : String(error)
+      }`
+    );
   }
 }
 

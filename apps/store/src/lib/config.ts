@@ -1,5 +1,12 @@
 import Medusa from "@medusajs/js-sdk";
 
+// The Payload CLI loads config through a different module interop path than
+// Next.js. Normalize the default export so the same SDK works in both.
+const MedusaConstructor =
+  typeof Medusa === "function"
+    ? Medusa
+    : (Medusa as unknown as { default: typeof Medusa }).default;
+
 // Defaults to standard port for Medusa server
 let MEDUSA_BACKEND_URL = "http://localhost:9000";
 
@@ -7,7 +14,7 @@ if (process.env.MEDUSA_BACKEND_URL) {
   MEDUSA_BACKEND_URL = process.env.MEDUSA_BACKEND_URL;
 }
 
-export const sdk = new Medusa({
+export const sdk = new MedusaConstructor({
   baseUrl: MEDUSA_BACKEND_URL,
   debug: process.env.NODE_ENV === "development",
   publishableKey: process.env.NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY,

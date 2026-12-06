@@ -13,7 +13,7 @@ import { StoreProductWithPayload } from "../../../../types/global";
 import PreviewPrice from "./price";
 
 const CARD_IMAGE_SIZES =
-  "(max-width: 640px) 46vw, (max-width: 1180px) 30vw, 320px";
+  "(max-width: 640px) 46vw, (max-width: 1180px) 30vw, 400px";
 
 export default async function ProductPreview({
   product,
@@ -51,7 +51,7 @@ export default async function ProductPreview({
             alt={title}
             fill
             sizes={CARD_IMAGE_SIZES}
-            quality={60}
+            quality={75}
             draggable={false}
             priority={isFeatured}
           />
@@ -67,7 +67,7 @@ export default async function ProductPreview({
             alt=""
             fill
             sizes={CARD_IMAGE_SIZES}
-            quality={60}
+            quality={75}
             draggable={false}
           />
         )}

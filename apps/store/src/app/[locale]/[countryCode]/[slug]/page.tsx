@@ -43,12 +43,13 @@ type Args = {
   params: Promise<{
     slug?: string;
     locale: TypedLocale;
+    countryCode: string;
   }>;
 };
 
 export default async function Page({ params: paramsPromise }: Args) {
   const { isEnabled: draft } = await draftMode();
-  const { slug = "home", locale = "vi" } = await paramsPromise;
+  const { slug = "home", locale = "vi", countryCode } = await paramsPromise;
   setRequestLocale(locale);
   const url = "/" + slug;
 
@@ -73,7 +74,7 @@ export default async function Page({ params: paramsPromise }: Args) {
       <PayloadRedirects disableNotFound url={url} />
 
       <RenderHero {...hero} />
-      <RenderBlocks blocks={layout} locale={locale} />
+      <RenderBlocks blocks={layout} locale={locale} countryCode={countryCode} />
     </article>
   );
 }

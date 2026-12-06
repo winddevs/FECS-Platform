@@ -31,7 +31,7 @@ const emailTheme = {
       },
     },
   },
-} as const;
+};
 
 type PasswordResetEmailProps = {
   reset_url: string;

@@ -1,5 +1,5 @@
 import type { Post } from "@payload-types";
-import { SerializedEditorState } from "@payloadcms/richtext-lexical/lexical";
+import type { DefaultTypedEditorState } from "@payloadcms/richtext-lexical";
 import clsx from "clsx";
 import React from "react";
 
@@ -10,7 +10,7 @@ import { Card } from "../../components/Card";
 export type RelatedPostsProps = {
   className?: string;
   docs?: Post[];
-  introContent?: SerializedEditorState;
+  introContent?: DefaultTypedEditorState;
 };
 
 export const RelatedPosts: React.FC<RelatedPostsProps> = (props) => {

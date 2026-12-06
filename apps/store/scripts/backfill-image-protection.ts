@@ -42,6 +42,11 @@ import {
 } from "../src/lib/image-protection/policy";
 import { deriveProtectionState } from "../src/lib/image-protection/protection-state";
 import {
+  productImageMinWidth,
+  productImageQualityWarning,
+  sourceDimensionsFromManifest,
+} from "../src/lib/image-protection/quality";
+import {
   getObjectBytes,
   objectExists,
   originalMediaKey,
@@ -277,7 +282,21 @@ const processMedia = async (doc: Media): Promise<"protected" | "skipped"> => {
     };
   }
 
-  const protectionState = deriveProtectionState(manifests, watermarkId);
+  const sourceDimensions = sourceDimensionsFromManifest(
+    protectedOriginal.manifest
+  );
+  const qualityWarning = sourceDimensions
+    ? productImageQualityWarning({
+        filename: doc.filename,
+        ...sourceDimensions,
+        minWidth: productImageMinWidth(),
+      })
+    : null;
+  const protectionState = deriveProtectionState(
+    manifests,
+    watermarkId,
+    qualityWarning
+  );
   await payload.update({
     collection: "media",
     id: doc.id,
@@ -296,14 +315,20 @@ const processMedia = async (doc: Media): Promise<"protected" | "skipped"> => {
         profile,
         derivatives: manifests,
       },
-      protectionError: null,
+      protectionError: protectionState.protectionError,
       protectedAt: new Date().toISOString(),
     },
     context: { skipCloudStorage: true },
   });
 
   console.log(
-    `media ${doc.id}: protected ${doc.filename} (${Object.keys(manifests).length} derivatives)`
+    `media ${doc.id}: ${
+      protectionState.protectionStatus === "manual_review"
+        ? "needs review"
+        : "protected"
+    } ${doc.filename} (${Object.keys(manifests).length} derivatives)${
+      qualityWarning ? `; ${qualityWarning}` : ""
+    }`
   );
   return "protected";
 };

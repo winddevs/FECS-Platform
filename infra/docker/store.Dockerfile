@@ -39,10 +39,15 @@ COPY apps/store apps/store
 # confirmation (it does when the database was changed in dev mode) the build
 # fails instead of answering yes for you.
 FROM source AS migrate
+ARG SKIP_PAYLOAD_MIGRATE=false
 RUN --mount=type=secret,id=build_env \
     set -eu; \
-    set -a; . /run/secrets/build_env; set +a; \
-    cd apps/store && pnpm exec payload migrate
+    if [ "$SKIP_PAYLOAD_MIGRATE" = "true" ]; then \
+      echo "Skipping Payload migration for this local build"; \
+    else \
+      set -a; . /run/secrets/build_env; set +a; \
+      cd apps/store && pnpm exec payload migrate; \
+    fi
 
 # ---- build -------------------------------------------------------------------
 FROM migrate AS build

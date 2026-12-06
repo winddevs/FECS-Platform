@@ -5,6 +5,7 @@ import {
   listSitemapPages,
   listSitemapPosts,
   listSitemapProducts,
+  listSitemapLookbooks,
 } from "@lib/data/sitemap";
 import { absoluteUrl } from "@lib/seo/site";
 import { buildSitemapEntries } from "@lib/seo/sitemap";
@@ -13,6 +14,7 @@ import { connection } from "next/server";
 
 import { DEFAULT_LOCALE } from "@/i18n/localization";
 import { routing } from "@/i18n/routing";
+import { isRunwayEnabled } from "@/modules/lookbook-studio/flags";
 
 const DEFAULT_COUNTRY_CODE = process.env.NEXT_PUBLIC_DEFAULT_REGION || "vn";
 
@@ -41,15 +43,25 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   // Medusa API, and an empty sitemap must never be baked into the image.
   await connection();
 
-  const [regionCountryCodes, products, categories, collections, pages, posts] =
-    await Promise.all([
-      settle("regions", listSitemapCountryCodes),
-      settle("products", listSitemapProducts),
-      settle("categories", listSitemapCategories),
-      settle("collections", listSitemapCollections),
-      settle("pages", listSitemapPages),
-      settle("posts", listSitemapPosts),
-    ]);
+  const [
+    regionCountryCodes,
+    products,
+    categories,
+    collections,
+    pages,
+    posts,
+    lookbooks,
+  ] = await Promise.all([
+    settle("regions", listSitemapCountryCodes),
+    settle("products", listSitemapProducts),
+    settle("categories", listSitemapCategories),
+    settle("collections", listSitemapCollections),
+    settle("pages", listSitemapPages),
+    settle("posts", listSitemapPosts),
+    isRunwayEnabled()
+      ? settle("lookbooks", listSitemapLookbooks)
+      : Promise.resolve([]),
+  ]);
 
   // Same fallback the proxy uses when the regions API is unreachable.
   const countryCodes =
@@ -65,5 +77,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     collections,
     pages,
     posts,
+    lookbooks,
   });
 }

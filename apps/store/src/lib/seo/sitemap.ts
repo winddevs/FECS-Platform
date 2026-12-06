@@ -18,6 +18,7 @@ export type SitemapSource = {
   collections: readonly SitemapDoc[];
   pages: readonly SitemapDoc[];
   posts: readonly SitemapDoc[];
+  lookbooks?: readonly SitemapDoc[];
 };
 
 type SitemapPath = { path: string; updatedAt?: string | null };
@@ -57,6 +58,7 @@ export const buildSitemapEntries = (
       ...pathsFor("/collections", source.collections),
       ...pathsFor("", source.pages),
       ...pathsFor("/posts", source.posts),
+      ...pathsFor("/lookbooks", source.lookbooks ?? []),
     ];
 
     for (const { path, updatedAt } of paths) {

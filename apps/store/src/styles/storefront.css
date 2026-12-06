@@ -1479,14 +1479,38 @@
 }
 .sf-pdp .sf-breadcrumb {
   justify-content: flex-start;
+  flex-wrap: nowrap;
   margin-bottom: 0;
   padding-bottom: 18px;
+}
+.sf-pdp .sf-breadcrumb > a {
+  max-width: 28ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sf-pdp .sf-breadcrumb > span[aria-hidden="true"] {
+  flex: none;
+}
+.sf-pdp .sf-breadcrumb > span[aria-current="page"] {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .sf-pdp-grid {
   display: grid;
   grid-template-columns: 1.15fr 1fr;
-  gap: 56px;
+  gap: clamp(32px, 4vw, 56px);
   align-items: start;
+}
+.sf-pdp-grid > * {
+  min-width: 0;
+}
+.sf-pdp-info .sf-btn-wide,
+.sf-sticky-bar .sf-btn-wide {
+  min-height: 52px;
 }
 .sf-gallery {
   position: sticky;
@@ -1497,6 +1521,7 @@
   aspect-ratio: 3 / 4;
   overflow: hidden;
   background: var(--sf-cream-2);
+  touch-action: pan-y;
 }
 .sf-stage img {
   width: 100%;
@@ -1525,6 +1550,11 @@
 .sf-stage-arrow:focus-visible {
   opacity: 1;
 }
+.sf-stage-arrow:focus-visible,
+.sf-thumb:focus-visible {
+  outline: 2px solid var(--sf-accent);
+  outline-offset: 3px;
+}
 .sf-stage-arrow svg {
   width: 16px;
   height: 16px;
@@ -1535,12 +1565,34 @@
 .sf-stage-next {
   right: 14px;
 }
+.sf-stage-count {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  z-index: 3;
+  padding: 5px 9px;
+  background: color-mix(in srgb, var(--sf-ink) 82%, transparent);
+  color: var(--sf-on-ink);
+  font-size: 11px;
+  line-height: 1.4;
+  letter-spacing: 0.08em;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+@media (hover: none) {
+  .sf-stage-arrow {
+    opacity: 1;
+  }
+}
 .sf-thumbs {
   display: flex;
   gap: 10px;
   margin-top: 12px;
   overflow-x: auto;
   scrollbar-width: none;
+}
+.sf-thumbs::-webkit-scrollbar {
+  display: none;
 }
 .sf-thumb {
   position: relative;
@@ -1570,7 +1622,8 @@
   object-fit: cover;
 }
 .sf-pdp-info {
-  max-width: 520px;
+  width: 100%;
+  min-width: 0;
 }
 .sf-pdp-collection {
   font-size: 10px;
@@ -1588,12 +1641,51 @@
   line-height: 1.12;
   margin: 8px 0 12px;
   color: var(--sf-ink);
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+.sf-pdp-section-title {
+  font-family: var(--sf-sans);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--sf-ink);
+  margin-bottom: 14px;
+}
+.sf-pdp-description {
+  margin-top: 28px;
+  padding-top: 22px;
+  border-top: 1px solid var(--sf-line);
 }
 .sf-pdp-desc {
   font-size: 14px;
   line-height: 1.75;
   color: var(--sf-ink-soft);
-  margin-top: 18px;
+}
+.sf-pdp-desc p {
+  margin: 0 0 0.9em;
+}
+.sf-pdp-desc p:last-child {
+  margin-bottom: 0;
+}
+.sf-pdp-desc ul,
+.sf-pdp-desc ol {
+  margin: 0 0 1em;
+  padding-left: 1.25em;
+}
+.sf-pdp-desc li + li {
+  margin-top: 0.35em;
+}
+.sf-pdp-desc a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.sf-pdp-desc h3,
+.sf-pdp-desc h4 {
+  margin: 1.4em 0 0.5em;
+  color: var(--sf-ink);
+  font-weight: 600;
 }
 .sf-pdp-facts {
   margin-top: 28px;
@@ -1615,7 +1707,7 @@
 }
 .sf-pdp-facts dl > div {
   display: grid;
-  grid-template-columns: 110px 1fr;
+  grid-template-columns: 110px minmax(0, 1fr);
   gap: 12px;
   font-size: 14px;
   line-height: 1.6;
@@ -1626,6 +1718,7 @@
 .sf-pdp-facts dd {
   margin: 0;
   color: var(--sf-ink-soft);
+  overflow-wrap: anywhere;
 }
 /* Product specifications and size guide */
 .sf-pdp-specs {
@@ -1701,8 +1794,10 @@
   }
 }
 .sf-pdp-price {
-  font-size: 20px;
+  font-size: 22px;
+  line-height: 1.4;
   color: var(--sf-ink);
+  font-variant-numeric: tabular-nums;
 }
 .sf-pdp-price .was {
   color: var(--sf-muted);
@@ -1718,13 +1813,27 @@
 .sf-pdp-price .is-sale {
   color: var(--sf-accent);
 }
+.sf-pdp-option-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 10px;
+}
 .sf-pdp-label {
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 500;
   letter-spacing: 0.2em;
   text-transform: uppercase;
   color: var(--sf-ink);
-  margin-bottom: 10px;
+}
+.sf-pdp-option-value {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--sf-ink-soft);
+  font-size: 12px;
 }
 .sf-size-row {
   display: flex;
@@ -1732,9 +1841,9 @@
   flex-wrap: wrap;
 }
 .sf-size {
-  min-width: 52px;
-  min-height: 44px;
-  padding: 11px 14px;
+  min-width: 56px;
+  min-height: 48px;
+  padding: 12px 16px;
   text-align: center;
   border: 1px solid var(--sf-line);
   background: transparent;
@@ -1823,6 +1932,88 @@
   display: flex;
   flex-direction: column;
   gap: 10px;
+}
+.sf-sticky-summary {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  min-width: 0;
+}
+.sf-sticky-title {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--sf-serif);
+  font-size: 16px;
+  color: var(--sf-ink);
+}
+.sf-sticky-price {
+  display: flex;
+  flex: none;
+  align-items: baseline;
+  gap: 8px;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.sf-sticky-price .is-sale {
+  color: var(--sf-accent);
+}
+.sf-sticky-was {
+  color: var(--sf-muted);
+  font-size: 11px;
+  text-decoration: line-through;
+}
+.sf-sticky-bar .sf-btn {
+  padding-inline: 18px;
+  letter-spacing: 0.12em;
+}
+.sf-mobile-sheet {
+  width: 100%;
+  max-height: min(85dvh, 720px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: var(--sf-paper);
+  color: var(--sf-ink);
+  text-align: left;
+  padding-bottom: env(safe-area-inset-bottom);
+}
+.sf-mobile-sheet-head {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 16px 18px;
+  border-bottom: 1px solid var(--sf-line);
+  background: var(--sf-paper);
+}
+.sf-mobile-sheet-head .sf-pdp-label {
+  margin: 0;
+}
+.sf-mobile-sheet-close {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--sf-line);
+  border-radius: 50%;
+  background: transparent;
+  color: var(--sf-ink);
+  cursor: pointer;
+}
+.sf-mobile-sheet-close:focus-visible {
+  outline: 2px solid var(--sf-accent);
+  outline-offset: 3px;
+}
+.sf-mobile-sheet-body {
+  padding: 24px 18px 32px;
 }
 
 /* Skeletons */

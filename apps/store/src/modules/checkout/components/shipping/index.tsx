@@ -20,7 +20,9 @@ const PICKUP_OPTION_OFF = "__PICKUP_OFF";
 
 type ShippingProps = {
   cart: HttpTypes.StoreCart;
-  availableShippingMethods: HttpTypes.StoreCartShippingOption[] | null;
+  availableShippingMethods:
+    | HttpTypes.StoreCartShippingOptionWithServiceZone[]
+    | null;
 };
 
 type PickupAddress = {

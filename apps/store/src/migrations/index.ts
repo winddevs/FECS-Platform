@@ -5,6 +5,7 @@ import * as migration_20261011_034331_add_vietnamese_locale from "./20261011_034
 import * as migration_20261204_074243_image_protection from "./20261204_074243_image_protection";
 import * as migration_20261205_032533_add_form_to_form_block from "./20261205_032533_add_form_to_form_block";
 import * as migration_20261206_100000_add_visible_only_protection_status from "./20261206_100000_add_visible_only_protection_status";
+import * as migration_20261206_100412_lookbook_studio from "./20261206_100412_lookbook_studio";
 
 export const migrations = [
   {
@@ -41,5 +42,10 @@ export const migrations = [
     up: migration_20261206_100000_add_visible_only_protection_status.up,
     down: migration_20261206_100000_add_visible_only_protection_status.down,
     name: "20261206_100000_add_visible_only_protection_status",
+  },
+  {
+    up: migration_20261206_100412_lookbook_studio.up,
+    down: migration_20261206_100412_lookbook_studio.down,
+    name: "20261206_100412_lookbook_studio",
   },
 ];

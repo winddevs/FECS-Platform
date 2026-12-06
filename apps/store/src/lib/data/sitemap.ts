@@ -149,3 +149,22 @@ export const listSitemapPosts = async (): Promise<SitemapDoc[]> => {
 
   return toPayloadDocs(docs);
 };
+
+export const listSitemapLookbooks = async (): Promise<SitemapDoc[]> => {
+  "use cache";
+  cacheTag("lookbooks-sitemap");
+
+  const payload = await getPayload({ config });
+  const { docs } = await payload.find({
+    collection: "lookbooks",
+    overrideAccess: false,
+    draft: false,
+    depth: 0,
+    limit: 1000,
+    pagination: false,
+    where: { _status: { equals: "published" } },
+    select: { slug: true, updatedAt: true },
+  });
+
+  return toPayloadDocs(docs);
+};

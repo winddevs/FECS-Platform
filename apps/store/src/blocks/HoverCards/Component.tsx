@@ -53,28 +53,26 @@ export const HoverCards: React.FC<HoverCardsBlockProps> = ({
   >;
 
   const getImageUrl = (card: HoverCardCard) => {
-    // Assuming the card has a media/image field
-    // Adjust this based on your actual payload structure
-    if (card.media && typeof card.media === "object" && "url" in card.media) {
-      return card.media.url as string;
-    }
-
-    // Fallback for different payload structures
-    if (card.image && typeof card.image === "object" && "url" in card.image) {
-      return card.image.url as string;
+    if (
+      card.image &&
+      typeof card.image === "object" &&
+      typeof card.image.url === "string"
+    ) {
+      return card.image.url;
     }
 
     return null;
   };
 
   // Group cards into pairs for the alternating layout
-  const cardPairs = [];
-  for (let i = 0; i < cards.length; i += 2) {
-    if (i + 1 < cards.length) {
-      cardPairs.push([cards[i], cards[i + 1]]);
+  const cardItems = cards ?? [];
+  const cardPairs: HoverCardCard[][] = [];
+  for (let i = 0; i < cardItems.length; i += 2) {
+    if (i + 1 < cardItems.length) {
+      cardPairs.push([cardItems[i], cardItems[i + 1]]);
     } else {
       // Handle odd number of cards
-      cardPairs.push([cards[i]]);
+      cardPairs.push([cardItems[i]]);
     }
   }
 

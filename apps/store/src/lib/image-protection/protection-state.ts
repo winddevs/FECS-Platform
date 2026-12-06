@@ -3,6 +3,7 @@ import type { ProtectionManifest } from "./client";
 export type DerivedProtectionState = {
   protectionStatus: "protected" | "manual_review" | "visible_only";
   watermarkId: string | null;
+  protectionError: string | null;
   protectionManifest: {
     version: 1;
     watermark_id: string | null;
@@ -21,12 +22,17 @@ const isWithoutProvenance = (manifest: ProtectionManifest): boolean =>
  */
 export const deriveProtectionState = (
   manifests: Record<string, ProtectionManifest>,
-  requestedWatermarkId: string
+  requestedWatermarkId: string,
+  qualityWarning?: string | null
 ): DerivedProtectionState => {
   const derivatives = Object.values(manifests);
-  const needsReview = derivatives.some(
-    (manifest) => manifest.status === "manual_review"
-  );
+  const visibleWarning =
+    typeof qualityWarning === "string" && qualityWarning.trim() !== ""
+      ? qualityWarning
+      : null;
+  const needsReview =
+    visibleWarning !== null ||
+    derivatives.some((manifest) => manifest.status === "manual_review");
   const allVisibleOnly = derivatives.every(isWithoutProvenance);
   const embeddedId = allVisibleOnly
     ? null
@@ -40,6 +46,7 @@ export const deriveProtectionState = (
         ? "visible_only"
         : "protected",
     watermarkId: embeddedId,
+    protectionError: visibleWarning,
     protectionManifest: {
       version: 1,
       watermark_id: embeddedId,

@@ -1,6 +1,14 @@
 import { Modules } from "@medusajs/framework/utils";
 import { createWorkflow, createStep } from "@medusajs/framework/workflows-sdk";
 
+type AnalyticsService = {
+  track: (data: {
+    event: string;
+    actor_id?: string;
+    properties?: Record<string, unknown>;
+  }) => Promise<void>;
+};
+
 type UserWorkflowInput = {
   customer_id: string;
   email?: string;
@@ -14,7 +22,9 @@ const trackUserSignupStep = createStep(
     { customer_id, email, first_name, last_name }: UserWorkflowInput,
     { container }
   ) => {
-    const analyticsModuleService = container.resolve(Modules.ANALYTICS);
+    const analyticsModuleService = container.resolve(
+      Modules.ANALYTICS
+    ) as AnalyticsService;
 
     await analyticsModuleService.track({
       event: "user_signed_up",
@@ -46,6 +56,7 @@ export const trackUserSignupWorkflow = createWorkflow(
 type ProductViewInput = {
   product_id: string;
   customer_id?: string;
+  variant_id?: string;
   product_title?: string;
   product_handle?: string;
 };
@@ -56,12 +67,15 @@ const trackProductViewStep = createStep(
     {
       product_id,
       customer_id,
+      variant_id,
       product_title,
       product_handle,
     }: ProductViewInput,
     { container }
   ) => {
-    const analyticsModuleService = container.resolve(Modules.ANALYTICS);
+    const analyticsModuleService = container.resolve(
+      Modules.ANALYTICS
+    ) as AnalyticsService;
 
     await analyticsModuleService.track({
       event: "product_viewed",
@@ -71,6 +85,7 @@ const trackProductViewStep = createStep(
         product_title: product_title || "",
         product_handle: product_handle || "",
         customer_id,
+        variant_id,
         timestamp: new Date(),
       },
     });
@@ -82,12 +97,14 @@ export const trackProductViewWorkflow = createWorkflow(
   ({
     product_id,
     customer_id,
+    variant_id,
     product_title,
     product_handle,
   }: ProductViewInput) => {
     trackProductViewStep({
       product_id,
       customer_id,
+      variant_id,
       product_title,
       product_handle,
     });
@@ -107,7 +124,9 @@ const trackSearchEventStep = createStep(
     { query, results_count, customer_id }: SearchEventInput,
     { container }
   ) => {
-    const analyticsModuleService = container.resolve(Modules.ANALYTICS);
+    const analyticsModuleService = container.resolve(
+      Modules.ANALYTICS
+    ) as AnalyticsService;
 
     await analyticsModuleService.track({
       event: "search_performed",

@@ -27,6 +27,8 @@ import {
 } from "./cookies";
 import { getRegion } from "./regions";
 
+const expireCacheTag = (tag: string) => revalidateTag(tag, { expire: 60 });
+
 /**
  * Retrieves a cart by its ID. If no ID is provided, it will use the cart ID from the cookies.
  * @param cartId - optional - The ID of the cart to retrieve.
@@ -89,13 +91,13 @@ export async function getOrSetCart(countryCode: string) {
     await setCartId(cart.id);
 
     const cartCacheTag = await getCacheTag("carts");
-    revalidateTag(cartCacheTag);
+    expireCacheTag(cartCacheTag);
   }
 
   if (cart && cart?.region_id !== region.id) {
     await sdk.store.cart.update(cart.id, { region_id: region.id }, {}, headers);
     const cartCacheTag = await getCacheTag("carts");
-    revalidateTag(cartCacheTag);
+    expireCacheTag(cartCacheTag);
   }
 
   return cart;
@@ -119,10 +121,10 @@ export async function updateCart(data: HttpTypes.StoreUpdateCart) {
     .update(cartId, data, {}, headers)
     .then(async ({ cart }) => {
       const cartCacheTag = await getCacheTag("carts");
-      revalidateTag(cartCacheTag);
+      expireCacheTag(cartCacheTag);
 
       const fulfillmentCacheTag = await getCacheTag("fulfillment");
-      revalidateTag(fulfillmentCacheTag);
+      expireCacheTag(fulfillmentCacheTag);
 
       return cart;
     })
@@ -170,10 +172,10 @@ export async function addToCart({
     )
     .then(async () => {
       const cartCacheTag = await getCacheTag("carts");
-      revalidateTag(cartCacheTag);
+      expireCacheTag(cartCacheTag);
 
       const fulfillmentCacheTag = await getCacheTag("fulfillment");
-      revalidateTag(fulfillmentCacheTag);
+      expireCacheTag(fulfillmentCacheTag);
     })
     .catch(medusaError);
 }
@@ -213,10 +215,10 @@ export async function updateLineItem({
     .updateLineItem(cartId, lineId, { quantity }, {}, headers)
     .then(async () => {
       const cartCacheTag = await getCacheTag("carts");
-      revalidateTag(cartCacheTag);
+      expireCacheTag(cartCacheTag);
 
       const fulfillmentCacheTag = await getCacheTag("fulfillment");
-      revalidateTag(fulfillmentCacheTag);
+      expireCacheTag(fulfillmentCacheTag);
     })
     .catch(medusaError);
 }
@@ -243,13 +245,13 @@ export async function deleteLineItem(lineId: string) {
   };
 
   await sdk.store.cart
-    .deleteLineItem(cartId, lineId, headers)
+    .deleteLineItem(cartId, lineId, {}, headers)
     .then(async () => {
       const cartCacheTag = await getCacheTag("carts");
-      revalidateTag(cartCacheTag);
+      expireCacheTag(cartCacheTag);
 
       const fulfillmentCacheTag = await getCacheTag("fulfillment");
-      revalidateTag(fulfillmentCacheTag);
+      expireCacheTag(fulfillmentCacheTag);
     })
     .catch(medusaError);
 }
@@ -261,12 +263,10 @@ export async function setShippingMethod({
   cartId: string;
   shippingMethodId: string;
 }) {
-  if (
-    !(
-      isSafeToken(cartId, LIMITS.idToken) &&
-      isSafeToken(shippingMethodId, LIMITS.idToken)
-    )
-  ) {
+  if (!(
+    isSafeToken(cartId, LIMITS.idToken) &&
+    isSafeToken(shippingMethodId, LIMITS.idToken)
+  )) {
     throw new AppError("Invalid shipping method", "invalidRequest");
   }
 
@@ -278,7 +278,7 @@ export async function setShippingMethod({
     .addShippingMethod(cartId, { option_id: shippingMethodId }, {}, headers)
     .then(async () => {
       const cartCacheTag = await getCacheTag("carts");
-      revalidateTag(cartCacheTag);
+      expireCacheTag(cartCacheTag);
     })
     .catch(medusaError);
 }
@@ -295,7 +295,7 @@ export async function initiatePaymentSession(
     .initiatePaymentSession(cart, data, {}, headers)
     .then(async (resp) => {
       const cartCacheTag = await getCacheTag("carts");
-      revalidateTag(cartCacheTag);
+      expireCacheTag(cartCacheTag);
       return resp;
     })
     .catch(medusaError);
@@ -326,10 +326,10 @@ export async function applyPromotions(codes: string[]) {
     .update(cartId, { promo_codes: codes }, {}, headers)
     .then(async () => {
       const cartCacheTag = await getCacheTag("carts");
-      revalidateTag(cartCacheTag);
+      expireCacheTag(cartCacheTag);
 
       const fulfillmentCacheTag = await getCacheTag("fulfillment");
-      revalidateTag(fulfillmentCacheTag);
+      expireCacheTag(fulfillmentCacheTag);
     })
     .catch(medusaError);
 }
@@ -339,7 +339,7 @@ export async function applyGiftCard(code: string) {
   //   if (!cartId) return "No cartId cookie found"
   //   try {
   //     await updateCart(cartId, { gift_cards: [{ code }] }).then(() => {
-  //       revalidateTag("cart")
+  //       expireCacheTag("cart")
   //     })
   //   } catch (error: any) {
   //     throw error
@@ -351,7 +351,7 @@ export async function removeDiscount(code: string) {
   // if (!cartId) return "No cartId cookie found"
   // try {
   //   await deleteDiscount(cartId, code)
-  //   revalidateTag("cart")
+  //   expireCacheTag("cart")
   // } catch (error: any) {
   //   throw error
   // }
@@ -370,7 +370,7 @@ export async function removeGiftCard(
   //         .filter((gc) => gc.code !== codeToRemove)
   //         .map((gc) => ({ code: gc.code })),
   //     }).then(() => {
-  //       revalidateTag("cart")
+  //       expireCacheTag("cart")
   //     })
   //   } catch (error: any) {
   //     throw error
@@ -471,7 +471,7 @@ export async function placeOrder(locale: string, cartId?: string) {
     .complete(id, {}, headers)
     .then(async (cartRes) => {
       const cartCacheTag = await getCacheTag("carts");
-      revalidateTag(cartCacheTag);
+      expireCacheTag(cartCacheTag);
       return cartRes;
     })
     .catch(medusaError);
@@ -482,7 +482,7 @@ export async function placeOrder(locale: string, cartId?: string) {
     const countryCode = isCountryCode(rawCountry) ? rawCountry : "";
 
     const orderCacheTag = await getCacheTag("orders");
-    revalidateTag(orderCacheTag);
+    expireCacheTag(orderCacheTag);
 
     removeCartId();
     redirect(
@@ -523,14 +523,14 @@ export async function updateRegion(
   if (cartId) {
     await updateCart({ region_id: region.id });
     const cartCacheTag = await getCacheTag("carts");
-    revalidateTag(cartCacheTag);
+    expireCacheTag(cartCacheTag);
   }
 
   const regionCacheTag = await getCacheTag("regions");
-  revalidateTag(regionCacheTag);
+  expireCacheTag(regionCacheTag);
 
   const productsCacheTag = await getCacheTag("products");
-  revalidateTag(productsCacheTag);
+  expireCacheTag(productsCacheTag);
 
   redirect(`/${locale}/${countryCode}${safePath}`);
 }

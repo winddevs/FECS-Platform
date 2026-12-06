@@ -11,7 +11,6 @@ import { useTranslations } from "next-intl";
 import React, { useState } from "react";
 
 import { useTheme } from "..";
-import type { Theme } from "./types";
 import { themeLocalStorageKey } from "./types";
 
 export const ThemeSelector: React.FC = () => {
@@ -19,14 +18,15 @@ export const ThemeSelector: React.FC = () => {
   const t = useTranslations("components.theme");
   const [value, setValue] = useState("");
 
-  const onThemeChange = (themeToSet: Theme | "auto") => {
-    if (themeToSet === "auto") {
-      setTheme(null);
-      setValue("auto");
-    } else {
-      setTheme(themeToSet);
-      setValue(themeToSet);
+  const onThemeChange = (nextValue: string | null) => {
+    if (nextValue === "light" || nextValue === "dark") {
+      setTheme(nextValue);
+      setValue(nextValue);
+      return;
     }
+
+    setTheme(null);
+    setValue("auto");
   };
 
   React.useEffect(() => {

@@ -3,6 +3,14 @@ import { Modules } from "@medusajs/framework/utils";
 import { createWorkflow, createStep } from "@medusajs/framework/workflows-sdk";
 import { useQueryGraphStep } from "@medusajs/medusa/core-flows";
 
+type AnalyticsService = {
+  track: (data: {
+    event: string;
+    actor_id?: string;
+    properties?: Record<string, unknown>;
+  }) => Promise<void>;
+};
+
 type StepInput = {
   order: OrderDTO;
 };
@@ -10,7 +18,9 @@ type StepInput = {
 const trackOrderPlacedStep = createStep(
   "track-order-placed-step",
   async ({ order }: StepInput, { container }) => {
-    const analyticsModuleService = container.resolve(Modules.ANALYTICS);
+    const analyticsModuleService = container.resolve(
+      Modules.ANALYTICS
+    ) as AnalyticsService;
 
     await analyticsModuleService.track({
       event: "order_placed",

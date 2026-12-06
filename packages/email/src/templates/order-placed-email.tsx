@@ -47,7 +47,7 @@ const emailTheme = {
       },
     },
   },
-} as const;
+};
 
 type OrderPlacedEmailProps = {
   order: OrderDTO & {

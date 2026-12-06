@@ -21,6 +21,7 @@ import { HoverHighlights } from "@/blocks/HoverHighlights/config";
 import { LogoGrid } from "@/blocks/LogoGrid/config";
 import { MediaBlock } from "@/blocks/MediaBlock/config";
 import { MediaContentAccordion } from "@/blocks/MediaContentAccordion/config";
+import { RunwayLookbook } from "@/blocks/RunwayLookbook/config";
 import { slugField } from "@/fields/slug";
 import { hero } from "@/heros/config";
 import { populatePublishedAt } from "@/hooks/populatePublishedAt";
@@ -96,6 +97,7 @@ export const Pages: CollectionConfig<"pages"> = {
                 Callout,
                 Archive,
                 FormBlock,
+                RunwayLookbook,
               ],
               required: true,
               admin: {

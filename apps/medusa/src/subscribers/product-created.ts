@@ -33,8 +33,9 @@ export default async function productCreatedHandler({
     );
   } catch (error) {
     logger.error(
-      `Failed to sync product ${event.data.id} to the search index:`,
-      error
+      `Failed to sync product ${event.data.id} to the search index: ${
+        error instanceof Error ? error.message : String(error)
+      }`
     );
   }
 }

@@ -2,7 +2,7 @@
 
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useState } from "react";
+import { type TouchEvent, useRef, useState } from "react";
 
 import { PayloadImage } from "@/components/PayloadImage";
 
@@ -17,10 +17,12 @@ type ImageGalleryProps = {
 };
 
 const STAGE_SIZES = "(max-width: 1023px) 100vw, 55vw";
+const SWIPE_THRESHOLD_PX = 40;
 
 const ImageGallery = ({ images, title = "" }: ImageGalleryProps) => {
   const t = useTranslations("products.images");
   const [index, setIndex] = useState(0);
+  const touchStartX = useRef<number | null>(null);
 
   const visible = images.filter((image) => !!image.url);
   const count = visible.length;
@@ -28,12 +30,48 @@ const ImageGallery = ({ images, title = "" }: ImageGalleryProps) => {
 
   const go = (next: number) => setIndex((next + count) % count);
 
-  const altFor = (position: number) =>
-    visible[position]?.alt || t("productImage", { number: position + 1 });
+  const altFor = (position: number) => {
+    const fallback = title
+      ? t("productImageAlt", { title, number: position + 1 })
+      : t("productImage", { number: position + 1 });
+    return visible[position]?.alt || fallback;
+  };
+
+  const galleryLabel = title ? t("galleryLabel", { title }) : t("gallery");
+
+  const handleTouchStart = (event: TouchEvent<HTMLDivElement>) => {
+    touchStartX.current = event.changedTouches[0]?.clientX ?? null;
+  };
+
+  const handleTouchEnd = (event: TouchEvent<HTMLDivElement>) => {
+    const startX = touchStartX.current;
+    touchStartX.current = null;
+    if (startX === null || count < 2) {
+      return;
+    }
+
+    const endX = event.changedTouches[0]?.clientX;
+    if (endX === undefined) {
+      return;
+    }
+
+    const distance = endX - startX;
+    if (Math.abs(distance) < SWIPE_THRESHOLD_PX) {
+      return;
+    }
+    go(distance < 0 ? index + 1 : index - 1);
+  };
 
   return (
     <div className="sf-gallery" data-testid="product-gallery">
-      <div className="sf-stage">
+      <div
+        className="sf-stage"
+        role="group"
+        aria-roledescription="carousel"
+        aria-label={galleryLabel}
+        onTouchStart={handleTouchStart}
+        onTouchEnd={handleTouchEnd}
+      >
         {current ? (
           <PayloadImage
             key={current.id}
@@ -42,7 +80,7 @@ const ImageGallery = ({ images, title = "" }: ImageGalleryProps) => {
             fill
             priority
             sizes={STAGE_SIZES}
-            quality={80}
+            quality={75}
             draggable={false}
           />
         ) : (
@@ -68,6 +106,16 @@ const ImageGallery = ({ images, title = "" }: ImageGalleryProps) => {
             >
               <ChevronRight aria-hidden="true" />
             </button>
+            <span className="sf-stage-count" aria-hidden="true">
+              {index + 1} / {count}
+            </span>
+            <span
+              className="sf-visually-hidden"
+              aria-live="polite"
+              aria-atomic="true"
+            >
+              {t("imagePosition", { current: index + 1, total: count })}
+            </span>
           </>
         )}
       </div>

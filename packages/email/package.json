@@ -19,6 +19,7 @@
   },
   "devDependencies": {
     "@ecommerce/config": "workspace:*",
+    "@medusajs/framework": "2.18.0",
     "@types/react": "catalog:",
     "@types/react-dom": "catalog:",
     "typescript": "catalog:"

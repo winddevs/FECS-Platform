@@ -18,6 +18,7 @@ import { LogoGrid } from "@/blocks/LogoGrid/Component";
 import { MediaBlock } from "@/blocks/MediaBlock/Component";
 import { MediaContent } from "@/blocks/MediaContent/Component";
 import { RelatedPosts } from "@/blocks/RelatedPosts/Component";
+import { RunwayLookbookBlock } from "@/blocks/RunwayLookbook/Component";
 
 const blockComponents = {
   archive: ArchiveBlock,
@@ -27,6 +28,7 @@ const blockComponents = {
   mediaBlock: MediaBlock,
   mediaContent: MediaContent,
   relatedPosts: RelatedPosts,
+  mediaContentAccordion: () => null,
   blogContent: BlogContent,
   callout: Callout,
   banner: Banner,
@@ -41,8 +43,9 @@ const blockComponents = {
 export const RenderBlocks: React.FC<{
   blocks: Page["layout"][0][];
   locale: TypedLocale;
+  countryCode: string;
 }> = (props) => {
-  const { blocks, locale } = props;
+  const { blocks, locale, countryCode } = props;
 
   const hasBlocks = blocks && Array.isArray(blocks) && blocks.length > 0;
 
@@ -52,13 +55,32 @@ export const RenderBlocks: React.FC<{
         {blocks.map((block, index) => {
           const { blockType } = block;
 
+          if (blockType === "runwayLookbook") {
+            return (
+              <div className="my-16" key={index}>
+                <RunwayLookbookBlock
+                  {...block}
+                  locale={locale}
+                  countryCode={countryCode}
+                />
+              </div>
+            );
+          }
+
           if (blockType && blockType in blockComponents) {
             const Block = blockComponents[blockType];
 
             if (Block) {
+              const BlockComponent = Block as React.FC<Record<string, unknown>>;
+              const blockProps = {
+                ...(block as unknown as Record<string, unknown>),
+                disableInnerContainer: true,
+                locale,
+                countryCode,
+              };
               return (
                 <div className="my-16" key={index}>
-                  <Block {...block} disableInnerContainer locale={locale} />
+                  <BlockComponent {...blockProps} />
                 </div>
               );
             }

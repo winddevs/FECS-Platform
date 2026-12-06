@@ -8,7 +8,7 @@ import ChevronDown from "@modules/common/icons/chevron-down";
 import X from "@modules/common/icons/x";
 import { Loader2 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
-import React, { Fragment, useMemo } from "react";
+import React, { useMemo } from "react";
 
 import AddToCartStatusMessage, {
   type AddToCartStatus,
@@ -69,7 +69,6 @@ const MobileActions: React.FC<MobileActionsProps> = ({
         })}
       >
         <Transition
-          as={Fragment}
           show={show}
           enter="ease-in-out duration-300"
           enterFrom="opacity-0"
@@ -79,31 +78,25 @@ const MobileActions: React.FC<MobileActionsProps> = ({
           leaveTo="opacity-0"
         >
           <div className="sf-sticky-bar" data-testid="mobile-actions">
-            <div className="flex items-center justify-center gap-x-2 text-sm">
-              <span className="font-serif text-base" data-testid="mobile-title">
+            <div className="sf-sticky-summary">
+              <span className="sf-sticky-title" data-testid="mobile-title">
                 {product.title}
               </span>
-              <span>—</span>
-              {selectedPrice ? (
-                <div className="flex items-end gap-x-2 text-ui-fg-base">
+              {selectedPrice && (
+                <div className="sf-sticky-price">
                   {selectedPrice.price_type === "sale" && (
-                    <p>
-                      <span className="line-through text-small-regular">
-                        {selectedPrice.original_price}
-                      </span>
-                    </p>
+                    <span className="sf-sticky-was">
+                      {selectedPrice.original_price}
+                    </span>
                   )}
                   <span
                     className={clx({
-                      "text-ui-fg-interactive":
-                        selectedPrice.price_type === "sale",
+                      "is-sale": selectedPrice.price_type === "sale",
                     })}
                   >
                     {selectedPrice.calculated_price}
                   </span>
                 </div>
-              ) : (
-                <div></div>
               )}
             </div>
             {/* The in-page button is out of view while this bar shows. */}
@@ -149,10 +142,9 @@ const MobileActions: React.FC<MobileActionsProps> = ({
           </div>
         </Transition>
       </div>
-      <Transition appear show={state} as={Fragment}>
+      <Transition appear show={state}>
         <Dialog as="div" className="relative z-[75]" onClose={close}>
           <Transition.Child
-            as={Fragment}
             enter="ease-out duration-300"
             enterFrom="opacity-0"
             enterTo="opacity-100"
@@ -163,10 +155,9 @@ const MobileActions: React.FC<MobileActionsProps> = ({
             <div className="fixed inset-0 bg-gray-700 bg-opacity-75 backdrop-blur-sm" />
           </Transition.Child>
 
-          <div className="fixed bottom-0 inset-x-0">
-            <div className="flex min-h-full h-full items-center justify-center text-center">
+          <div className="fixed inset-x-0 bottom-0">
+            <div className="flex items-end justify-center text-center">
               <Transition.Child
-                as={Fragment}
                 enter="ease-out duration-300"
                 enterFrom="opacity-0"
                 enterTo="opacity-100"
@@ -175,21 +166,25 @@ const MobileActions: React.FC<MobileActionsProps> = ({
                 leaveTo="opacity-0"
               >
                 <Dialog.Panel
-                  className="w-full h-full transform overflow-hidden text-left flex flex-col gap-y-3"
+                  className="sf-mobile-sheet"
                   data-testid="mobile-actions-modal"
                 >
-                  <div className="w-full flex justify-end pr-6">
+                  <Dialog.Title className="sf-visually-hidden">
+                    {t("selectOptions")}
+                  </Dialog.Title>
+                  <div className="sf-mobile-sheet-head">
+                    <span className="sf-pdp-label">{t("selectOptions")}</span>
                     <button
                       type="button"
                       onClick={close}
                       aria-label={t("close")}
-                      className="bg-[var(--sf-paper)] size-12 rounded-full text-[var(--sf-ink)] flex justify-center items-center"
+                      className="sf-mobile-sheet-close"
                       data-testid="close-modal-button"
                     >
                       <X />
                     </button>
                   </div>
-                  <div className="bg-[var(--sf-paper)] px-6 py-12">
+                  <div className="sf-mobile-sheet-body">
                     {(product.variants?.length ?? 0) > 1 && (
                       <div className="flex flex-col gap-y-6">
                         {(product.options || []).map((option) => {

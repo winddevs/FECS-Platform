@@ -6,6 +6,8 @@ import type {
 
 import type { Page } from "../../../payload-types";
 
+const expireCacheTag = (tag: string) => revalidateTag(tag, { expire: 60 });
+
 export const revalidatePage: CollectionAfterChangeHook<Page> = ({
   doc,
   previousDoc,
@@ -18,7 +20,7 @@ export const revalidatePage: CollectionAfterChangeHook<Page> = ({
       payload.logger.info(`Revalidating page at path: ${path}`);
 
       revalidatePath(path);
-      revalidateTag("pages-sitemap");
+      expireCacheTag("pages-sitemap");
     }
 
     // If the page was previously published, we need to revalidate the old path
@@ -29,7 +31,7 @@ export const revalidatePage: CollectionAfterChangeHook<Page> = ({
       payload.logger.info(`Revalidating old page at path: ${oldPath}`);
 
       revalidatePath(oldPath);
-      revalidateTag("pages-sitemap");
+      expireCacheTag("pages-sitemap");
     }
   }
   return doc;
@@ -42,7 +44,7 @@ export const revalidateDelete: CollectionAfterDeleteHook<Page> = ({
   if (!context.disableRevalidate) {
     const path = doc?.slug === "home" ? "/" : `/${doc?.slug}`;
     revalidatePath(path);
-    revalidateTag("pages-sitemap");
+    expireCacheTag("pages-sitemap");
   }
 
   return doc;

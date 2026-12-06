@@ -6,6 +6,34 @@ export function getProductThumbnail(product: StoreProductWithPayload) {
   if (product?.payload_product?.thumbnail) {
     const thumb = product.payload_product.thumbnail;
 
+    if (thumb.sizes_tablet_url) {
+      return {
+        url: thumb.sizes_tablet_url,
+        alt: thumb.alt || product.title || "Product image",
+      };
+    }
+
+    if (thumb.sizes?.tablet?.url) {
+      return {
+        url: thumb.sizes.tablet.url,
+        alt: thumb.alt || product.title || "Product image",
+      };
+    }
+
+    if (thumb.sizes_card_url) {
+      return {
+        url: thumb.sizes_card_url,
+        alt: thumb.alt || product.title || "Product image",
+      };
+    }
+
+    if (thumb.sizes?.card?.url) {
+      return {
+        url: thumb.sizes.card.url,
+        alt: thumb.alt || product.title || "Product image",
+      };
+    }
+
     if (thumb.sizes_thumbnail_url) {
       return {
         url: thumb.sizes_thumbnail_url,

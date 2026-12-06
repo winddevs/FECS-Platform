@@ -104,7 +104,7 @@ export const createPayloadProductsWorkflow = createWorkflow(
           mediaUpdates.map((update) => [update.id, update])
         );
 
-        return data.items.map((item: { medusa_id: string; id: number }) => {
+        return data.items.map((item) => {
           const media = mediaByProduct.get(item.medusa_id);
           return {
             id: item.medusa_id,

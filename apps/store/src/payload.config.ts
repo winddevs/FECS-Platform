@@ -23,7 +23,9 @@ import { MediaBlock } from "@/blocks/MediaBlock/config";
 import { MediaContent } from "@/blocks/MediaContent/config";
 import { MediaContentAccordion } from "@/blocks/MediaContentAccordion/config";
 import { Pricing } from "@/blocks/Pricing/config";
+import { RunwayLookbook } from "@/blocks/RunwayLookbook/config";
 import { Categories } from "@/collections/Categories";
+import { Lookbooks } from "@/collections/Lookbooks";
 import { Media } from "@/collections/Media";
 import { Pages } from "@/collections/Pages";
 import { Posts } from "@/collections/Posts";
@@ -64,7 +66,6 @@ export default buildConfig({
     (url): url is string => typeof url === "string" && url.length > 0
   ),
   cookiePrefix: "paydusa",
-  trustProxy: true,
   graphQL: {
     maxComplexity: 1000,
   },
@@ -134,9 +135,9 @@ export default buildConfig({
     MediaContentAccordion,
     // RestExamplesBlock,
     Pricing,
+    RunwayLookbook,
     // ReusableContentBlock,
     // Slider,
-    // Statement,
     // Steps,
     // StickyHighlights,
     // ExampleTabs,
@@ -247,6 +248,7 @@ export default buildConfig({
     Categories,
     Users,
     Products,
+    Lookbooks,
     {
       slug: "video",
       fields: [
@@ -255,7 +257,6 @@ export default buildConfig({
           type: "text",
         },
       ],
-      interfaceName: "VideoBlock",
     },
     {
       slug: "br",
@@ -265,8 +266,6 @@ export default buildConfig({
           type: "text",
         },
       ],
-
-      interfaceName: "BrBlock",
     },
     // VideoDrawerBlock,
     {
@@ -277,7 +276,6 @@ export default buildConfig({
           type: "text",
         },
       ],
-      interfaceName: "CommandLineBlock",
     },
     {
       slug: "command",
@@ -340,7 +338,6 @@ export default buildConfig({
           },
         },
       ],
-      interfaceName: "TemplateCardsBlock",
     },
   ],
   editor: lexicalEditor(),

@@ -21,9 +21,9 @@ const CartDropdown = ({
   const t = useTranslations("layout.cartDropdown");
   const tNav = useTranslations("layout.nav");
   const locale = useLocale();
-  const [activeTimer, setActiveTimer] = useState<NodeJS.Timer | undefined>(
-    undefined
-  );
+  const [activeTimer, setActiveTimer] = useState<
+    ReturnType<typeof setTimeout> | undefined
+  >(undefined);
   const [cartDropdownOpen, setCartDropdownOpen] = useState(false);
 
   const open = () => setCartDropdownOpen(true);

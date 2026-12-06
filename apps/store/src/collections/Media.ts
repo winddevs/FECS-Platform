@@ -4,6 +4,9 @@ import type {
   FieldHook,
 } from "payload";
 
+import { anyone } from "@/access/anyone";
+import { authenticatedField } from "@/access/authenticatedField";
+import { revalidateLookbookDependencies } from "@/collections/Lookbooks/hooks/revalidateLookbook";
 import {
   IMAGE_PROTECTION_ENABLED,
   ORIGINAL_MEDIA_PREFIX,
@@ -56,10 +59,14 @@ const addFileVersion: CollectionAfterReadHook = ({ doc }) => {
 
 export const Media: CollectionConfig = {
   slug: "media",
+  access: {
+    read: anyone,
+  },
   hooks: {
     beforeChange: [protectMediaBeforeChange],
     afterRead: [addFileVersion],
-    afterDelete: [deleteProtectedMedia],
+    afterChange: [revalidateLookbookDependencies],
+    afterDelete: [deleteProtectedMedia, revalidateLookbookDependencies],
   },
   upload: {
     disableLocalStorage: true,
@@ -115,6 +122,9 @@ export const Media: CollectionConfig = {
       admin: {
         hidden: true,
         readOnly: true,
+      },
+      access: {
+        read: authenticatedField,
       },
       hooks: {
         afterRead: [usePrivateUploadPrefix],
@@ -199,6 +209,9 @@ export const Media: CollectionConfig = {
       name: "protectionManifest",
       type: "json",
       label: "Protection manifest",
+      access: {
+        read: authenticatedField,
+      },
       admin: {
         readOnly: true,
       },
@@ -207,6 +220,9 @@ export const Media: CollectionConfig = {
       name: "protectionError",
       type: "textarea",
       label: "Protection note",
+      access: {
+        read: authenticatedField,
+      },
       admin: {
         readOnly: true,
       },

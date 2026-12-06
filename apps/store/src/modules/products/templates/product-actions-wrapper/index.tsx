@@ -13,7 +13,10 @@ export default async function ProductActionsWrapper({
   region: HttpTypes.StoreRegion;
 }) {
   const product = await listProducts({
-    queryParams: { id: [id] },
+    // The store product endpoint accepts `id`, but the SDK's query type omits it.
+    queryParams: {
+      id: [id],
+    } as unknown as HttpTypes.FindParams & HttpTypes.StoreProductParams,
     regionId: region.id,
   }).then(({ response }) => response.products[0]);
 

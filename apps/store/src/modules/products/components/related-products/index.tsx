@@ -10,6 +10,15 @@ type RelatedProductsProps = {
   countryCode: string;
 };
 
+const RELATED_PRODUCTS_LIMIT = 4;
+
+type RelatedProductQuery = HttpTypes.StoreProductParams & {
+  collection_id?: string[];
+  tag_id?: string[];
+  is_giftcard?: boolean;
+  limit?: number;
+};
+
 export default async function RelatedProducts({
   product,
   countryCode,
@@ -22,7 +31,7 @@ export default async function RelatedProducts({
   }
 
   // edit this function to define your related products logic
-  const queryParams: HttpTypes.StoreProductParams = {};
+  const queryParams: RelatedProductQuery = {};
   if (region?.id) {
     queryParams.region_id = region.id;
   }
@@ -35,14 +44,16 @@ export default async function RelatedProducts({
       .filter(Boolean) as string[];
   }
   queryParams.is_giftcard = false;
+  // One extra row covers the current product being present in the response.
+  queryParams.limit = RELATED_PRODUCTS_LIMIT + 1;
 
   const products = await listProducts({
     queryParams,
     countryCode,
   }).then(({ response }) => {
-    return response.products.filter(
-      (responseProduct) => responseProduct.id !== product.id
-    );
+    return response.products
+      .filter((responseProduct) => responseProduct.id !== product.id)
+      .slice(0, RELATED_PRODUCTS_LIMIT);
   });
 
   if (!products.length) {

@@ -17,11 +17,14 @@ const LineItemUnitPrice = ({
   const t = useTranslations("common.lineItem");
   const locale = useLocale();
   const { total, original_total } = item;
-  const hasReducedPrice = total < original_total;
+  const currentTotal = total ?? 0;
+  const originalTotal = original_total ?? currentTotal;
+  const hasReducedPrice = currentTotal < originalTotal;
 
-  const percentage_diff = Math.round(
-    ((original_total - total) / original_total) * 100
-  );
+  const percentageDiff =
+    originalTotal > 0
+      ? Math.round(((originalTotal - currentTotal) / originalTotal) * 100)
+      : 0;
 
   return (
     <div className="flex flex-col text-ui-fg-muted justify-center h-full">
@@ -36,14 +39,14 @@ const LineItemUnitPrice = ({
               data-testid="product-unit-original-price"
             >
               {convertToLocale({
-                amount: original_total / item.quantity,
+                amount: originalTotal / item.quantity,
                 currency_code: currencyCode,
                 locale,
               })}
             </span>
           </p>
           {style === "default" && (
-            <span className="text-ui-fg-interactive">-{percentage_diff}%</span>
+            <span className="text-ui-fg-interactive">-{percentageDiff}%</span>
           )}
         </>
       )}
@@ -54,7 +57,7 @@ const LineItemUnitPrice = ({
         data-testid="product-unit-price"
       >
         {convertToLocale({
-          amount: total / item.quantity,
+          amount: currentTotal / item.quantity,
           currency_code: currencyCode,
           locale,
         })}

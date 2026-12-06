@@ -24,7 +24,7 @@ export default function ProductPrice({
   }
 
   return (
-    <p className="sf-pdp-price">
+    <p className="sf-pdp-price" aria-live="polite" aria-atomic="true">
       <span className={selectedPrice.price_type === "sale" ? "is-sale" : ""}>
         {!variant && `${t("from")} `}
         <span

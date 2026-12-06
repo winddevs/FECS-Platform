@@ -1,6 +1,7 @@
 import LocalizedClientLink from "@modules/common/components/localized-client-link";
 // @ts-ignore
 import { RichText } from "@payloadcms/richtext-lexical/react";
+import { useTranslations } from "next-intl";
 
 import { StoreProductWithPayload } from "../../../../types/global";
 
@@ -29,13 +30,22 @@ const ProductInfo = ({ product }: ProductInfoProps) => {
 
 /** Long description, rendered from the CMS rich text when present. */
 export const ProductDescription = ({ product }: ProductInfoProps) => {
+  const t = useTranslations("products.detail");
   const richDescription = product?.payload_product?.description;
 
   if (richDescription !== undefined) {
     return (
-      <div className="sf-pdp-desc">
-        <RichText data={richDescription} />
-      </div>
+      <section
+        className="sf-pdp-description"
+        aria-labelledby="product-description-title"
+      >
+        <h2 id="product-description-title" className="sf-pdp-section-title">
+          {t("description")}
+        </h2>
+        <div className="sf-pdp-desc">
+          <RichText data={richDescription} />
+        </div>
+      </section>
     );
   }
 
@@ -44,12 +54,20 @@ export const ProductDescription = ({ product }: ProductInfoProps) => {
   }
 
   return (
-    <p
-      className="sf-pdp-desc whitespace-pre-line"
-      data-testid="product-description"
+    <section
+      className="sf-pdp-description"
+      aria-labelledby="product-description-title"
     >
-      {product.description}
-    </p>
+      <h2 id="product-description-title" className="sf-pdp-section-title">
+        {t("description")}
+      </h2>
+      <p
+        className="sf-pdp-desc whitespace-pre-line"
+        data-testid="product-description"
+      >
+        {product.description}
+      </p>
+    </section>
   );
 };
 

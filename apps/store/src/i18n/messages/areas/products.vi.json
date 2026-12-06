@@ -17,6 +17,10 @@
   "images": {
     "thumbnail": "Ảnh đại diện",
     "productImage": "Ảnh sản phẩm {number}",
+    "productImageAlt": "{title}, ảnh {number}",
+    "gallery": "Thư viện ảnh sản phẩm",
+    "galleryLabel": "Thư viện ảnh của {title}",
+    "imagePosition": "Ảnh {current} trên {total}",
     "previous": "Ảnh trước",
     "next": "Ảnh sau",
     "showImage": "Xem ảnh {number}"

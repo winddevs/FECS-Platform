@@ -81,6 +81,7 @@ export interface Config {
     mediaContent: MediaContentBlock;
     mediaContentAccordion: MediaContentAccordionBlock;
     pricing: PricingBlock;
+    runwayLookbook: RunwayLookbookBlock;
     video: VideoBlock;
     br: BrBlock;
     commandLine: CommandLineBlock;
@@ -96,6 +97,7 @@ export interface Config {
     categories: Category;
     users: User;
     products: Product;
+    lookbooks: Lookbook;
     video: Video;
     br: Br;
     commandLine: CommandLine;
@@ -123,6 +125,7 @@ export interface Config {
     categories: CategoriesSelect<false> | CategoriesSelect<true>;
     users: UsersSelect<false> | UsersSelect<true>;
     products: ProductsSelect<false> | ProductsSelect<true>;
+    lookbooks: LookbooksSelect<false> | LookbooksSelect<true>;
     video: VideoSelect<false> | VideoSelect<true>;
     br: BrSelect<false> | BrSelect<true>;
     commandLine: CommandLineSelect<false> | CommandLineSelect<true>;
@@ -458,6 +461,7 @@ export interface Page {
     | CalloutBlock
     | ArchiveBlock
     | FormBlock
+    | RunwayLookbookBlock
   )[];
   meta?: {
     title?: string | null;
@@ -1234,6 +1238,204 @@ export interface Form {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "RunwayLookbookBlock".
+ */
+export interface RunwayLookbookBlock {
+  lookbook: number | Lookbook;
+  presentation?: ("full" | "embedded") | null;
+  ctaLabel?: string | null;
+  id?: string | null;
+  blockName?: string | null;
+  blockType: "runwayLookbook";
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "lookbooks".
+ */
+export interface Lookbook {
+  id: number;
+  title: string;
+  description?: string | null;
+  cover: number | Media;
+  /**
+   * For example SS27 or FW26. Editorial only.
+   */
+  season?: string | null;
+  campaignLabel?: string | null;
+  /**
+   * Optional reference only. Lookbook does not create or copy a Medusa collection.
+   */
+  collectionRef?: string | null;
+  contentKind?: ("runway" | "editorial") | null;
+  theme?: ("studio-light" | "studio-dark") | null;
+  presentation?: {
+    loop?: boolean | null;
+    preset?: "runway-v1" | null;
+  };
+  looks?:
+    | {
+        /**
+         * Generated once. Reordering never changes this key.
+         */
+        lookKey: string;
+        title: string;
+        caption?: string | null;
+        modelImage: number | Media;
+        alt: string;
+        /**
+         * Enable intentionally for looks that should not sell products.
+         */
+        editorialOnly?: boolean | null;
+        products?:
+          | {
+              product: number | Product;
+              /**
+               * Optional. Must belong to the selected product; no price is copied.
+               */
+              variantHint?: string | null;
+              editorialImage?: (number | null) | Media;
+              id?: string | null;
+            }[]
+          | null;
+        id?: string | null;
+      }[]
+    | null;
+  seo?: {
+    title?: string | null;
+    description?: string | null;
+  };
+  /**
+   * Approvals are tied to the exact media revision. Replacing media makes the review stale.
+   */
+  assetReviews?:
+    | {
+        role: string;
+        media: number | Media;
+        derivativeRevision: string;
+        policyVersion: string;
+        decision?: ("pending" | "approved" | "rejected") | null;
+        notes?: string | null;
+        reviewer?: (number | null) | User;
+        reviewedAt?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  releaseMedia?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  /**
+   * Archived lookbooks keep their direct URL but leave active indexes.
+   */
+  archivedAt?: string | null;
+  sourceLookbook?: (number | null) | Lookbook;
+  slug: string;
+  slugLock?: boolean | null;
+  updatedAt: string;
+  createdAt: string;
+  _status?: ("draft" | "published") | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "products".
+ */
+export interface Product {
+  id: number;
+  /**
+   * The unique identifier from Medusa
+   */
+  medusa_id: string;
+  /**
+   * The product title
+   */
+  title: string;
+  /**
+   * Product subtitle
+   */
+  subtitle?: string | null;
+  /**
+   * Detailed product description
+   */
+  description?: {
+    root: {
+      type: string;
+      children: {
+        type: any;
+        version: number;
+        [k: string]: unknown;
+      }[];
+      direction: ("ltr" | "rtl") | null;
+      format: "left" | "start" | "center" | "right" | "end" | "justify" | "";
+      indent: number;
+      version: number;
+    };
+    [k: string]: unknown;
+  } | null;
+  /**
+   * Product thumbnail image
+   */
+  thumbnail?: (number | null) | Media;
+  /**
+   * Gallery of product images
+   */
+  images?:
+    | {
+        image: number | Media;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * SEO-related fields for better search visibility
+   */
+  seo?: {
+    meta_title?: string | null;
+    meta_description?: string | null;
+    meta_keywords?: string | null;
+  };
+  options?:
+    | {
+        title: string;
+        /**
+         * The unique identifier for the option from Medusa
+         */
+        medusa_id: string;
+        id?: string | null;
+      }[]
+    | null;
+  variants?:
+    | {
+        title: string;
+        /**
+         * The unique identifier for the variant from Medusa
+         */
+        medusa_id: string;
+        option_values?:
+          | {
+              /**
+               * The unique identifier for the option value from Medusa
+               */
+              medusa_id: string;
+              /**
+               * The unique identifier for the option from Medusa
+               */
+              medusa_option_id: string;
+              value: string;
+              id?: string | null;
+            }[]
+          | null;
+        id?: string | null;
+      }[]
+    | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "LinkGridBlock".
  */
 export interface LinkGridBlock {
@@ -1454,100 +1656,6 @@ export interface ReusableContent {
   id: number;
   title: string;
   layout: unknown[];
-  updatedAt: string;
-  createdAt: string;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "products".
- */
-export interface Product {
-  id: number;
-  /**
-   * The unique identifier from Medusa
-   */
-  medusa_id: string;
-  /**
-   * The product title
-   */
-  title: string;
-  /**
-   * Product subtitle
-   */
-  subtitle?: string | null;
-  /**
-   * Detailed product description
-   */
-  description?: {
-    root: {
-      type: string;
-      children: {
-        type: any;
-        version: number;
-        [k: string]: unknown;
-      }[];
-      direction: ("ltr" | "rtl") | null;
-      format: "left" | "start" | "center" | "right" | "end" | "justify" | "";
-      indent: number;
-      version: number;
-    };
-    [k: string]: unknown;
-  } | null;
-  /**
-   * Product thumbnail image
-   */
-  thumbnail?: (number | null) | Media;
-  /**
-   * Gallery of product images
-   */
-  images?:
-    | {
-        image: number | Media;
-        id?: string | null;
-      }[]
-    | null;
-  /**
-   * SEO-related fields for better search visibility
-   */
-  seo?: {
-    meta_title?: string | null;
-    meta_description?: string | null;
-    meta_keywords?: string | null;
-  };
-  options?:
-    | {
-        title: string;
-        /**
-         * The unique identifier for the option from Medusa
-         */
-        medusa_id: string;
-        id?: string | null;
-      }[]
-    | null;
-  variants?:
-    | {
-        title: string;
-        /**
-         * The unique identifier for the variant from Medusa
-         */
-        medusa_id: string;
-        option_values?:
-          | {
-              /**
-               * The unique identifier for the option value from Medusa
-               */
-              medusa_id: string;
-              /**
-               * The unique identifier for the option from Medusa
-               */
-              medusa_option_id: string;
-              value: string;
-              id?: string | null;
-            }[]
-          | null;
-        id?: string | null;
-      }[]
-    | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -1818,6 +1926,10 @@ export interface PayloadLockedDocument {
         value: number | Product;
       } | null)
     | ({
+        relationTo: "lookbooks";
+        value: number | Lookbook;
+      } | null)
+    | ({
         relationTo: "video";
         value: number | Video;
       } | null)
@@ -1942,6 +2054,7 @@ export interface PagesSelect<T extends boolean = true> {
         callout?: T | CalloutBlockSelect<T>;
         archive?: T | ArchiveBlockSelect<T>;
         formBlock?: T | FormBlockSelect<T>;
+        runwayLookbook?: T | RunwayLookbookBlockSelect<T>;
       };
   meta?:
     | T
@@ -2253,6 +2366,17 @@ export interface FormBlockSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "RunwayLookbookBlock_select".
+ */
+export interface RunwayLookbookBlockSelect<T extends boolean = true> {
+  lookbook?: T;
+  presentation?: T;
+  ctaLabel?: T;
+  id?: T;
+  blockName?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "reusable-content_select".
  */
 export interface ReusableContentSelect<T extends boolean = true> {
@@ -2447,6 +2571,72 @@ export interface ProductsSelect<T extends boolean = true> {
       };
   updatedAt?: T;
   createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "lookbooks_select".
+ */
+export interface LookbooksSelect<T extends boolean = true> {
+  title?: T;
+  description?: T;
+  cover?: T;
+  season?: T;
+  campaignLabel?: T;
+  collectionRef?: T;
+  contentKind?: T;
+  theme?: T;
+  presentation?:
+    | T
+    | {
+        loop?: T;
+        preset?: T;
+      };
+  looks?:
+    | T
+    | {
+        lookKey?: T;
+        title?: T;
+        caption?: T;
+        modelImage?: T;
+        alt?: T;
+        editorialOnly?: T;
+        products?:
+          | T
+          | {
+              product?: T;
+              variantHint?: T;
+              editorialImage?: T;
+              id?: T;
+            };
+        id?: T;
+      };
+  seo?:
+    | T
+    | {
+        title?: T;
+        description?: T;
+      };
+  assetReviews?:
+    | T
+    | {
+        role?: T;
+        media?: T;
+        derivativeRevision?: T;
+        policyVersion?: T;
+        decision?: T;
+        notes?: T;
+        reviewer?: T;
+        reviewedAt?: T;
+        id?: T;
+      };
+  releaseMedia?: T;
+  archivedAt?: T;
+  sourceLookbook?: T;
+  slug?: T;
+  slugLock?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  _status?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema

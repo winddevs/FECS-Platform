@@ -1,3 +1,4 @@
+import type { IAnalyticsModuleService } from "@medusajs/framework/types";
 import { createStep } from "@medusajs/framework/workflows-sdk";
 
 type TrackEventStepInput = {
@@ -10,7 +11,8 @@ type TrackEventStepInput = {
 export const trackEventStep = createStep(
   "track-event",
   async (input: TrackEventStepInput, { container }) => {
-    const analyticsModuleService = container.resolve("analytics");
+    const analyticsModuleService =
+      container.resolve<IAnalyticsModuleService>("analytics");
 
     if (!input.userId) {
       // generate a random user id

@@ -29,8 +29,9 @@ export default async function productDeletedHandler({
     );
   } catch (error) {
     logger.error(
-      `Failed to delete product ${event.data.id} from the search index:`,
-      error
+      `Failed to delete product ${event.data.id} from the search index: ${
+        error instanceof Error ? error.message : String(error)
+      }`
     );
   }
 }

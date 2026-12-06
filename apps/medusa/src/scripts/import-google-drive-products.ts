@@ -47,6 +47,11 @@ import {
   type SheetProduct,
 } from "../lib/google-drive/sheet-products";
 import { extractWorkbookImages } from "../lib/google-drive/workbook";
+import {
+  productImageMinWidth,
+  productImageQualityWarning,
+  readImageDimensions,
+} from "../lib/media/image-quality";
 import { readResponseBytesWithLimit } from "../lib/media/remote-media";
 import { PAYLOAD_MODULE } from "../modules/payload";
 import type PayloadModuleService from "../modules/payload/service";
@@ -174,6 +179,37 @@ export default async function importGoogleDriveProducts({
           extension: image.extension,
           data: image.data,
         }))
+      );
+    }
+
+    const minImageWidth = productImageMinWidth();
+    let imageQualityWarnings = 0;
+    for (const product of products) {
+      const images = imagesByProduct.get(product.code) ?? [];
+      for (const [index, image] of images.entries()) {
+        const filename = imageUrl(product, index, image.extension);
+        const dimensions = readImageDimensions(image.data);
+        if (!dimensions) {
+          imageQualityWarnings += 1;
+          logger.warn(
+            `${product.code} ${product.handle}: ${filename} dimensions could not be read; replace it with a JPEG, PNG or WebP image at least ${minImageWidth}px wide.`
+          );
+          continue;
+        }
+        const warning = productImageQualityWarning({
+          filename,
+          ...dimensions,
+          minWidth: minImageWidth,
+        });
+        if (warning) {
+          imageQualityWarnings += 1;
+          logger.warn(`${product.code} ${product.handle}: ${warning}`);
+        }
+      }
+    }
+    if (imageQualityWarnings > 0) {
+      logger.warn(
+        `${imageQualityWarnings} product image(s) need higher-resolution replacements.`
       );
     }
 

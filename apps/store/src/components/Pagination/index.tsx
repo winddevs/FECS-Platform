@@ -44,10 +44,13 @@ export const Pagination: React.FC<{
           <PaginationItem>
             <PaginationPrevious
               aria-label={tPagination("goToPrevious")}
+              aria-disabled={!hasPrevPage}
               text={t("previous")}
-              disabled={!hasPrevPage}
+              className={cn({ "pointer-events-none opacity-50": !hasPrevPage })}
               onClick={() => {
-                goToPage(page - 1);
+                if (hasPrevPage) {
+                  goToPage(page - 1);
+                }
               }}
             />
           </PaginationItem>
@@ -102,10 +105,13 @@ export const Pagination: React.FC<{
           <PaginationItem>
             <PaginationNext
               aria-label={tPagination("goToNext")}
+              aria-disabled={!hasNextPage}
               text={t("next")}
-              disabled={!hasNextPage}
+              className={cn({ "pointer-events-none opacity-50": !hasNextPage })}
               onClick={() => {
-                goToPage(page + 1);
+                if (hasNextPage) {
+                  goToPage(page + 1);
+                }
               }}
             />
           </PaginationItem>

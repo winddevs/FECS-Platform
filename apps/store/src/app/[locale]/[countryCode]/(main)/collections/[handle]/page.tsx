@@ -1,3 +1,4 @@
+import { listCategories } from "@lib/data/categories";
 import { getCollectionByHandle, listCollections } from "@lib/data/collections";
 import { listProductFilterOptions } from "@lib/data/product-options";
 import { listProductTags } from "@lib/data/product-tags";
@@ -9,6 +10,7 @@ import {
   buildCollectionPageJsonLd,
 } from "@lib/seo/breadcrumbs";
 import { JsonLd } from "@lib/seo/json-ld";
+import { visibleCategoryIds } from "@lib/util/category-visibility";
 import { StoreCollection, StoreRegion } from "@medusajs/types";
 import CollectionTemplate from "@modules/collections/templates";
 import { SortOptions } from "@modules/store/components/refinement-list/sort-products";
@@ -99,8 +101,16 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
 export default async function CollectionPage(props: Props) {
   const searchParams = await props.searchParams;
   const params = await props.params;
-  const { sortBy, page, type_id, tag_id, category_id, price_from, price_to } =
-    searchParams;
+  const {
+    sortBy,
+    page,
+    type_id,
+    tag_id,
+    category_id,
+    option_value_id,
+    price_from,
+    price_to,
+  } = searchParams;
 
   const collection = await getCollectionByHandle(params.handle).then(
     (collection: StoreCollection) => collection
@@ -113,12 +123,16 @@ export default async function CollectionPage(props: Props) {
   const typeId = toArray(type_id);
   const tagId = toArray(tag_id);
   const categoryId = toArray(category_id);
+  const optionValueId = toArray(option_value_id);
 
-  const [types, tags, optionValues] = await Promise.all([
+  const [types, tags, categories, optionValues] = await Promise.all([
     listProductTypes(),
     listProductTags(),
+    listCategories(),
     listProductFilterOptions({ collection_id: collection.id }),
   ]);
+
+  const visibleCategories = visibleCategoryIds(categories);
 
   const tNav = await getTranslations({
     locale: params.locale,
@@ -149,11 +163,16 @@ export default async function CollectionPage(props: Props) {
         page={page}
         sortBy={sortBy}
         countryCode={params.countryCode}
+        categories={categories
+          .filter((category) => visibleCategories.has(category.id))
+          .map((c) => ({ value: c.id, label: c.name }))}
         types={types.map((t) => ({ value: t.id, label: t.value }))}
         tags={tags.map((t) => ({ value: t.id, label: t.value }))}
         optionValues={optionValues.option_values}
         typeId={typeId}
         tagId={tagId}
+        categoryId={categoryId}
+        optionValueId={optionValueId}
         priceFrom={price_from}
         priceTo={price_to}
       />

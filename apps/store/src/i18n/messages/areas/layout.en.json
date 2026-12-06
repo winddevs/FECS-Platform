@@ -60,6 +60,7 @@
     "accountLabel": "Account",
     "openSection": "Toggle {label}",
     "allProducts": "All products",
+    "allCategories": "All categories",
     "breadcrumb": "Breadcrumb"
   }
 }

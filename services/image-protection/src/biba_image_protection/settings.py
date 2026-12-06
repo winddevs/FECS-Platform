@@ -50,6 +50,25 @@ class Settings:
     min_verifiable_width: int
     detector_timeout_seconds: int
     invisible_watermark: bool = True
+    watermark_d1: int = 150
+    watermark_d2: int = 0
+    watermark_ecc_bytes: int = 32
+    watermark_color_mode: str = "rgb"
+
+    def __post_init__(self) -> None:
+        if not 0 <= self.watermark_d2 <= self.watermark_d1 <= 255:
+            raise ValueError(
+                "BIBAE_WATERMARK_D2 and BIBAE_WATERMARK_D1 must satisfy "
+                "0 <= d2 <= d1 <= 255"
+            )
+        if not 1 <= self.watermark_ecc_bytes <= 128:
+            raise ValueError(
+                "BIBAE_WATERMARK_ECC_BYTES must be between 1 and 128"
+            )
+        if self.watermark_color_mode not in {"rgb", "luminance"}:
+            raise ValueError(
+                "BIBAE_WATERMARK_COLOR_MODE must be 'rgb' or 'luminance'"
+            )
 
     @classmethod
     def from_env(cls) -> Settings:
@@ -101,6 +120,16 @@ class Settings:
                 "BIBAE_DETECTOR_TIMEOUT_SECONDS", 45, minimum=1
             ),
             invisible_watermark=_env_bool("BIBAE_INVISIBLE_WATERMARK", True),
+            watermark_d1=_env_int("BIBAE_WATERMARK_D1", 150, minimum=1),
+            watermark_d2=_env_int("BIBAE_WATERMARK_D2", 0, minimum=0),
+            watermark_ecc_bytes=_env_int(
+                "BIBAE_WATERMARK_ECC_BYTES", 32, minimum=1
+            ),
+            watermark_color_mode=os.getenv(
+                "BIBAE_WATERMARK_COLOR_MODE", "rgb"
+            )
+            .strip()
+            .lower(),
         )
 
 

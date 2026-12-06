@@ -3,8 +3,8 @@
 |                        |                                                                                                                                          |
 | ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
 | **Trạng thái**         | Mô tả hệ thống **như đã được xây dựng**, dựng lại từ source code                                                                         |
-| **Ngày review**        | 2026-11-09 (cập nhật 2026-11-22)                                                                                                         |
-| **Commit**             | `18bc888` (đối chiếu lại 2026-11-22; bản dựng gốc ở `5138517`, xem §0.3)                                                                 |
+| **Ngày review**        | 2026-11-09 (cập nhật 2026-11-22; media/import 2026-12-06)                                                                                |
+| **Commit**             | `362cf4c` (đối chiếu lại 2026-12-06; các mục mới ở `0724235`…`652d8b8`, xem §0.4)                                                        |
 | **Thay thế / bổ sung** | Bổ sung cho `Fashion_Platform_Technical_Design_Document_v1.0.md` (baseline đề xuất). v1.0 giữ nguyên làm tài liệu mục tiêu.              |
 | **Diagram tương tác**  | [`docs/architecture/architecture-live.html`](docs/architecture/architecture-live.html) – mở trực tiếp bằng trình duyệt, không cần server |
 
@@ -38,6 +38,16 @@ Các mục dưới đây đã được đối chiếu lại với code; những 
 - **Admin Payload mặc định tiếng Việt**: `proxy.ts` đặt cookie `paydusa-lng`; plugin `translateAdminLabels` (§9.3).
 - **imgproxy** nay là container của droplet BACKEND với vhost `img.*` chỉ nhận Cloudflare; thêm lệnh `deploy.sh imgproxy` và `media-to-r2` (§9.4, §11.1). Mới: R-21.
 - **Triển khai**: `release` từ chối giá trị localhost trong `.env`; `release store` kiểm host ảnh; email mời/đặt lại mật khẩu dùng `lib/config/public-urls.ts` (§11.1).
+
+### 0.4 Thay đổi từ `18bc888` đến `362cf4c`
+
+Đối chiếu trực tiếp với code tại `362cf4c` (2026-12-06). Các module ERP, outbox/inbox, K8s và state machine không đổi trong khoảng này.
+
+- **Media protection**: thêm `services/image-protection` (FastAPI + OpenCV) và ImageSorcery detector (MCP). Payload gọi `/v1/protect` cho original và từng size; original ở `cms/originals`, derivative đã watermark ở `cms/media`; trạng thái `protected|visible_only|manual_review` và full manifest được lưu trên Media (§9.4).
+- **R2 tách bucket**: bucket gắn public custom domain expose mọi key, nên `S3_ORIGINALS_BUCKET` là bắt buộc khi endpoint là R2. Thiếu biến này thì client upload bị tắt và server-side upload bị chặn (fail-closed). R-21 chuyển sang **đã sửa một phần**, vẫn cần xác nhận cấu hình production, backfill media cũ và khoá read-only cho imgproxy.
+- **Khoá original phía Medusa**: `/admin/media` và workflow sync media dùng `remote-media`/`medusa-media` để fetch theo allowlist, chặn redirect và private IP, không phục vụ clean original công khai.
+- **Import catalogue**: script `import-google-drive-products.ts` đọc Google Sheets/Drive (XLSX + ảnh nhúng), upload media trước rồi upsert product/variant/tồn kho; có `scripts/deploy.sh import-products`, mặc định dry-run và chế độ replace-all cần xác nhận (`docs/bibae-google-drive-product-import.md`).
+- **Sửa nhỏ**: chuẩn hoá `visible_only` khi không có invisible watermark; import dùng shipping profile/sales channel production hiện có; tăng thời gian prerender production.
 
 ## 1. Tóm tắt điều hành
 
@@ -116,12 +126,16 @@ flowchart LR
     RD[(Redis 7)]:::d
     MN[(MinIO S3)]:::d
     ME[(Meilisearch)]:::d
+    IP[Image Protection Engine]:::app
+    IS[ImageSorcery MCP]:::app
   end
   KF[(Kafka REST proxy - tuỳ chọn)]:::d
+  R2[(Cloudflare R2: media + originals private)]:::d
   JT[J&T]:::x
   MT[Meta Messenger]:::x
   PO[payOS]:::x
   SM[Resend SMTP]:::x
+  GS[Google Sheets / Drive]:::x
   C --> CF --> NS
   ED --> CF
   ST --> CF --> NB
@@ -137,10 +151,14 @@ flowchart LR
   WK --> RD
   MOD --> PG
   PL --> PG
-  PL -->|presigned| MN
+  PL -->|presigned / derivative| MN
+  PL -->|/v1/protect| IP
+  IP --> IS
+  PL -->|originals private| R2
   MOD --> MN
   MOD --> ME
   AD --> KF
+  AD -->|import XLSX| GS
   AD <--> JT
   AD <--> MT
   AD <--> PO
@@ -172,24 +190,24 @@ Sơ đồ đầy đủ, có rủi ro gắn theo node, nằm ở file HTML.
 
 ## 4. Công nghệ và phiên bản
 
-| Lớp            | Công nghệ                                                                       | Phiên bản / ghi chú                                                                                               |
-| -------------- | ------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| Quản lý repo   | pnpm workspace + turbo                                                          | `pnpm@11.9.0`, `turbo ^2.10.3`; catalog phiên bản dùng chung; `minimumReleaseAge: 60`                             |
-| Backend        | Medusa                                                                          | **2.18.0** (ghim đồng bộ mọi `@medusajs/*` trong `apps/medusa`), MikroORM 6.6.14, Node 22 (image)                 |
-| Storefront     | Next.js                                                                         | **16.3.0-canary.95** (ghim canary), React 19.2, `cacheComponents: true`, `next-intl` 4                            |
-| CMS            | Payload                                                                         | 3.86; adapter Postgres, Lexical, S3 storage, nodemailer, các plugin redirects/nested-docs/seo/form-builder/search |
-| Database       | PostgreSQL                                                                      | 17 (compose prod/e2e); hai database: Medusa và CMS                                                                |
-| Cache/bus      | Redis                                                                           | 7, AOF                                                                                                            |
-| Object storage | MinIO (S3)                                                                      | build từ commit ghim; media public-read chỉ `cms/media/*`                                                         |
-| Search         | Meilisearch                                                                     | 1.56.1                                                                                                            |
-| Ảnh            | imgproxy                                                                        | 4.0.17, presets-only; container trên droplet BACKEND, storefront chỉ dùng khi có `NEXT_PUBLIC_IMGPROXY_URL`       |
-| Captcha        | FCaptcha                                                                        | 1.46.1                                                                                                            |
-| Email          | Resend qua SMTP, `react-email`                                                  | `packages/email`, vi mặc định                                                                                     |
-| PDF hoá đơn    | pdfmake                                                                         | module `invoice-generator`                                                                                        |
-| Thanh toán     | payOS (VND), COD                                                                | `pp_payos_payos`, `pp_system_default`                                                                             |
-| Quan sát       | OpenTelemetry (OTLP gRPC), Sentry, Prometheus                                   | xem §12                                                                                                           |
-| Lint/format    | Ultracite 7.8.4 (oxlint + oxfmt), lefthook                                      | CI để lint ở chế độ không chặn                                                                                    |
-| Test           | script integration tuỳ biến (Postgres), HTTP/perf, Playwright, stack e2e Docker | xem §13                                                                                                           |
+| Lớp            | Công nghệ                                                                       | Phiên bản / ghi chú                                                                                                                        |
+| -------------- | ------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| Quản lý repo   | pnpm workspace + turbo                                                          | `pnpm@11.9.0`, `turbo ^2.10.3`; catalog phiên bản dùng chung; `minimumReleaseAge: 60`                                                      |
+| Backend        | Medusa                                                                          | **2.18.0** (ghim đồng bộ mọi `@medusajs/*` trong `apps/medusa`), MikroORM 6.6.14, Node 22 (image)                                          |
+| Storefront     | Next.js                                                                         | **16.3.0-canary.95** (ghim canary), React 19.2, `cacheComponents: true`, `next-intl` 4                                                     |
+| CMS            | Payload                                                                         | 3.86; adapter Postgres, Lexical, S3 storage, nodemailer, các plugin redirects/nested-docs/seo/form-builder/search                          |
+| Database       | PostgreSQL                                                                      | 17 (compose prod/e2e); hai database: Medusa và CMS                                                                                         |
+| Cache/bus      | Redis                                                                           | 7, AOF                                                                                                                                     |
+| Object storage | MinIO (S3) / Cloudflare R2                                                      | MinIO build từ commit ghim; public-read chỉ `cms/media/*`. R2: `S3_BUCKET` (derivative public) + `S3_ORIGINALS_BUCKET` (private, bắt buộc) |
+| Search         | Meilisearch                                                                     | 1.56.1                                                                                                                                     |
+| Ảnh            | imgproxy + BIBAE Image Protection (FastAPI/OpenCV) + ImageSorcery               | imgproxy 4.0.17 presets-only; engine `/v1/protect` private `:8090`, detector MCP, mặc định `BIBAE_INVISIBLE_WATERMARK=false`               |
+| Captcha        | FCaptcha                                                                        | 1.46.1                                                                                                                                     |
+| Email          | Resend qua SMTP, `react-email`                                                  | `packages/email`, vi mặc định                                                                                                              |
+| PDF hoá đơn    | pdfmake                                                                         | module `invoice-generator`                                                                                                                 |
+| Thanh toán     | payOS (VND), COD                                                                | `pp_payos_payos`, `pp_system_default`                                                                                                      |
+| Quan sát       | OpenTelemetry (OTLP gRPC), Sentry, Prometheus                                   | xem §12                                                                                                                                    |
+| Lint/format    | Ultracite 7.8.4 (oxlint + oxfmt), lefthook                                      | CI để lint ở chế độ không chặn                                                                                                             |
+| Test           | script integration tuỳ biến (Postgres), HTTP/perf, Playwright, stack e2e Docker | xem §13                                                                                                                                    |
 
 ---
 
@@ -198,7 +216,7 @@ Sơ đồ đầy đủ, có rủi ro gắn theo node, nằm ở file HTML.
 ```text
 apps/
   medusa/      Medusa 2.18, src/{modules,workflows,api,jobs,subscribers,lib,integrations,admin,links,scripts}
-               ≈ 138 route.ts · 28 workflow file (103 createWorkflow) · 25 step file · 11 job · 23 subscriber
+               ≈ 139 route.ts · 28 workflow file (103 createWorkflow) · 25 step file · 11 job · 23 subscriber
                integration-tests/ (01…16, http/, perf/, e2e/)
   store/       Next.js 16 + Payload 3.86  (24 page.tsx)
 packages/
@@ -215,8 +233,11 @@ infra/
   observability/  PrometheusRule (23 alert) + ServiceMonitor
 docker/        compose dev / platform / e2e + mock providers + chaos
 e2e/storefront Playwright (độc lập khỏi workspace)
-docs/          backoffice, operations, deploy-*, local-demo, runbooks, events/catalog.json
-scripts/       deploy.sh (1.057 dòng)
+services/
+  image-protection/  FastAPI + OpenCV, ImageSorcery (MCP), tests pytest
+docs/          backoffice, operations, deploy-*, local-demo, runbooks, events/catalog.json,
+               bibae-image-protection-technical-guide.md, bibae-image-watermark-flow.html
+scripts/       deploy.sh (build/ship/release, image-protection, import-products)
 ```
 
 Ghi chú: `apps/medusa/src/modules` có 14 thư mục (9 module nghiệp vụ fashion + `payload`, `meilisearch`, `smtp`, `payos`, `invoice-generator`) và một README.
@@ -309,7 +330,7 @@ Các module hạ tầng/nhà cung cấp: `payload` (HTTP client tới Payload), 
 
 ### 6.8 API và phân quyền
 
-**Nhóm route** (138 `route.ts`):
+**Nhóm route** (139 `route.ts`):
 
 - `/admin/*`: ERP (material-inventory, procurement, manufacturing, finished-goods, fulfillment, returns, quality, social, analytics-marts, country-profiles, settings, ops/summary, access) cùng các route kế thừa từ starter (`meilisearch/sync`, `payload/sync`, `invoice-config`, `orders/:id/invoices`, `custom`).
 - `/store/*`: sản phẩm/tìm kiếm/lọc, hoá đơn, và `/store/fashion/{returns, orders/:id/{shipments,production-status}, social/{link-code,checkout-link}}` (xác thực `customer`).
@@ -481,7 +502,7 @@ Thanh toán payOS: khách được chuyển sang payOS rồi quay lại `/checko
 - Postgres adapter (pool tối đa 10), `cookiePrefix: "paydusa"`, `trustProxy`, CSRF/CORS theo `NEXT_PUBLIC_*`, GraphQL `maxComplexity: 1000`.
 - Collections: `pages`, `posts`, `products` (nội dung phụ trợ), `media`, `categories`, `users`, `reusable-content` + các collection của plugin (redirects, forms, form-submissions, search). Có 6 block (`video`, `br`, `commandLine`, `command`, `link`, `templateCards`) bị khai báo nhầm cả trong `collections` lẫn `blocks` (do sao chép template).
 - Globals `Header`, `Footer` (revalidate qua `revalidateTag`).
-- Lưu trữ: `s3Storage` với `clientUploads: true` (trình duyệt tải thẳng lên MinIO bằng presigned URL; bucket cần CORS cho origin admin).
+- Lưu trữ: `s3Storage` với `clientUploads: true` (trình duyệt tải thẳng lên bằng presigned URL; bucket cần CORS cho origin admin). Khi bật image protection, original đi vào `cms/originals` (private) và derivative vào `cms/media`; R2 bắt buộc bucket originals riêng tư (§9.4).
 - Email: nodemailer qua Resend SMTP.
 - Ngôn ngữ admin: mặc định `vi` qua cookie `paydusa-lng` (đặt ở `proxy.ts`); plugin `translateAdminLabels` đặt cuối danh sách plugin để dịch cả collection do plugin khác thêm, nhãn nằm ở `src/i18n/admin-labels.ts`.
 - **Truy cập**: xem R-01 và R-02. Đồng bộ nội dung sản phẩm về Medusa: `Products.afterChange` gọi `@ecommerce/medusa` và chỉ log khi lỗi (R-08).
@@ -489,7 +510,11 @@ Thanh toán payOS: khách được chuyển sang payOS rồi quay lại `/checko
 
 ### 9.4 Ảnh
 
-`next/image` với loader tuỳ biến (`utilities/imgproxy.ts`, `IMGPROXY_WIDTHS`) chỉ chọn trong 14 preset chiều rộng khớp `docker/imgproxy/presets.txt`. Preset rộng nhất là 2048; yêu cầu rộng hơn (next/image hỏi 3840) được hạ về 2048 để không ai lấy được bản lớn hơn qua host này. Đường đi: trình duyệt → Cloudflare (cache) → nginx vhost `img.*` → imgproxy → MinIO. imgproxy chạy trong compose của droplet BACKEND (`127.0.0.1:8081`, giới hạn 512 MB, 2 worker), chỉ đọc `cms/media/`, bỏ EXIF; nginx chỉ nhận kết nối từ dải IP Cloudflare và giới hạn 20 r/s theo IP thật. Storefront chỉ dùng imgproxy khi build có `NEXT_PUBLIC_IMGPROXY_URL` (giá trị nằm trong bundle); để trống thì Next.js tự resize. Nguồn đọc có thể đổi sang Cloudflare R2 bằng `IMGPROXY_S3_*`; việc chuyển media sang R2 mới là kế hoạch (`docs/deploy-digitalocean.md` §6.2). Bản gốc vẫn công khai qua `s3.*` (R-21).
+`next/image` với loader tuỳ biến (`utilities/imgproxy.ts`, `IMGPROXY_WIDTHS`) chỉ chọn trong 14 preset chiều rộng khớp `docker/imgproxy/presets.txt`. Preset rộng nhất là 2048; yêu cầu rộng hơn (next/image hỏi 3840) được hạ về 2048 để không ai lấy được bản lớn hơn qua host này. Đường đi public: trình duyệt → Cloudflare (cache) → nginx vhost `img.*` → imgproxy → MinIO/R2. imgproxy chạy trong compose của droplet BACKEND (`127.0.0.1:8081`, giới hạn 512 MB, 2 worker), chỉ đọc `cms/media/`, bỏ EXIF; nginx chỉ nhận kết nối từ dải IP Cloudflare và giới hạn 20 r/s theo IP thật. Storefront chỉ dùng imgproxy khi build có `NEXT_PUBLIC_IMGPROXY_URL` (giá trị nằm trong bundle); để trống thì Next.js tự resize.
+
+**Media protection (mới)**: khi `IMAGE_PROTECTION_URL` được đặt, `ORIGINAL_MEDIA_PREFIX` đổi từ `cms/media` sang `cms/originals`. Hook `protectMediaBeforeChange` gọi engine cho original và từng size, nhận PNG + manifest, ghi derivative vào `cms/media` và lưu `protectionStatus`/`protectionManifest` trên Media. Engine là source of truth: `protected` (có invisible provenance), `visible_only` (chỉ logo, `watermark_id=null`) hoặc `manual_review`. `BIBAE_INVISIBLE_WATERMARK=false` là mặc định trong compose để ưu tiên chất lượng; verify provenance trả `status=disabled`. Engine (`services/image-protection`, FastAPI/OpenCV) chạy private ở backend `:8090`, dùng ImageSorcery qua MCP để tìm vùng đặt logo; có API key, giới hạn 50 MB/master 2048px, timeout detector 60 giây. Client upload từ Payload Admin được ghi original private trước khi save; cập nhật product phải idempotent để chặn vòng lặp `product.updated`. Medusa có `/admin/media` và `remote-media`/`medusa-media` để fetch nguồn theo allowlist (chặn redirect, private IP) khi backfill/sync.
+
+**R2**: bucket gắn public custom domain expose mọi key, không có bucket policy theo prefix như MinIO. Vì vậy derivative nằm ở `S3_BUCKET` và clean original ở `S3_ORIGINALS_BUCKET` riêng tư; thiếu biến này với endpoint R2 thì upload fail-closed. Tài liệu kỹ thuật ghi nhận pipeline đã kiểm local nhưng **chưa deploy production** tại thời điểm review (§0.4); R-21 vẫn cần xác nhận deploy, backfill và đóng `s3.*` public.
 
 ### 9.5 Những gì storefront **chưa** có
 
@@ -524,11 +549,11 @@ Tab **Triển khai** của file HTML có ba sơ đồ tương ứng.
 ### 11.1 Production hiện tại: 2 droplet DigitalOcean (Docker Compose)
 
 - **Droplet STORE**: nginx (host) → container `fecs-store` (Next + Payload, `127.0.0.1:8000→3000`), `fcaptcha` (`127.0.0.1:3100`).
-- **Droplet BACKEND**: nginx (host; vhost `api.*`, `s3.*` và `img.*`) → container `medusa` (**`MEDUSA_WORKER_MODE=shared`**, cổng 9000 trên private IP, giới hạn 1100 MB), `postgres:17`, `redis:7` (AOF), `minio`, `imgproxy`, `meilisearch`; container một lần: `migrate`, `seed`, `cli`.
-- **Mạng**: storefront gọi Medusa và Postgres/Redis qua private IP trong VPC; Cloudflare ở phía trước; ufw/DO firewall.
-- **Phát hành** (`scripts/deploy.sh`): image build **cục bộ** (`linux/amd64`) rồi gửi qua SSH (không registry), `release backend|store|all`, chờ healthy hoặc tự rollback, giữ 3 release. `release` từ chối khi `.env` có địa chỉ localhost ở các khoá URL công khai (`ALLOW_LOCAL_URLS=1` để bỏ qua), `release backend` cũng khởi động imgproxy (chỉ cảnh báo nếu lỗi), và `release store` kiểm host `NEXT_PUBLIC_IMGPROXY_URL` trả 404 trước khi build (`SKIP_IMG_CHECK=1` để bỏ qua). Lệnh `imgproxy` làm mới compose và khởi động riêng imgproxy; `media-to-r2` chép `cms/media/` sang R2 (chỉ copy, không xoá). Build storefront cần Medusa API và DB CMS nên mở SSH tunnel; stage `migrate` của `store.Dockerfile` chạy `payload migrate` lên DB CMS thật ngay trong lúc build (R-17).
+- **Droplet BACKEND**: nginx (host; vhost `api.*`, `s3.*` và `img.*`) → container `medusa` (**`MEDUSA_WORKER_MODE=shared`**, cổng 9000 trên private IP, giới hạn 1100 MB), `postgres:17`, `redis:7` (AOF), `minio`, `imgproxy`, `meilisearch`; container một lần: `migrate`, `seed`, `cli`. Tuỳ chọn: `image-protection` + `imagesorcery` (private `:8090`, không publish ra public).
+- **Mạng**: storefront gọi Medusa và Postgres/Redis qua private IP trong VPC; Cloudflare ở phía trước; ufw/DO firewall. Khi dùng media protection, storefront gọi engine qua private IP; R2 dùng hai bucket (public derivative và originals private).
+- **Phát hành** (`scripts/deploy.sh`): image build **cục bộ** (`linux/amd64`) rồi gửi qua SSH (không registry), `release backend|store|all`, chờ healthy hoặc tự rollback, giữ 3 release. `release` từ chối khi `.env` có địa chỉ localhost ở các khoá URL công khai (`ALLOW_LOCAL_URLS=1` để bỏ qua), `release backend` cũng khởi động imgproxy (chỉ cảnh báo nếu lỗi), và `release store` kiểm host `NEXT_PUBLIC_IMGPROXY_URL` trả 404 trước khi build (`SKIP_IMG_CHECK=1` để bỏ qua). Lệnh `imgproxy` làm mới compose và khởi động riêng imgproxy; `media-to-r2` chép `cms/media/` sang R2 (chỉ copy, không xoá). `image-protection` build/ship engine + detector, sinh secret và đặt `IMAGE_PROTECTION_URL` cho store; `release store` kiểm `/healthz` của engine khi tính năng bật. `import-products` chạy import Google Sheets (dry-run mặc định; replace-all cần xác nhận). Build storefront cần Medusa API và DB CMS nên mở SSH tunnel; stage `migrate` của `store.Dockerfile` chạy `payload migrate` lên DB CMS thật ngay trong lúc build (R-17).
 - **Secrets**: `/opt/fecs/*/.env`, sinh bằng `openssl rand -hex 32`; `deploy.conf` không chứa secret nhưng bản `deploy.conf.example` chứa IP thật.
-- **Sao lưu**: `deploy.sh backup` = `pg_dump` hai DB (chạy tay). MinIO không được sao lưu; khuyến nghị snapshot droplet hằng tuần. `media-to-r2` là đường duy nhất đưa media ra ngoài host nhưng chạy tay, mới là kế hoạch, và không phủ bucket `ecommerce-medusa`. **Không có PITR** (R-13).
+- **Sao lưu**: `deploy.sh backup` = `pg_dump` hai DB (chạy tay). MinIO và bucket originals trên R2 không nằm trong backup; khuyến nghị snapshot droplet hằng tuần. `media-to-r2` chỉ copy `cms/media/`, chạy tay và không phủ bucket originals/private hoặc bucket `ecommerce-medusa`. **Không có PITR** (R-13).
 
 ### 11.2 Kubernetes (Kustomize) – tham chiếu cho Medusa
 
@@ -609,29 +634,29 @@ ADR mới (đã có trong thực tế, nên ghi lại):
 
 Danh sách đầy đủ, có nguồn và hướng xử lý, nằm ở tab **Rủi ro & nợ kỹ thuật** của file HTML (ID `R-01…R-21` ở đây trùng ID trong file đó). Mức độ là đánh giá của người review.
 
-| ID   | Mức               | Vấn đề                                                                                                                                                                                      | Nguồn chính                                                                               |
-| ---- | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
-| R-01 | **High – đã sửa** | Payload `products`: create/delete/update field chỉ cần query `?is_from_medusa` → ai cũng ghi được. Đã thêm `access/isMedusaRequest.ts` (cờ + user admin); test local 18/18 đạt, chưa deploy | `apps/store/src/access/isMedusaRequest.ts`, `Products.ts:340-341`                         |
-| R-13 | **High**          | Không PITR trên droplet; MinIO không backup; docs nói PITR                                                                                                                                  | `scripts/deploy.sh:1163-1175`, `docs/deploy-digitalocean.md`                              |
-| R-02 | Medium – đã sửa   | Payload admin mở cho mọi user đã đăng nhập, `read` mọi user. Đã siết: `admin` chỉ role admin, `read` = `isAdminOrSelf`                                                                      | `collections/Users/index.ts:11-16`                                                        |
-| R-03 | Medium            | `lib/data/*` toàn `"use server"` → mọi hàm là Server Action                                                                                                                                 | `apps/store/src/lib/data/*`                                                               |
-| R-04 | Medium            | Layout chặn 3 lời gọi; tag cache `customers` lệch; `force-cache` kèm auth                                                                                                                   | `(main)/layout.tsx`, `lib/data/customer.ts`                                               |
-| R-06 | Medium            | Next canary; `@medusajs/*` store `latest`; `undici@5.20.0`; che ~150 lỗi type bằng `NEXT_IGNORE_TYPE_ERRORS`                                                                                | `apps/store/package.json`, `store.Dockerfile`                                             |
-| R-07 | Medium            | CI không phủ storefront (cả `check:access`); lint không chặn; không deploy tự động                                                                                                          | `.github/workflows/ci.yml`                                                                |
-| R-08 | Medium            | Đồng bộ Payload ↔ Medusa best-effort, không retry/đối soát                                                                                                                                  | `Products.ts:292-330`                                                                     |
-| R-09 | Medium            | Kafka chỉ REST, chưa có broker thật; publish trong transaction; dedupe subscriber chưa kiểm toán                                                                                            | `lib/outbox/*`                                                                            |
-| R-10 | Medium            | Một event lỗi chặn aggregate                                                                                                                                                                | `lib/outbox/outbox.ts:92-110`                                                             |
-| R-11 | Medium            | Ít compensation; dựa idempotency + reconcile                                                                                                                                                | `workflows/steps/*`                                                                       |
-| R-12 | Medium            | 1 droplet backend (SPOF), `shared` mode, mất cách ly webhook                                                                                                                                | `infra/deploy/backend/docker-compose.yml:221`                                             |
-| R-14 | Medium            | Thiếu collector/Grafana/Loki/Alertmanager; storefront không đo; Sentry lệch major                                                                                                           | `infra/observability/`, `instrumentation.ts`                                              |
-| R-15 | Medium            | Service 2.343/2.198 dòng; `as never`; không unit test                                                                                                                                       | `modules/*/service.ts`                                                                    |
-| R-17 | Medium            | Build storefront chạy `payload migrate` trên DB thật                                                                                                                                        | `infra/docker/store.Dockerfile`                                                           |
-| R-19 | Medium            | Storefront thiếu UI đổi trả/tracking/tiến độ MTO                                                                                                                                            | `apps/store/.../(main)/account`                                                           |
-| R-05 | Low               | `proxyConfig` không phải `config`; sửa phải giữ nhánh `/admin` (cookie ngôn ngữ)                                                                                                            | `apps/store/src/proxy.ts:168-206,308`                                                     |
-| R-16 | Low               | Không FK giữa module tuỳ biến và Medusa                                                                                                                                                     | `src/links/product-payload.ts`                                                            |
-| R-18 | Low               | Mã chết, trùng, tài liệu cũ (xem bên dưới)                                                                                                                                                  | –                                                                                         |
-| R-20 | Low               | Chưa CSP; `/api/search` không giới hạn, lộ lỗi backend                                                                                                                                      | `app/api/search/route.ts`                                                                 |
-| R-21 | Low               | Ảnh/video gốc vẫn công khai qua `s3.*`; imgproxy dùng khoá root MinIO nếu không đặt `IMGPROXY_S3_*`                                                                                         | `infra/deploy/backend/docker-compose.yml:106-160`, `docs/deploy-digitalocean.md` §6.1-6.2 |
+| ID   | Mức                | Vấn đề                                                                                                                                                                                      | Nguồn chính                                                                               |
+| ---- | ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| R-01 | **High – đã sửa**  | Payload `products`: create/delete/update field chỉ cần query `?is_from_medusa` → ai cũng ghi được. Đã thêm `access/isMedusaRequest.ts` (cờ + user admin); test local 18/18 đạt, chưa deploy | `apps/store/src/access/isMedusaRequest.ts`, `Products.ts:340-341`                         |
+| R-13 | **High**           | Không PITR trên droplet; MinIO/R2 originals không backup; docs nói PITR                                                                                                                     | `scripts/deploy.sh:1163-1175`, `docs/deploy-digitalocean.md`                              |
+| R-02 | Medium – đã sửa    | Payload admin mở cho mọi user đã đăng nhập, `read` mọi user. Đã siết: `admin` chỉ role admin, `read` = `isAdminOrSelf`                                                                      | `collections/Users/index.ts:11-16`                                                        |
+| R-03 | Medium             | `lib/data/*` toàn `"use server"` → mọi hàm là Server Action                                                                                                                                 | `apps/store/src/lib/data/*`                                                               |
+| R-04 | Medium             | Layout chặn 3 lời gọi; tag cache `customers` lệch; `force-cache` kèm auth                                                                                                                   | `(main)/layout.tsx`, `lib/data/customer.ts`                                               |
+| R-06 | Medium             | Next canary; `@medusajs/*` store `latest`; `undici@5.20.0`; che ~150 lỗi type bằng `NEXT_IGNORE_TYPE_ERRORS`                                                                                | `apps/store/package.json`, `store.Dockerfile`                                             |
+| R-07 | Medium             | CI không phủ storefront (cả `check:access`); lint không chặn; không deploy tự động                                                                                                          | `.github/workflows/ci.yml`                                                                |
+| R-08 | Medium             | Đồng bộ Payload ↔ Medusa best-effort, không retry/đối soát                                                                                                                                  | `Products.ts:292-330`                                                                     |
+| R-09 | Medium             | Kafka chỉ REST, chưa có broker thật; publish trong transaction; dedupe subscriber chưa kiểm toán                                                                                            | `lib/outbox/*`                                                                            |
+| R-10 | Medium             | Một event lỗi chặn aggregate                                                                                                                                                                | `lib/outbox/outbox.ts:92-110`                                                             |
+| R-11 | Medium             | Ít compensation; dựa idempotency + reconcile                                                                                                                                                | `workflows/steps/*`                                                                       |
+| R-12 | Medium             | 1 droplet backend (SPOF), `shared` mode, mất cách ly webhook                                                                                                                                | `infra/deploy/backend/docker-compose.yml:221`                                             |
+| R-14 | Medium             | Thiếu collector/Grafana/Loki/Alertmanager; storefront không đo; Sentry lệch major                                                                                                           | `infra/observability/`, `instrumentation.ts`                                              |
+| R-15 | Medium             | Service 2.343/2.198 dòng; `as never`; không unit test                                                                                                                                       | `modules/*/service.ts`                                                                    |
+| R-17 | Medium             | Build storefront chạy `payload migrate` trên DB thật                                                                                                                                        | `infra/docker/store.Dockerfile`                                                           |
+| R-19 | Medium             | Storefront thiếu UI đổi trả/tracking/tiến độ MTO                                                                                                                                            | `apps/store/.../(main)/account`                                                           |
+| R-05 | Low                | `proxyConfig` không phải `config`; sửa phải giữ nhánh `/admin` (cookie ngôn ngữ)                                                                                                            | `apps/store/src/proxy.ts:168-206,308`                                                     |
+| R-16 | Low                | Không FK giữa module tuỳ biến và Medusa                                                                                                                                                     | `src/links/product-payload.ts`                                                            |
+| R-18 | Low                | Mã chết, trùng, tài liệu cũ (xem bên dưới)                                                                                                                                                  | –                                                                                         |
+| R-20 | Low                | Chưa CSP; `/api/search` không giới hạn, lộ lỗi backend                                                                                                                                      | `app/api/search/route.ts`                                                                 |
+| R-21 | Low – sửa một phần | Media protection đưa original vào `cms/originals` private; R2 bắt buộc bucket originals riêng tư. Còn phụ thuộc deploy/backfill; imgproxy vẫn có thể dùng khoá root MinIO                   | `apps/store/src/lib/image-protection/*`, `docs/bibae-image-protection-technical-guide.md` |
 
 Chi tiết R-18 (đã xác minh): hai file workflow `mark-invoice-state.ts` và `mark-invoices-stale.ts` giống hệt nhau với cùng id `"mark-invoices-stale"` (chỉ file sau được import); `algoliasearch`, `react-instantsearch` được khai báo nhưng không được import; `@ecommerce/env` không có importer; Stripe có UI nhưng không có provider backend; `console.log` trong `Providers`; README nhắc `packages/db` không tồn tại; `docker/README.md` lỗi thời; `next-sitemap` (dependency) và `apps/store/next-sitemap.mjs` không còn script nào gọi vì sitemap/robots nay do `app/sitemap.ts`, `app/robots.ts` sinh; `apps/medusa/src/api/{admin,store}/custom` và README của starter còn sót; các thông tin template (mô tả "tunisians", tiêu đề SEO "Ecommerce for poweful digital solutions" sai chính tả).
 
@@ -646,6 +671,7 @@ Ghi chú về những điều **không** phải rủi ro dù trông giống: rou
 **R-02** – `collections/Users/index.ts`: `access.admin` chỉ cho user có role `admin` (trước là `authenticated`); `access.read` đổi từ `authenticated` sang `isAdminOrSelf` (admin đọc tất cả, user khác chỉ đọc chính mình). `populateAuthors` dùng Local API nên tên tác giả bài viết không bị ảnh hưởng.
 
 **Kiểm thử local (2026-11-09)**: bộ test hồi quy `apps/store/scripts/check-access-control.ts` (`pnpm --filter store check:access`) chạy Payload thật với `payload.config.ts`, gọi các REST handler bằng `Request` thật, 18 kịch bản cho R-01 và R-02. Script từ chối chạy nếu `DATABASE_URL` không trỏ tới database tên `*_test` (đã thử: chạy nhầm lên DB CMS thật bị từ chối, exit 2). Kết quả: code gốc **9/18 thất bại** (ẩn danh tạo sản phẩm → 201, ẩn danh xoá → 200, user `public` + cờ tạo → 201, `medusa_id` bị ghi đè, user `public` vào được admin và đọc được mọi user); chỉ vá R-01 thì đúng 3 kịch bản R-02 thất bại; bản vá đầy đủ **18/18 đạt**, gồm luồng Medusa (admin + API key + cờ: tạo, xoá, đổi `medusa_id`) và đọc công khai. **Chưa kiểm** qua server `next dev`/nginx hay với Medusa thật gọi sang; chưa deploy; test chưa nằm trong CI (R-07).
+**R-21 (sửa một phần)** – `apps/store/src/lib/image-protection/*` tách original (`cms/originals`) khỏi derivative public (`cms/media`); `Media` lưu `protectionStatus`/`protectionManifest`; `storage.ts` yêu cầu `S3_ORIGINALS_BUCKET` khi endpoint là R2 và `plugins/index.ts` dùng bucket đó cho Payload upload. `services/image-protection` cung cấp engine + detector và `infra/deploy/backend/docker-compose.yml` chỉ expose private `:8090`. Tài liệu kỹ thuật ghi kết quả local (engine 29 test, Medusa media/API 28, store/Payload 14) nhưng **chưa deploy production**; vẫn phải bật `IMAGE_PROTECTION_URL`, backfill media cũ, kiểm tra object cũ rồi đóng đọc công khai `s3.*`, và thay khoá root MinIO của imgproxy bằng khoá read-only.
 
 ### 15.1 Khuyến nghị ưu tiên
 
@@ -667,7 +693,7 @@ Ghi chú về những điều **không** phải rủi ro dù trông giống: rou
 - **Cờ tính năng (mặc định tắt)**: `MANUFACTURING_ENABLED`, `MTO_ENABLED`, `FG_SYNC_TO_MEDUSA_ENABLED`, `META_MESSENGER_ENABLED`, `META_SHIPMENT_NOTIFICATION_ENABLED`, `JT_FULFILLMENT_ENABLED`, `JT_AUTO_CREATE_SHIPMENT`, `JT_TRACKING_CALLBACK_ENABLED`, `JT_RECONCILIATION_ENABLED`, `AGENT_READ_TOOLS_ENABLED`, `AGENT_STATE_CHANGE_ENABLED`, `AGENT_LLM_ENABLED`, `KAFKA_RELAY_ENABLED`.
 - **Tích hợp**: `JT_*`, `CARRIER_*`, `META_*`, `SOCIAL_*`, `AGENT_LLM_*`, `KAFKA_REST_*`, `KAFKA_TOPIC_PREFIX`, `PAYOS_*`, `STOREFRONT_URL`, `BACKEND_URL` (bắt buộc ở production, dùng cho link trong email; xem `lib/config/public-urls.ts`).
 - **Nghiệp vụ**: `MTO_PAYMENT_GATE`, `MRP_DEMAND_WAREHOUSE`, `RETURN_WINDOW_DAYS`, `TRACKING_POLL_STALE_SECONDS`, `RETENTION_*`, `EMAIL_DEFAULT_LOCALE`, `INVOICE_DEFAULT_LOCALE`.
-- **Storefront**: `MEDUSA_BACKEND_URL`, `NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY`, `NEXT_PUBLIC_BASE_URL`, `NEXT_PUBLIC_DEFAULT_REGION`, `PAYLOAD_SECRET`, `PREVIEW_SECRET`, `CRON_SECRET`, `NEXT_PUBLIC_STRIPE_KEY`, `NEXT_PUBLIC_IMGPROXY_URL`, `FCAPTCHA_*`. Backend droplet thêm `IMG_DOMAIN`, `IMGPROXY_S3_*`, và cho `media-to-r2`: `R2_ACCOUNT_ID`, `MEDIA_BUCKET`, `R2_WRITE_KEY_ID`, `R2_WRITE_SECRET`. Lưu ý: `packages/env` không được dùng; `MEDUSA_BACKEND_URL` có mặc định khác nhau ở ba nơi (9000 vs 9100).
+- **Storefront**: `MEDUSA_BACKEND_URL`, `NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY`, `NEXT_PUBLIC_BASE_URL`, `NEXT_PUBLIC_DEFAULT_REGION`, `PAYLOAD_SECRET`, `PREVIEW_SECRET`, `CRON_SECRET`, `NEXT_PUBLIC_STRIPE_KEY`, `NEXT_PUBLIC_IMGPROXY_URL`, `FCAPTCHA_*`, `IMAGE_PROTECTION_URL`, `IMAGE_PROTECTION_API_KEY`, `IMAGE_PROTECTION_TIMEOUT_MS`, `IMAGE_PROTECTION_ALLOW_UNPROTECTED`, `S3_ORIGINALS_BUCKET`. Backend droplet thêm `IMG_DOMAIN`, `IMGPROXY_S3_*`, `IMAGE_PROTECTION_WATERMARK_SECRET`, `IMAGE_PROTECTION_WATERMARK_KEY_ID`, `IMAGE_PROTECTION_IMAGESORCERY_MODEL`, `IMAGE_PROTECTION_INVISIBLE_WATERMARK`, `IMAGE_PROTECTION_DETECTOR_TIMEOUT_SECONDS`, và cho `media-to-r2`: `R2_ACCOUNT_ID`, `MEDIA_BUCKET`, `R2_WRITE_KEY_ID`, `R2_WRITE_SECRET`. Lưu ý: `packages/env` không được dùng; `MEDUSA_BACKEND_URL` có mặc định khác nhau ở ba nơi (9000 vs 9100).
 
 ### B. State machine
 

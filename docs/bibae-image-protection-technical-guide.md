@@ -12,8 +12,9 @@ backfill, kiểm chứng và vận hành local.
   watermark hiển thị.
 - Trạng thái media hiện tại là `visible_only`; ảnh gốc nằm ở
   `cms/originals`, bản public nằm ở `cms/media`.
-- `BIBAE_INVISIBLE_WATERMARK=false` là mặc định trong compose để ưu tiên chất
-  lượng ảnh. Muốn bật provenance phải đổi cấu hình rồi backfill lại.
+- `BIBAE_INVISIBLE_WATERMARK=false` là mặc định ở production compose để ưu
+  tiên chất lượng. Local đang bật hidden watermark với profile chất lượng cao
+  (`BIBAE_WATERMARK_D1=35`) để thử nghiệm. Muốn bật provenance phải đổi cấu hình rồi backfill lại.
 - Vòng lặp `product.updated` đã được chặn bằng update idempotent. Một lần
   update product chỉ tạo một lượt sync Payload.
 - Chưa deploy production và chưa commit thay đổi.
@@ -33,6 +34,33 @@ backfill, kiểm chứng và vận hành local.
 PSNR trên là kết quả của một ảnh mẫu, không phải cam kết cho mọi ảnh. Chất
 lượng thực tế vẫn cần kiểm tra trên fabric, da, ảnh tối và ảnh có nhiều chi
 tiết.
+
+### Hidden watermark chất lượng cao
+
+Benchmark trên 12 ảnh sản phẩm, tắt logo để cô lập lớp hidden:
+
+| `d1` | PSNR trung bình | SSIM trung bình | Verify sau WebP 1080/JPEG 1080 |
+| ---- | --------------- | --------------- | ------------------------------ |
+| 30   | ~40,6 dB        | ~0,991          | 11/12 JPEG pass                |
+| 35   | ~38,8 dB        | ~0,989          | 12/12 pass                     |
+| 40   | ~37,8 dB        | ~0,986          | 12/12 pass                     |
+| 150  | ~26,9 dB        | ~0,87           | 12/12 pass                     |
+
+Chọn `d1=35` làm điểm cân bằng hiện tại. Với logo hiển thị + hidden watermark
+trên `bb-02.jpg`, PSNR đo được ~38,13 dB và verify `valid=true`.
+
+Chạy benchmark:
+
+```bash
+cd services/image-protection
+python3 scripts/benchmark_invisible.py --limit 12 \
+  --strengths 30,35,40,50 --modes rgb,luminance
+```
+
+Chế độ `luminance` đã có để thử nghiệm, nhưng benchmark hiện cho PSNR thấp
+hơn RGB nên mặc định dùng `rgb`. Manifest cũng chứa `dhash-64` để hỗ trợ tìm
+ảnh gần trùng; đây là fingerprint hỗ trợ, không thay thế chữ ký/provenance.
+C2PA chưa được triển khai.
 
 ## 2. Kiến trúc tổng thể
 
@@ -285,7 +313,11 @@ byte gốc đã mất.
 | `BIBAE_DETECTOR_MODE`            | `imagesorcery` hoặc `disabled` | `imagesorcery`                                     |
 | `BIBAE_IMAGESORCERY_URL`         | Detector MCP URL               | `http://imagesorcery:8000/mcp`                     |
 | `BIBAE_DETECTOR_TIMEOUT_SECONDS` | Timeout detector               | `60`                                               |
-| `BIBAE_INVISIBLE_WATERMARK`      | Bật/tắt provenance             | `false` để giữ chất lượng                          |
+| `BIBAE_INVISIBLE_WATERMARK`      | Bật/tắt provenance             | `false` production, `true` local                   |
+| `BIBAE_WATERMARK_D1`             | Cường độ watermark ẩn          | `35`                                               |
+| `BIBAE_WATERMARK_D2`             | Tham số phụ của thuật toán     | `0`                                                |
+| `BIBAE_WATERMARK_ECC_BYTES`      | Sửa lỗi Reed-Solomon           | `32`                                               |
+| `BIBAE_WATERMARK_COLOR_MODE`     | `rgb` hoặc `luminance`         | `rgb`                                              |
 | `BIBAE_LOGO_PATH`                | Logo custom                    | `/app/assets/logo.png`                             |
 | `BIBAE_MAX_UPLOAD_BYTES`         | Giới hạn file                  | 50 MB                                              |
 | `BIBAE_MAX_MASTER_SIDE`          | Cạnh dài tối đa                | 2048                                               |
@@ -470,7 +502,7 @@ Các vùng đã có regression test:
 | Verify trả `status=disabled`                             | Ảnh không có provenance                                  | Không coi là ảnh đã nhúng watermark ẩn                                       |
 | `Private original is missing`                            | DB trỏ private nhưng object thiếu/hỏng                   | Khôi phục original sạch rồi backfill                                         |
 | Log `Syncing updated product` lặp                        | Update không idempotent hoặc media metadata còn thay đổi | Kiểm tra `buildProductMediaUpdates`; chỉ update khi dữ liệu thực sự khác     |
-| Ảnh mờ sau imgproxy                                      | Quality preset thấp                                      | Kiểm tra preset imgproxy; local đang dùng WebP 90/AVIF 70                    |
+| Ảnh mờ sau imgproxy                                      | Quality preset thấp                                      | Kiểm tra preset imgproxy; local đang dùng WebP 92/AVIF 80                    |
 | `BIBAE_INVISIBLE_WATERMARK=ture` làm service không start | Strict boolean parser                                    | Sửa thành `true`/`false`                                                     |
 | Client upload tạo public clean file                      | Prefix admin bị sai hoặc hook chưa chạy                  | Kiểm tra field `prefix` trả `cms/originals` cho admin và hook private writes |
 | Header manifest quá lớn                                  | Filename/warnings/detection quá lớn                      | Engine compact detection, truncate text, giới hạn 15 KB                      |

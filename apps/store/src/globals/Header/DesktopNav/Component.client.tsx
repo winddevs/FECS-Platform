@@ -50,7 +50,13 @@ type MegaColumn = {
 
 type MenuEntry =
   | { kind: "link"; key: string; link: CmsLink }
-  | { kind: "mega"; key: string; label: string; columns: MegaColumn[] };
+  | {
+      kind: "mega";
+      key: string;
+      label: string;
+      columns: MegaColumn[];
+      href?: string;
+    };
 
 interface HeaderClientProps {
   data: Header;
@@ -105,6 +111,7 @@ const buildMenus = (
       kind: "mega",
       key: "categories",
       label: categoriesLabel,
+      href: "/categories",
       columns: categories.map((category) => ({
         key: `cat-${category.id}`,
         title: category.name,
@@ -268,17 +275,41 @@ export const HeaderClient: React.FC<HeaderClientProps> = ({
                   onMouseEnter={() => openMenuNow(menu.key)}
                   onMouseLeave={scheduleClose}
                 >
-                  <button
-                    type="button"
-                    className="sf-nav-link"
-                    aria-expanded={isOpen}
-                    aria-controls={`mega-${menu.key}`}
-                    onClick={() =>
-                      isOpen ? setOpenMenu(null) : openMenuNow(menu.key)
-                    }
-                  >
-                    {menu.label}
-                  </button>
+                  {menu.href ? (
+                    <div className="flex items-center">
+                      <LocalizedClientLink
+                        href={menu.href}
+                        className="sf-nav-link"
+                        onClick={() => setOpenMenu(null)}
+                      >
+                        {menu.label}
+                      </LocalizedClientLink>
+                      <button
+                        type="button"
+                        className="sf-nav-link"
+                        aria-label={t("openSection", { label: menu.label })}
+                        aria-expanded={isOpen}
+                        aria-controls={`mega-${menu.key}`}
+                        onClick={() =>
+                          isOpen ? setOpenMenu(null) : openMenuNow(menu.key)
+                        }
+                      >
+                        <ChevronDown aria-hidden="true" />
+                      </button>
+                    </div>
+                  ) : (
+                    <button
+                      type="button"
+                      className="sf-nav-link"
+                      aria-expanded={isOpen}
+                      aria-controls={`mega-${menu.key}`}
+                      onClick={() =>
+                        isOpen ? setOpenMenu(null) : openMenuNow(menu.key)
+                      }
+                    >
+                      {menu.label}
+                    </button>
+                  )}
                   <div
                     id={`mega-${menu.key}`}
                     className={`sf-mega${openMenu === menu.key ? " is-open" : ""}`}
@@ -430,6 +461,14 @@ export const HeaderClient: React.FC<HeaderClientProps> = ({
                         <ChevronDown aria-hidden="true" />
                       </button>
                       <div className="sf-drawer-sub">
+                        {menu.href && (
+                          <LocalizedClientLink
+                            href={menu.href}
+                            onClick={closeDrawer}
+                          >
+                            {t("allCategories")}
+                          </LocalizedClientLink>
+                        )}
                         {menu.columns.flatMap((column) =>
                           column.links.map((item) =>
                             item.cms ? (

@@ -1,5 +1,6 @@
 import { listCategories } from "@lib/data/categories";
 import { listCollections } from "@lib/data/collections";
+import { visibleCategoryIds } from "@lib/util/category-visibility";
 import LocalizedClientLink from "@modules/common/components/localized-client-link";
 import MedusaCTA from "@modules/layout/components/medusa-cta";
 import { getTranslations } from "next-intl/server";
@@ -14,8 +15,9 @@ export default async function Footer() {
     fields: "*products",
   });
   const productCategories = await listCategories();
+  const visible = visibleCategoryIds(productCategories ?? []);
   const topCategories = (productCategories ?? [])
-    .filter((category) => !category.parent_category)
+    .filter((category) => !category.parent_category && visible.has(category.id))
     .slice(0, FOOTER_LIST_LIMIT);
 
   return (
@@ -47,16 +49,18 @@ export default async function Footer() {
                   >
                     {category.name}
                   </LocalizedClientLink>
-                  {category.category_children?.map((child) => (
-                    <LocalizedClientLink
-                      key={child.id}
-                      className="sf-footer-sub"
-                      href={`/categories/${child.handle}`}
-                      data-testid="category-link"
-                    >
-                      {child.name}
-                    </LocalizedClientLink>
-                  ))}
+                  {category.category_children
+                    ?.filter((child) => visible.has(child.id))
+                    .map((child) => (
+                      <LocalizedClientLink
+                        key={child.id}
+                        className="sf-footer-sub"
+                        href={`/categories/${child.handle}`}
+                        data-testid="category-link"
+                      >
+                        {child.name}
+                      </LocalizedClientLink>
+                    ))}
                 </div>
               ))}
             </div>

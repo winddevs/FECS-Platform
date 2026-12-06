@@ -21,6 +21,8 @@ const StoreTemplate = ({
   typeId,
   tagId,
   collectionId,
+  categoryId,
+  optionValueId,
   priceFrom,
   priceTo,
 }: {
@@ -35,6 +37,8 @@ const StoreTemplate = ({
   typeId?: string[];
   tagId?: string[];
   collectionId?: string[];
+  categoryId?: string[];
+  optionValueId?: string[];
   priceFrom?: string;
   priceTo?: string;
 }) => {
@@ -63,9 +67,11 @@ const StoreTemplate = ({
               sortBy={sort}
               page={pageNumber}
               collectionId={collectionId}
+              categoryId={categoryId}
               countryCode={countryCode}
               typeId={typeId}
               tagId={tagId}
+              optionValueId={optionValueId}
               priceFrom={priceFrom}
               priceTo={priceTo}
             />

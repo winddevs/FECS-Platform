@@ -5,6 +5,16 @@
     "categoryDescription": "Danh mục {name}.",
     "collectionDescription": "Bộ sưu tập {title}"
   },
+  "categoriesPage": {
+    "title": "Danh mục",
+    "description": "Khám phá sản phẩm BIBAE STUDIOS theo danh mục.",
+    "empty": "Chưa có danh mục nào có sản phẩm.",
+    "browseAll": "Xem tất cả sản phẩm"
+  },
+  "emptyProducts": {
+    "title": "Không tìm thấy sản phẩm",
+    "description": "Hãy thử danh mục khác hoặc xóa bộ lọc."
+  },
   "title": "Tất cả sản phẩm",
   "filters": {
     "title": "Bộ lọc",

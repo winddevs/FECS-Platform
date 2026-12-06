@@ -22,6 +22,8 @@ export default function CategoryTemplate({
   optionValues,
   typeId,
   tagId,
+  categoryId,
+  optionValueId,
   priceFrom,
   priceTo,
 }: {
@@ -35,6 +37,8 @@ export default function CategoryTemplate({
   optionValues?: Record<string, OptionValueGroup>;
   typeId?: string[];
   tagId?: string[];
+  categoryId?: string | string[];
+  optionValueId?: string[];
   priceFrom?: string;
   priceTo?: string;
 }) {
@@ -104,10 +108,11 @@ export default function CategoryTemplate({
             <PaginatedProducts
               sortBy={sort}
               page={pageNumber}
-              categoryId={category.id}
+              categoryId={categoryId ?? category.id}
               countryCode={countryCode}
               typeId={typeId}
               tagId={tagId}
+              optionValueId={optionValueId}
               priceFrom={priceFrom}
               priceTo={priceTo}
             />

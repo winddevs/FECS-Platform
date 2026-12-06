@@ -1,4 +1,5 @@
 import { listCategories } from "@lib/data/categories";
+import { visibleCategoryIds } from "@lib/util/category-visibility";
 import CartButton from "@modules/layout/components/cart-button";
 import type { Header as MedusaHeader } from "@payload-types";
 import { getTranslations } from "next-intl/server";
@@ -18,17 +19,20 @@ export async function Header({ locale }: { locale: TypedLocale }) {
   const headerData: MedusaHeader = await getCachedGlobal("header", 1, locale);
   const categories = await listCategories({ limit: 100 });
 
+  const visible = visibleCategoryIds(categories);
   const headerCategories: HeaderCategory[] = categories
-    .filter((category) => !category.parent_category)
+    .filter((category) => !category.parent_category && visible.has(category.id))
     .map((category) => ({
       id: category.id,
       name: category.name,
       handle: category.handle,
-      children: (category.category_children ?? []).map((child) => ({
-        id: child.id,
-        name: child.name,
-        handle: child.handle,
-      })),
+      children: (category.category_children ?? [])
+        .filter((child) => visible.has(child.id))
+        .map((child) => ({
+          id: child.id,
+          name: child.name,
+          handle: child.handle,
+        })),
     }));
 
   const announcements = [

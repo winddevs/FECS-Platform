@@ -20,6 +20,8 @@ export default function CollectionTemplate({
   optionValues,
   typeId,
   tagId,
+  categoryId,
+  optionValueId,
   priceFrom,
   priceTo,
 }: {
@@ -33,6 +35,8 @@ export default function CollectionTemplate({
   optionValues?: Record<string, OptionValueGroup>;
   typeId?: string[];
   tagId?: string[];
+  categoryId?: string[];
+  optionValueId?: string[];
   priceFrom?: string;
   priceTo?: string;
 }) {
@@ -62,9 +66,11 @@ export default function CollectionTemplate({
               sortBy={sort}
               page={pageNumber}
               collectionId={collection.id}
+              categoryId={categoryId}
               countryCode={countryCode}
               typeId={typeId}
               tagId={tagId}
+              optionValueId={optionValueId}
               priceFrom={priceFrom}
               priceTo={priceTo}
             />

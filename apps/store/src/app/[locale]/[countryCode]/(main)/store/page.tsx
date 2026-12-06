@@ -4,6 +4,7 @@ import { listProductFilterOptions } from "@lib/data/product-options";
 import { listProductTags } from "@lib/data/product-tags";
 import { listProductTypes } from "@lib/data/product-types";
 import { localizedAlternates } from "@lib/seo/alternates";
+import { visibleCategoryIds } from "@lib/util/category-visibility";
 import SkeletonProductGrid from "@modules/skeletons/templates/skeleton-product-grid";
 import type { SortOptions } from "@modules/store/components/refinement-list/sort-products";
 import StoreTemplate from "@modules/store/templates";
@@ -31,6 +32,8 @@ type Params = {
     type_id?: string | string[];
     tag_id?: string | string[];
     collection_id?: string | string[];
+    category_id?: string | string[];
+    option_value_id?: string | string[];
     price_from?: string;
     price_to?: string;
   }>;
@@ -67,17 +70,30 @@ async function StoreContent({
     type_id?: string | string[];
     tag_id?: string | string[];
     collection_id?: string | string[];
+    category_id?: string | string[];
+    option_value_id?: string | string[];
     price_from?: string;
     price_to?: string;
   }>;
   countryCode: string;
 }) {
-  const { sortBy, page, type_id, tag_id, collection_id, price_from, price_to } =
-    await searchParams;
+  const {
+    sortBy,
+    page,
+    type_id,
+    tag_id,
+    collection_id,
+    category_id,
+    option_value_id,
+    price_from,
+    price_to,
+  } = await searchParams;
 
   const typeId = toArray(type_id);
   const tagId = toArray(tag_id);
   const collectionId = toArray(collection_id);
+  const categoryId = toArray(category_id);
+  const optionValueId = toArray(option_value_id);
 
   const [types, tags, categories, { collections }, optionValues] =
     await Promise.all([
@@ -88,15 +104,19 @@ async function StoreContent({
       listProductFilterOptions(),
     ]);
 
+  const visibleCategories = visibleCategoryIds(categories);
+
   return (
     <StoreTemplate
       sortBy={sortBy}
       page={page}
       countryCode={countryCode}
-      categories={categories.map((c) => ({
-        value: c.id,
-        label: c.name,
-      }))}
+      categories={categories
+        .filter((category) => visibleCategories.has(category.id))
+        .map((c) => ({
+          value: c.id,
+          label: c.name,
+        }))}
       collections={collections.map((c) => ({
         value: c.id,
         label: c.title,
@@ -113,6 +133,8 @@ async function StoreContent({
       typeId={typeId}
       tagId={tagId}
       collectionId={collectionId}
+      categoryId={categoryId}
+      optionValueId={optionValueId}
       priceFrom={price_from}
       priceTo={price_to}
     />

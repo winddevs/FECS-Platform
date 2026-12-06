@@ -9,17 +9,28 @@ import { listRegions } from "./regions";
 
 const SITEMAP_FIELDS = "handle,updated_at";
 
-type MedusaHandle = { handle?: string | null; updated_at?: string | null };
+type MedusaHandle = {
+  handle?: string | null;
+  updated_at?: string | null;
+  products?: { id: string }[] | null;
+};
 type MedusaPage = { items: MedusaHandle[]; count: number };
 
-const toDocs = (items: readonly MedusaHandle[]): SitemapDoc[] =>
+const toDocs = (
+  items: readonly MedusaHandle[],
+  requireProducts = false
+): SitemapDoc[] =>
   items.flatMap((item) =>
-    item.handle ? [{ handle: item.handle, updatedAt: item.updated_at }] : []
+    item.handle && (!requireProducts || (item.products?.length ?? 0) > 0)
+      ? [{ handle: item.handle, updatedAt: item.updated_at }]
+      : []
   );
 
 const fetchAllDocs = async (
-  fetchPage: (offset: number) => Promise<MedusaPage>
-): Promise<SitemapDoc[]> => toDocs(await collectPages(fetchPage));
+  fetchPage: (offset: number) => Promise<MedusaPage>,
+  requireProducts = false
+): Promise<SitemapDoc[]> =>
+  toDocs(await collectPages(fetchPage), requireProducts);
 
 const query = (offset: number) => ({
   fields: SITEMAP_FIELDS,
@@ -53,9 +64,14 @@ export const listSitemapCategories = async (): Promise<SitemapDoc[]> => {
     const { product_categories: categories, count } = await sdk.client.fetch<{
       product_categories: MedusaHandle[];
       count: number;
-    }>("/store/product-categories", { query: query(offset) });
+    }>("/store/product-categories", {
+      query: {
+        ...query(offset),
+        fields: `${SITEMAP_FIELDS},products.id`,
+      },
+    });
     return { items: categories, count };
-  });
+  }, true);
 };
 
 export const listSitemapCollections = async (): Promise<SitemapDoc[]> => {

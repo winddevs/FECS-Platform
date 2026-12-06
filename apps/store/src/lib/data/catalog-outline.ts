@@ -9,12 +9,19 @@ type NamedRow = {
   handle?: string | null;
   name?: string | null;
   title?: string | null;
+  products?: { id: string }[] | null;
 };
 
-const toEntries = (rows: readonly NamedRow[]): OutlineEntry[] =>
+const toEntries = (
+  rows: readonly NamedRow[],
+  requireProducts = false
+): OutlineEntry[] =>
   rows.flatMap((row) => {
     const name = row.name ?? row.title;
-    return row.handle && name ? [{ handle: row.handle, name }] : [];
+    const hasProducts = (row.products?.length ?? 0) > 0;
+    return row.handle && name && (!requireProducts || hasProducts)
+      ? [{ handle: row.handle, name }]
+      : [];
   });
 
 /**
@@ -35,7 +42,11 @@ export const getCatalogOutline = async (): Promise<{
         product_categories: NamedRow[];
         count: number;
       }>("/store/product-categories", {
-        query: { fields: "handle,name", limit: PAGE_SIZE, offset },
+        query: {
+          fields: "handle,name,products.id",
+          limit: PAGE_SIZE,
+          offset,
+        },
       });
       return { items, count };
     }),
@@ -51,7 +62,7 @@ export const getCatalogOutline = async (): Promise<{
   ]);
 
   return {
-    categories: toEntries(categories),
+    categories: toEntries(categories, true),
     collections: toEntries(collections),
   };
 };

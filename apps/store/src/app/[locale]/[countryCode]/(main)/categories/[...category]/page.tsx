@@ -27,6 +27,7 @@ type Props = {
     page?: string;
     type_id?: string | string[];
     tag_id?: string | string[];
+    category_id?: string | string[];
     option_value_id?: string | string[];
     price_from?: string;
     price_to?: string;
@@ -90,7 +91,7 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
         path: `/categories/${params.category.join("/")}`,
       }),
     };
-  } catch (error) {
+  } catch {
     notFound();
   }
 }
@@ -98,7 +99,16 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
 export default async function CategoryPage(props: Props) {
   const searchParams = await props.searchParams;
   const params = await props.params;
-  const { sortBy, page, type_id, tag_id, price_from, price_to } = searchParams;
+  const {
+    sortBy,
+    page,
+    type_id,
+    tag_id,
+    category_id,
+    option_value_id,
+    price_from,
+    price_to,
+  } = searchParams;
 
   const productCategory = await getCategoryByHandle(params.category);
 
@@ -108,6 +118,8 @@ export default async function CategoryPage(props: Props) {
 
   const typeId = toArray(type_id);
   const tagId = toArray(tag_id);
+  const categoryId = toArray(category_id);
+  const optionValueId = toArray(option_value_id);
 
   const [types, tags, optionValues] = await Promise.all([
     listProductTypes(),
@@ -156,6 +168,8 @@ export default async function CategoryPage(props: Props) {
         optionValues={optionValues.option_values}
         typeId={typeId}
         tagId={tagId}
+        categoryId={categoryId.length > 0 ? categoryId : productCategory.id}
+        optionValueId={optionValueId}
         priceFrom={price_from}
         priceTo={price_to}
       />

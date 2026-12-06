@@ -5,6 +5,16 @@
     "categoryDescription": "{name} category.",
     "collectionDescription": "{title} collection"
   },
+  "categoriesPage": {
+    "title": "Categories",
+    "description": "Browse BIBAE STUDIOS products by category.",
+    "empty": "No categories have products yet.",
+    "browseAll": "Browse all products"
+  },
+  "emptyProducts": {
+    "title": "No products found",
+    "description": "Try another category or clear your filters."
+  },
   "title": "All products",
   "filters": {
     "title": "Filters",

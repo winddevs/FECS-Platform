@@ -252,3 +252,50 @@ def test_custom_logo_is_tinted_for_contrast() -> None:
 
     assert light.getpixel((5, 5)) == (255, 255, 255, 255)
     assert dark.getpixel((5, 5)) == (17, 17, 17, 255)
+
+
+def test_watermark_strength_is_configurable_and_verifiable(
+    settings, synthetic_image_bytes: bytes, fake_detector
+) -> None:
+    engine = ImageProtectionEngine(
+        replace(
+            settings,
+            watermark_d1=80,
+            watermark_d2=0,
+            watermark_ecc_bytes=16,
+            watermark_color_mode="luminance",
+        ),
+        fake_detector,
+    )
+
+    result = asyncio.run(
+        engine.protect(
+            synthetic_image_bytes,
+            "studio.jpg",
+            ProtectOptions(profile_id="ecommerce", visible_mode="omit"),
+        )
+    )
+
+    assert result.status == "protected"
+    assert result.manifest["provenance"]["strength"] == {"d1": 80, "d2": 0}
+    assert result.manifest["provenance"]["ecc_bytes"] == 16
+    verified = engine.verify(result.image_bytes, result.manifest)
+    assert verified.valid, verified.error
+    assert verified.watermark_id == result.watermark_id
+
+
+def test_manifest_contains_perceptual_fingerprints(
+    engine: ImageProtectionEngine, synthetic_image_bytes: bytes
+) -> None:
+    result = asyncio.run(
+        engine.protect(
+            synthetic_image_bytes,
+            "studio.jpg",
+            ProtectOptions(profile_id="ecommerce"),
+        )
+    )
+
+    fingerprint = result.manifest["fingerprint"]
+    assert fingerprint["algorithm"] == "dhash-64"
+    assert len(fingerprint["source"]) == 16
+    assert len(fingerprint["protected"]) == 16

@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import io
 import warnings
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime
 from typing import Any
 
@@ -201,6 +201,17 @@ def _from_cv_image(image: np.ndarray) -> Image.Image:
     return Image.fromarray(cv2.cvtColor(clipped, cv2.COLOR_BGR2RGB), "RGB")
 
 
+def _dhash(image: Image.Image) -> str:
+    """Small perceptual fingerprint for near-duplicate lookup, not proof."""
+    gray = image.convert("L").resize((9, 8), Image.Resampling.LANCZOS)
+    pixels = np.asarray(gray, dtype=np.int16)
+    bits = (pixels[:, 1:] > pixels[:, :-1]).flatten()
+    value = 0
+    for bit in bits:
+        value = (value << 1) | int(bit)
+    return f"{value:016x}"
+
+
 def _load_source(data: bytes) -> tuple[Image.Image, str]:
     try:
         with warnings.catch_warnings():
@@ -237,8 +248,11 @@ class ImageProtectionEngine:
         self.settings = settings
         self.detector = detector
         self.logo_renderer = logo_renderer or LogoRenderer(settings.logo_path)
-        self.security = derive_security(
-            settings.watermark_secret, settings.watermark_key_id
+        self.security = replace(
+            derive_security(settings.watermark_secret, settings.watermark_key_id),
+            d1=settings.watermark_d1,
+            d2=settings.watermark_d2,
+            ecc_bytes=settings.watermark_ecc_bytes,
         )
 
     def _manual_regions(
@@ -278,6 +292,16 @@ class ImageProtectionEngine:
         finally:
             path.unlink(missing_ok=True)
 
+    def _watermark_channel(self, image: Image.Image) -> np.ndarray:
+        """Use RGB or luminance-only pixels for the hidden watermark."""
+        cv_image = _to_cv_image(image)
+        if self.settings.watermark_color_mode != "luminance":
+            return cv_image
+        if cv_image.ndim == 3 and cv_image.shape[2] == 4:
+            cv_image = cv_image[:, :, :3]
+        ycc = cv2.cvtColor(cv_image, cv2.COLOR_BGR2YCrCb)
+        return cv2.cvtColor(ycc[:, :, 0], cv2.COLOR_GRAY2BGR)
+
     def _embed_provenance(
         self, image: Image.Image, watermark_id: str
     ) -> tuple[Image.Image, int]:
@@ -287,7 +311,12 @@ class ImageProtectionEngine:
             self.settings.watermark_secret,
             self.security.ecc_bytes,
         )
-        cv_image = _to_cv_image(image)
+        cv_image = self._watermark_channel(image)
+        alpha = None
+        if self.settings.watermark_color_mode == "luminance":
+            original_cv = _to_cv_image(image)
+            if original_cv.ndim == 3 and original_cv.shape[2] == 4:
+                alpha = original_cv[:, :, 3]
         embedder = WaterMark(
             password_img=self.security.password_img,
             password_wm=self.security.password_wm,
@@ -299,6 +328,12 @@ class ImageProtectionEngine:
         embedder.read_img(img=cv_image)
         embedder.read_wm(bits.copy(), mode="bit")
         embedded = embedder.embed()
+        if alpha is not None:
+            if embedded.ndim == 2:
+                embedded = cv2.cvtColor(embedded, cv2.COLOR_GRAY2BGR)
+            if embedded.shape[2] == 3:
+                embedded = cv2.cvtColor(embedded, cv2.COLOR_BGR2BGRA)
+            embedded[:, :, 3] = alpha
         return _from_cv_image(embedded), int(bits.size)
 
     def _extract_provenance(
@@ -320,7 +355,7 @@ class ImageProtectionEngine:
         extractor.bwm_core.d1 = self.security.d1 if d1 is None else d1
         extractor.bwm_core.d2 = self.security.d2 if d2 is None else d2
         bits = extractor.extract(
-            embed_img=_to_cv_image(image),
+            embed_img=self._watermark_channel(image),
             wm_shape=wm_shape,
             mode="bit",
         )
@@ -554,6 +589,11 @@ class ImageProtectionEngine:
             },
             "visible": visible_manifest,
             "detection": detection.as_dict(),
+            "fingerprint": {
+                "algorithm": "dhash-64",
+                "source": _dhash(source),
+                "protected": _dhash(protected_image),
+            },
             "provenance": provenance_manifest,
             "warnings": warnings,
         }

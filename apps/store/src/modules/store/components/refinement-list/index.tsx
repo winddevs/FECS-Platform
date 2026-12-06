@@ -2,6 +2,7 @@
 
 import type { OptionValueGroup } from "@lib/data/product-options";
 import { intlTag } from "@lib/util/locale-format";
+import { parsePriceFilter } from "@lib/util/price-filter";
 import { Filter, X } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
@@ -180,8 +181,12 @@ const RefinementList = ({
   );
 
   const formatPrice = useCallback(
-    (value: string) =>
-      new Intl.NumberFormat(intlTag(locale)).format(Number(value)),
+    (value: string) => {
+      const amount = parsePriceFilter(value);
+      return amount === undefined
+        ? value
+        : new Intl.NumberFormat(intlTag(locale)).format(amount);
+    },
     [locale]
   );
 

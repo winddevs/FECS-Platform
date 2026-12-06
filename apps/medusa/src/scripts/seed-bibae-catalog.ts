@@ -14,9 +14,12 @@ import {
 import {
   createCollectionsWorkflow,
   createInventoryLevelsWorkflow,
+  createProductCategoriesWorkflow,
   createProductsWorkflow,
   createPromotionsWorkflow,
+  deleteProductCategoriesWorkflow,
   updateInventoryLevelsWorkflow,
+  updateProductCategoriesWorkflow,
   updateProductVariantsWorkflow,
   updateProductsWorkflow,
   updatePromotionsWorkflow,
@@ -31,6 +34,7 @@ import {
 import {
   BIBAE_BRAND_NAME,
   BIBAE_CARE_GUIDES,
+  BIBAE_CATEGORIES,
   BIBAE_COLLECTION,
   BIBAE_PRODUCTS,
   BIBAE_SIZE_GUIDE,
@@ -55,6 +59,13 @@ const CURRENCY = "vnd";
 const LEGACY_DEMO_HANDLES = [
   "basic-tee-black",
   "made-to-order-blazer-navy",
+] as const;
+/** Categories created by the original Medusa starter seed. */
+const LEGACY_DEMO_CATEGORY_HANDLES = [
+  "shirts",
+  "sweatshirts",
+  "pants",
+  "merch",
 ] as const;
 
 type ExistingProduct = {
@@ -138,6 +149,115 @@ const invoicePromotionData = (
   },
   rules: invoicePromotionRules(discount),
 });
+
+const ensureProductCategories = async (
+  container: ExecArgs["container"]
+): Promise<Map<string, { id: string; handle: string }>> => {
+  const productModule = container.resolve(Modules.PRODUCT);
+  const categoryHandles = BIBAE_CATEGORIES.map((category) => category.handle);
+  const existing = await productModule.listProductCategories(
+    { handle: categoryHandles },
+    {
+      select: [
+        "id",
+        "handle",
+        "name",
+        "description",
+        "rank",
+        "is_active",
+        "is_internal",
+      ],
+    }
+  );
+  const existingByHandle = new Map(
+    existing.map((category) => [category.handle, category])
+  );
+
+  const missing = BIBAE_CATEGORIES.filter(
+    (category) => !existingByHandle.has(category.handle)
+  );
+  if (missing.length > 0) {
+    await createProductCategoriesWorkflow(container).run({
+      input: {
+        product_categories: missing.map((category) => ({
+          name: category.name,
+          handle: category.handle,
+          description: category.description,
+          rank: category.rank,
+          is_active: true,
+          is_internal: false,
+        })),
+      },
+    });
+  }
+
+  for (const category of BIBAE_CATEGORIES) {
+    const current = existingByHandle.get(category.handle);
+    if (
+      current &&
+      (current.name !== category.name ||
+        current.description !== category.description ||
+        current.rank !== category.rank ||
+        !current.is_active ||
+        current.is_internal)
+    ) {
+      await updateProductCategoriesWorkflow(container).run({
+        input: {
+          selector: { id: current.id },
+          update: {
+            name: category.name,
+            description: category.description,
+            rank: category.rank,
+            is_active: true,
+            is_internal: false,
+          },
+        },
+      });
+    }
+  }
+
+  const categories = await productModule.listProductCategories(
+    { handle: categoryHandles },
+    { select: ["id", "handle"] }
+  );
+
+  return new Map(
+    categories.map((category) => [
+      category.handle,
+      { id: category.id, handle: category.handle },
+    ])
+  );
+};
+
+const removeLegacyDemoCategories = async (
+  container: ExecArgs["container"]
+): Promise<number> => {
+  const logger = container.resolve(ContainerRegistrationKeys.LOGGER);
+  const productModule = container.resolve(Modules.PRODUCT);
+  const legacy = await productModule.listProductCategories(
+    { handle: [...LEGACY_DEMO_CATEGORY_HANDLES] },
+    { select: ["id", "handle"], relations: ["products"] }
+  );
+  const empty = legacy.filter(
+    (category) => (category.products?.length ?? 0) === 0
+  );
+
+  if (empty.length > 0) {
+    await deleteProductCategoriesWorkflow(container).run({
+      input: empty.map((category) => category.id),
+    });
+  }
+
+  for (const category of legacy) {
+    if ((category.products?.length ?? 0) > 0) {
+      logger.warn(
+        `Legacy category ${category.handle} still has products; leaving it unchanged.`
+      );
+    }
+  }
+
+  return empty.length;
+};
 
 const ensureInvoicePromotions = async (
   container: ExecArgs["container"]
@@ -234,6 +354,8 @@ export default async function seedBibaeCatalog({ container }: ExecArgs) {
   });
 
   const invoicePromotions = await ensureInvoicePromotions(container);
+  const categoriesByHandle = await ensureProductCategories(container);
+  const removedLegacyCategories = await removeLegacyDemoCategories(container);
 
   let [collection] = await productModule.listProductCollections({
     handle: BIBAE_COLLECTION.handle,
@@ -289,6 +411,7 @@ export default async function seedBibaeCatalog({ container }: ExecArgs) {
           }
         : {}),
       collection_id: collection.id,
+      category_ids: [categoriesByHandle.get(product.categoryHandle)!.id],
       shipping_profile_id: shippingProfile.id,
       sales_channels: [{ id: channel.id }],
       metadata: productMetadata(product),
@@ -448,6 +571,6 @@ export default async function seedBibaeCatalog({ container }: ExecArgs) {
   }
 
   logger.info(
-    `BIBAE catalogue ready: ${catalog.length} products in ${BIBAE_COLLECTION.title}, ${inventoryCreates.length} inventory levels created, ${inventoryUpdates.length} updated. Invoice promotions: ${invoicePromotions.created} created, ${invoicePromotions.updated} updated.`
+    `BIBAE catalogue ready: ${catalog.length} products in ${BIBAE_COLLECTION.title}, ${BIBAE_CATEGORIES.length} categories, ${inventoryCreates.length} inventory levels created, ${inventoryUpdates.length} updated. Invoice promotions: ${invoicePromotions.created} created, ${invoicePromotions.updated} updated. Removed ${removedLegacyCategories} legacy categories.`
   );
 }

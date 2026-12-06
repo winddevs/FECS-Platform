@@ -2,6 +2,7 @@ import { listCategories } from "@lib/data/categories";
 import { listCollections } from "@lib/data/collections";
 import { listProducts } from "@lib/data/products";
 import { getRegion } from "@lib/data/regions";
+import { visibleCategoryIds } from "@lib/util/category-visibility";
 import {
   getProductImages,
   getProductThumbnail,
@@ -95,8 +96,12 @@ export const getHomeData = cache(
     ]);
 
     const tabCollections = collections.slice(0, TAB_COLLECTION_LIMIT);
+    const visibleCategories = visibleCategoryIds(categories);
     const tileCategories = categories
-      .filter((category) => !category.parent_category)
+      .filter(
+        (category) =>
+          !category.parent_category && visibleCategories.has(category.id)
+      )
       .slice(0, TILE_LIMIT);
 
     const [collectionProducts, tileProducts] = await Promise.all([

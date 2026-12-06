@@ -11,6 +11,37 @@ export const BIBAE_COLLECTION = {
   handle: "in-between",
 } as const;
 
+/**
+ * Customer-facing product taxonomy. Keep handles stable: they are the
+ * storefront URLs (`/categories/<handle>`).
+ */
+export const BIBAE_CATEGORIES = [
+  {
+    name: "Áo",
+    handle: "ao",
+    description: "Áo sơ mi, áo linen, áo thun và áo lụa của BIBAE STUDIOS.",
+    rank: 0,
+  },
+  {
+    name: "Đầm",
+    handle: "dam",
+    description: "Đầm lụa, đầm ngắn và đầm hai dây của BIBAE STUDIOS.",
+    rank: 1,
+  },
+  {
+    name: "Chân váy",
+    handle: "chan-vay",
+    description: "Chân váy ngắn và chân váy dài của BIBAE STUDIOS.",
+    rank: 2,
+  },
+  {
+    name: "Quần",
+    handle: "quan",
+    description: "Quần short và quần dài của BIBAE STUDIOS.",
+    rank: 3,
+  },
+] as const;
+export type BibaeCategoryHandle = (typeof BIBAE_CATEGORIES)[number]["handle"];
 export const BIBAE_SIZE_GUIDE = [
   { size: "S", bust: 84, waist: 66, hip: 90 },
   { size: "M", bust: 88, waist: 70, hip: 94 },
@@ -52,6 +83,7 @@ export type BibaeProduct = {
   /** Short style name used in metadata. */
   styleName: string;
   handle: string;
+  categoryHandle: BibaeCategoryHandle;
   imageFile: string;
   color: string;
   material: string;
@@ -73,6 +105,7 @@ export const BIBAE_PRODUCTS = [
     title: "Sơ mi lụa ánh xám — MODERN SHIRT",
     styleName: "MODERN SHIRT",
     handle: "modern-shirt",
+    categoryHandle: "ao",
     imageFile: "bb-01.jpg",
     color: "Xám",
     material: "Silk ánh",
@@ -89,6 +122,7 @@ export const BIBAE_PRODUCTS = [
     title: "Đầm lụa hai dây — THE SLIP DRESS",
     styleName: "THE SLIP DRESS",
     handle: "the-slip-dress",
+    categoryHandle: "dam",
     imageFile: "bb-02.jpg",
     color: "Đen",
     material: "Lụa Ý",
@@ -107,6 +141,7 @@ export const BIBAE_PRODUCTS = [
     title: "Đầm ngắn nơ — KNOT-DETAIL MINI DRESS",
     styleName: "KNOT-DETAIL MINI DRESS",
     handle: "knot-detail-mini-dress",
+    categoryHandle: "dam",
     imageFile: "bb-03.jpg",
     color: "Đen",
     material: "Linen Lyocell",
@@ -125,6 +160,7 @@ export const BIBAE_PRODUCTS = [
     title: "Áo linen nơ — DOUBLE-KNOT TOP",
     styleName: "DOUBLE-KNOT TOP",
     handle: "double-knot-top",
+    categoryHandle: "ao",
     imageFile: "bb-05.jpg",
     color: "Trắng kem",
     material: "Linen Lyocell",
@@ -143,6 +179,7 @@ export const BIBAE_PRODUCTS = [
     title: "Quần short linen — TAILORED SHORTS",
     styleName: "TAILORED SHORTS",
     handle: "tailored-shorts",
+    categoryHandle: "quan",
     imageFile: "bb-06.jpg",
     color: "Đen",
     material: "Linen Lyocell",
@@ -162,6 +199,7 @@ export const BIBAE_PRODUCTS = [
     title: "Áo lụa cổ rộng — WIDE-NECK TOP",
     styleName: "WIDE-NECK TOP",
     handle: "wide-neck-top",
+    categoryHandle: "ao",
     imageFile: "bb-07.jpg",
     color: "Trắng kem",
     material: "Lụa",
@@ -181,6 +219,7 @@ export const BIBAE_PRODUCTS = [
     title: "Chân váy ngắn phối ren — LACE-TRIM SKIRT",
     styleName: "LACE-TRIM SKIRT",
     handle: "lace-trim-skirt",
+    categoryHandle: "chan-vay",
     imageFile: "bb-08.jpg",
     color: "Trắng kem",
     material: "Lụa Ý",
@@ -200,6 +239,7 @@ export const BIBAE_PRODUCTS = [
     title: "Quần dài ống suông — STRAIGHT-LEG TROUSERS",
     styleName: "STRAIGHT-LEG TROUSERS",
     handle: "straight-leg-trousers",
+    categoryHandle: "quan",
     imageFile: "bb-09.jpg",
     color: "Trắng kem",
     material: "Linen Lyocell",
@@ -219,6 +259,7 @@ export const BIBAE_PRODUCTS = [
     title: "Áo thun cổ tròn — RELAXED TEE",
     styleName: "RELAXED TEE",
     handle: "relaxed-tee",
+    categoryHandle: "ao",
     imageFile: "bb-10.jpg",
     color: "Đen / Trắng kem",
     material: "Thun gạo",
@@ -237,6 +278,7 @@ export const BIBAE_PRODUCTS = [
     title: "Chân váy ngắn dáng A — A-LINE MINI SKIRT",
     styleName: "A-LINE MINI SKIRT",
     handle: "a-line-mini-skirt",
+    categoryHandle: "chan-vay",
     imageFile: "bb-11.jpg",
     color: "Đen",
     material: "Tuytsi",
@@ -256,6 +298,7 @@ export const BIBAE_PRODUCTS = [
     title: "Đầm ngắn xẻ lưng V — V-BACK MINI DRESS",
     styleName: "V-BACK MINI DRESS",
     handle: "v-back-mini-dress",
+    categoryHandle: "dam",
     imageFile: "bb-12.jpg",
     color: "Đen",
     material: "Tuytsi",
@@ -275,6 +318,7 @@ export const BIBAE_PRODUCTS = [
     title: "Chân váy lụa — MUSE SKIRT",
     styleName: "MUSE SKIRT",
     handle: "muse-skirt",
+    categoryHandle: "chan-vay",
     imageFile: "bb-13.jpg",
     color: "Đen",
     material: "Lụa",

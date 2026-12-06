@@ -1,8 +1,10 @@
 import { listProductsWithSort } from "@lib/data/products";
 import { getRegion } from "@lib/data/regions";
+import { parsePriceFilter } from "@lib/util/price-filter";
 import ProductPreview from "@modules/products/components/product-preview";
 import { Pagination } from "@modules/store/components/pagination";
 import { SortOptions } from "@modules/store/components/refinement-list/sort-products";
+import { getTranslations } from "next-intl/server";
 
 const PRODUCT_LIMIT = 12;
 
@@ -33,7 +35,7 @@ export default async function PaginatedProducts({
   sortBy?: SortOptions;
   page: number;
   collectionId?: string | string[];
-  categoryId?: string;
+  categoryId?: string | string[];
   productsIds?: string[];
   countryCode: string;
   typeId?: string[];
@@ -53,7 +55,9 @@ export default async function PaginatedProducts({
   }
 
   if (categoryId) {
-    queryParams["category_id"] = [categoryId];
+    queryParams["category_id"] = Array.isArray(categoryId)
+      ? categoryId
+      : [categoryId];
   }
 
   if (productsIds) {
@@ -89,11 +93,22 @@ export default async function PaginatedProducts({
     queryParams,
     sortBy,
     countryCode,
-    priceFrom: priceFrom ? Number(priceFrom) : undefined,
-    priceTo: priceTo ? Number(priceTo) : undefined,
+    priceFrom: parsePriceFilter(priceFrom),
+    priceTo: parsePriceFilter(priceTo),
   });
 
   const totalPages = Math.ceil(count / PRODUCT_LIMIT);
+
+  if (products.length === 0) {
+    const t = await getTranslations("store.emptyProducts");
+
+    return (
+      <div className="py-16 text-center" data-testid="products-empty">
+        <p className="font-serif text-2xl">{t("title")}</p>
+        <p className="mt-2 text-sm text-muted-foreground">{t("description")}</p>
+      </div>
+    );
+  }
 
   return (
     <>

@@ -5,12 +5,12 @@ Chỉ chạy local. Chưa deploy staging/production.
 
 ## Truy cập để test
 
-| Mục                            | Địa chỉ                                                |
-| ------------------------------ | ------------------------------------------------------ |
-| Danh sách lookbook             | http://localhost:8000/vi/vn/lookbooks                  |
-| Lookbook mẫu                   | http://localhost:8000/vi/vn/lookbooks/atelier-local-01 |
-| Admin                          | http://localhost:8000/admin/collections/lookbooks      |
-| Tài khoản admin QA (chỉ local) | `lookbook-qa@local.test` / `LookbookLocal!2026`        |
+| Mục                            | Địa chỉ                                           |
+| ------------------------------ | ------------------------------------------------- |
+| Danh sách lookbook             | http://localhost:8000/vi/vn/lookbooks             |
+| Lookbook mẫu                   | http://localhost:8000/vi/vn/lookbooks/in-between  |
+| Admin                          | http://localhost:8000/admin/collections/lookbooks |
+| Tài khoản admin QA (chỉ local) | `lookbook-qa@local.test` / `LookbookLocal!2026`   |
 
 Khởi động lại stack Docker: `docker compose -f docker/docker-compose.lookbook.yml up --build -d`.
 Stack này cần sẵn Medusa (:9100), Postgres (:5544), MinIO (:9000), imgproxy (:8081) và engine bảo vệ ảnh (:8090).
@@ -44,7 +44,8 @@ Theo spec, các mục này phải báo rõ thay vì giả lập:
 ## Lưu ý môi trường local
 
 - Engine bảo vệ ảnh local được tạo lại với `BIBAE_INVISIBLE_WATERMARK=false` vì watermark ẩn lỗi trên ảnh cutout tổng hợp ("too many bit errors"). Ảnh mẫu ở trạng thái `visible_only`. Production cần kiểm lại với ảnh thật.
-- Dữ liệu mẫu (media 59–64, lookbook `atelier-local-01`, `atelier-local-copy`) tạo bằng `apps/store/scripts/seed-lookbook-demo.ts`. Ảnh mẫu là cutout tổng hợp từ ảnh có sẵn, chỉ để QA.
+- Dữ liệu mẫu (media 59–64, lookbook `in-between`, `atelier-local-copy`) tạo bằng `apps/store/scripts/seed-lookbook-demo.ts`. Ảnh mẫu là cutout tổng hợp từ ảnh có sẵn, chỉ để QA.
+- Lookbook mẫu gắn Medusa collection `IN BETWEEN` qua `collectionRef`. Landing page lấy tên collection theo ID và mô tả localized của lookbook: `Vẻ đẹp trong những điều vừa đủ` (vi), `Beauty in just enough` (en). Tìm kiếm ở trang index hỗ trợ tiêu đề, slug và tên collection ở cả hai locale.
 - Migration `20261206_100412_lookbook_studio` chỉ thêm bảng/enum, không xóa dữ liệu. DB local từng được khởi tạo bằng dev push nên ba migration trước đó đã được đánh dấu "đã áp dụng" trong `payload_migrations` để tránh chạy lại.
 - Docker local đặt `NEXT_IMAGE_UNOPTIMIZED=true`. Container không thể tải ảnh `localhost:9000` qua Next optimizer vì localhost trong container là chính nó. Cờ này chỉ nằm trong `docker/lookbook.local.env`; production không đặt và vẫn bật bảo vệ SSRF. Nếu thấy log `hostname resolved to private IP`, kiểm tra cờ này sau khi build lại image.
 - `store.Dockerfile` có thêm `ARG SKIP_PAYLOAD_MIGRATE` (mặc định `false`, hành vi cũ không đổi). Chỉ file compose local đặt `true`.

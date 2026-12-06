@@ -6,22 +6,22 @@ test("lookbook index links to the published campaign", async ({ page }) => {
     page.getByRole("heading", { level: 1, name: "Lookbook" })
   ).toBeVisible();
   await page
-    .getByRole("link", { name: /Atelier Local 01/ })
+    .getByRole("link", { name: /IN BETWEEN/ })
     .first()
     .click();
-  await expect(page).toHaveURL(/\/vi\/vn\/lookbooks\/atelier-local-01$/);
+  await expect(page).toHaveURL(/\/vi\/vn\/lookbooks\/in-between$/);
   await expect(
-    page.getByRole("heading", { level: 1, name: "Atelier Local 01" })
+    page.getByRole("heading", { level: 1, name: "IN BETWEEN" })
   ).toBeVisible();
 });
 
 test("runway buttons, keyboard, rail and variant cart stay in sync", async ({
   page,
 }) => {
-  await page.goto("/vi/vn/lookbooks/atelier-local-01");
+  await page.goto("/vi/vn/lookbooks/in-between");
 
   const stage = page.getByRole("region", {
-    name: /Atelier Local 01/i,
+    name: /IN BETWEEN/i,
   });
   await expect(stage).toBeVisible();
   await expect(stage).toHaveAttribute("data-active-look", "look-local-1");
@@ -69,7 +69,7 @@ test("Studio readiness panel is available only after admin login", async ({
   expect(login.ok()).toBe(true);
 
   const lookup = await page.request.get(
-    "/api/lookbooks?where[slug][equals]=atelier-local-01&limit=1&depth=0"
+    "/api/lookbooks?where[slug][equals]=in-between&limit=1&depth=0"
   );
   const { docs } = (await lookup.json()) as { docs: { id: number }[] };
   expect(docs.length).toBeGreaterThan(0);
@@ -89,7 +89,7 @@ test("Studio readiness panel is available only after admin login", async ({
 test("shop the look opens a real-product drawer and returns focus", async ({
   page,
 }) => {
-  await page.goto("/vi/vn/lookbooks/atelier-local-01");
+  await page.goto("/vi/vn/lookbooks/in-between");
   const trigger = page.getByRole("button", { name: "Mua look này" });
   await trigger.click();
 
@@ -119,7 +119,7 @@ test("wheel and drag follow the reference motion", async ({ page }) => {
     if (message.type() === "error") consoleErrors.push(message.text());
   });
 
-  await page.goto("/vi/vn/lookbooks/atelier-local-01");
+  await page.goto("/vi/vn/lookbooks/in-between");
   const stage = page.locator("[data-active-look]");
   await expect(stage).toBeVisible();
   const box = await stage.boundingBox();
@@ -169,7 +169,7 @@ test("a published change is visible without recreating the server", async ({
   const headers = { Authorization: `JWT ${token}` };
 
   const lookup = await page.request.get(
-    "/api/lookbooks?where[slug][equals]=atelier-local-01&limit=1&depth=0",
+    "/api/lookbooks?where[slug][equals]=in-between&limit=1&depth=0",
     { headers }
   );
   const { docs } = (await lookup.json()) as {
@@ -179,9 +179,7 @@ test("a published change is visible without recreating the server", async ({
   const nextTitle = `${originalTitle} ${Date.now()}`;
 
   const heading = async () => {
-    const response = await page.request.get(
-      "/vi/vn/lookbooks/atelier-local-01"
-    );
+    const response = await page.request.get("/vi/vn/lookbooks/in-between");
     const html = await response.text();
     return /<h1[^>]*>([^<]*)</.exec(html)?.[1] ?? "";
   };
@@ -231,7 +229,10 @@ test("landing page embeds the runway lookbook in place of curated products", asy
   ).toHaveCount(0);
 
   await expect(
-    section.getByRole("heading", { level: 2, name: "Atelier Local 01" })
+    section.getByRole("heading", { level: 2, name: "IN BETWEEN" })
+  ).toBeVisible();
+  await expect(
+    section.getByText("Vẻ đẹp trong những điều vừa đủ")
   ).toBeVisible();
   await expect(
     section.getByRole("button", { name: "Mua look này" })
@@ -240,5 +241,38 @@ test("landing page embeds the runway lookbook in place of curated products", asy
   const link = section.getByRole("link", { name: "Mở trang lookbook" });
   await expect(link).toBeVisible();
   await link.click();
-  await expect(page).toHaveURL(/\/vi\/vn\/lookbooks\/atelier-local-01$/);
+  await expect(page).toHaveURL(/\/vi\/vn\/lookbooks\/in-between$/);
+
+  await page.goto("/en/vn");
+  const englishSection = page.locator(
+    "section[aria-labelledby='home-lookbooks-title']"
+  );
+  await expect(
+    englishSection.getByRole("heading", { level: 2, name: "IN BETWEEN" })
+  ).toBeVisible();
+  await expect(englishSection.getByText("Beauty in just enough")).toBeVisible();
+});
+
+test("lookbook search matches the collection name in both locales", async ({
+  page,
+}, testInfo) => {
+  test.skip(
+    testInfo.project.name !== "desktop-chrome",
+    "one locale-pair search check is enough"
+  );
+
+  await page.goto("/vi/vn/lookbooks");
+  await page
+    .getByPlaceholder("Tiêu đề, slug hoặc bộ sưu tập")
+    .fill("In Between");
+  await page.getByRole("button", { name: "Áp dụng" }).click();
+  await expect(page).toHaveURL(/[?&]q=In\+Between/);
+  await expect(
+    page.getByRole("link", { name: /IN BETWEEN/ }).first()
+  ).toBeVisible();
+
+  await page.goto("/en/vn/lookbooks?q=In%20Between");
+  await expect(
+    page.getByRole("link", { name: /IN BETWEEN/ }).first()
+  ).toBeVisible();
 });

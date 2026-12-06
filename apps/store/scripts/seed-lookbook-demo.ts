@@ -141,32 +141,53 @@ const assetReviews = mediaForReview.map((entry) => ({
   reviewedAt: new Date().toISOString(),
 }));
 
-const existing = await payload.find({
+const staleLookbooks = await payload.find({
   collection: "lookbooks",
-  where: { slug: { equals: "atelier-local-01" } },
-  limit: 1,
+  where: {
+    or: [
+      { slug: { equals: "in-between" } },
+      { slug: { equals: "atelier-local-01" } },
+    ],
+  },
+  limit: 10,
   depth: 0,
   overrideAccess: true,
 });
-if (existing.docs[0]) {
+for (const stale of staleLookbooks.docs) {
   await payload.delete({
     collection: "lookbooks",
-    id: existing.docs[0].id,
+    id: stale.id,
     overrideAccess: false,
     user,
   });
 }
 
+const lookData = lookKeys.map((lookKey, index) => ({
+  lookKey,
+  title: `Look 0${index + 1}`,
+  caption: "Synthetic local verification look",
+  modelImage: createdModels[index].id,
+  alt: `Model in synthetic local look ${index + 1}`,
+  editorialOnly: false,
+  products: [productIds[index * 2], productIds[index * 2 + 1]].map(
+    (productId) => ({
+      product: productId,
+      editorialImage: productCutouts.get(productId)!.id,
+    })
+  ),
+}));
+
 const lookbook = await payload.create({
   collection: "lookbooks",
   draft: true,
+  locale: "vi",
   overrideAccess: false,
   user,
   data: {
-    title: "Atelier Local 01",
-    slug: "atelier-local-01",
-    description:
-      "Local QA lookbook generated from licensed CMS media. Not for production.",
+    title: "IN BETWEEN",
+    slug: "in-between",
+    collectionRef: "pcol_01M921QR6MVCJ6EJ2JYCWNKNK2",
+    description: "Vẻ đẹp trong những điều vừa đủ",
     season: "SS27",
     campaignLabel: "Local verification",
     contentKind: "runway",
@@ -174,23 +195,10 @@ const lookbook = await payload.create({
     theme: "studio-light",
     presentation: { loop: true, preset: "runway-v1" },
     seo: {
-      title: "Atelier Local 01",
-      description: "Local QA lookbook for Runway and Studio.",
+      title: "IN BETWEEN",
+      description: "Vẻ đẹp trong những điều vừa đủ",
     },
-    looks: lookKeys.map((lookKey, index) => ({
-      lookKey,
-      title: `Look 0${index + 1}`,
-      caption: "Synthetic local verification look",
-      modelImage: createdModels[index].id,
-      alt: `Model in synthetic local look ${index + 1}`,
-      editorialOnly: false,
-      products: [productIds[index * 2], productIds[index * 2 + 1]].map(
-        (productId) => ({
-          product: productId,
-          editorialImage: productCutouts.get(productId)!.id,
-        })
-      ),
-    })),
+    looks: lookData,
     assetReviews,
     _status: "draft",
   } as never,
@@ -205,4 +213,25 @@ const published = await payload.update({
   data: { _status: "published" } as never,
 });
 console.log(`published lookbook ${published.id} status=${published._status}`);
+
+const createdLooks = (lookbook.looks ?? []) as { id: string }[];
+await payload.update({
+  collection: "lookbooks",
+  id: lookbook.id,
+  locale: "en",
+  overrideAccess: false,
+  user,
+  data: {
+    title: "IN BETWEEN",
+    description: "Beauty in just enough",
+    seo: {
+      title: "IN BETWEEN",
+      description: "Beauty in just enough",
+    },
+    looks: lookData.map((look, index) => ({
+      ...look,
+      id: createdLooks[index]?.id,
+    })),
+  } as never,
+});
 process.exit(0);

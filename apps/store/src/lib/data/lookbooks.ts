@@ -1,3 +1,4 @@
+import { listCollections } from "@lib/data/collections";
 import config from "@payload-config";
 import { cacheLife, cacheTag } from "next/cache";
 import { getPayload } from "payload";
@@ -66,20 +67,43 @@ export type LookbookIndexQuery = {
   archived?: boolean;
 };
 
-export const listLookbookIndex = async ({
+export type LookbookIndexResult = {
+  docs: LookbookIndexEntry[];
+  total: number;
+  totalPages: number;
+};
+
+type CachedLookbookIndexQuery = LookbookIndexQuery & {
+  collectionIds: string[];
+};
+
+const matchingCollectionIds = async (search: string): Promise<string[]> => {
+  try {
+    const { collections } = await listCollections({ limit: "100" });
+    const needle = search.toLowerCase();
+    return collections
+      .filter((collection) =>
+        `${collection.title} ${collection.handle}`
+          .toLowerCase()
+          .includes(needle)
+      )
+      .map((collection) => collection.id);
+  } catch {
+    return [];
+  }
+};
+
+const listLookbookIndexCached = async ({
   locale,
   page = 1,
   limit = 12,
   search,
   season,
   archived = false,
-}: LookbookIndexQuery): Promise<{
-  docs: LookbookIndexEntry[];
-  total: number;
-  totalPages: number;
-}> => {
+  collectionIds,
+}: CachedLookbookIndexQuery): Promise<LookbookIndexResult> => {
   "use cache";
-  cacheTag("lookbooks", "lookbooks-index");
+  cacheTag("lookbooks", "lookbooks-index", "collections");
   cacheLife("hours");
 
   const payload = await getPayload({ config });
@@ -93,9 +117,14 @@ export const listLookbookIndex = async ({
   };
   const filters = where.and as Record<string, unknown>[];
   if (search) {
-    filters.push({
-      or: [{ title: { like: search } }, { slug: { like: search } }],
-    });
+    const alternatives: Record<string, unknown>[] = [
+      { title: { like: search } },
+      { slug: { like: search } },
+    ];
+    if (collectionIds.length > 0) {
+      alternatives.push({ collectionRef: { in: collectionIds } });
+    }
+    filters.push({ or: alternatives });
   }
   if (season) {
     filters.push({ season: { equals: season } });
@@ -144,6 +173,14 @@ export const listLookbookIndex = async ({
     total: result.totalDocs,
     totalPages: result.totalPages,
   };
+};
+
+export const listLookbookIndex = async (
+  query: LookbookIndexQuery
+): Promise<LookbookIndexResult> => {
+  const search = query.search?.trim() || undefined;
+  const collectionIds = search ? await matchingCollectionIds(search) : [];
+  return listLookbookIndexCached({ ...query, search, collectionIds });
 };
 
 export type { EditorialLookbook, LookbookIndexEntry };

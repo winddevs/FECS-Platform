@@ -910,6 +910,14 @@
   margin-top: 44px;
 }
 
+.sf-lookbook-showcase-description {
+  max-width: 60ch;
+  margin: 16px auto 0;
+  color: var(--sf-ink-soft);
+  font-size: 15px;
+  line-height: 1.7;
+}
+
 /* Scroll reveal. Hidden only when scripting is on, so no-JS never sees blank. */
 @media (scripting: enabled) {
   .sf-reveal {

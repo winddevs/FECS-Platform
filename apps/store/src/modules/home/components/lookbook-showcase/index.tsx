@@ -1,3 +1,4 @@
+import { retrieveCollection } from "@lib/data/collections";
 import { getLookbookEditorial } from "@lib/data/lookbooks";
 import LocalizedClientLink from "@modules/common/components/localized-client-link";
 import { getTranslations } from "next-intl/server";
@@ -35,6 +36,10 @@ export default async function LookbookShowcase({
 
   const data = await resolveRunwayDTO(editorial, locale, countryCode);
   const path = `/lookbooks/${editorial.slug}`;
+  const collection = editorial.collectionRef
+    ? await retrieveCollection(editorial.collectionRef).catch(() => null)
+    : null;
+  const title = collection?.title ?? editorial.title;
 
   return (
     <section className="sf-section" aria-labelledby="home-lookbooks-title">
@@ -42,8 +47,13 @@ export default async function LookbookShowcase({
         <div className="sf-section-head">
           <p className="sf-eyebrow">{t("eyebrow")}</p>
           <h2 id="home-lookbooks-title" className="sf-section-title">
-            {editorial.title}
+            {title}
           </h2>
+          {editorial.description ? (
+            <p className="sf-lookbook-showcase-description">
+              {editorial.description}
+            </p>
+          ) : null}
         </div>
       </Reveal>
       <Reveal>

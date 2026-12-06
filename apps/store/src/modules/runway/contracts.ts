@@ -72,6 +72,7 @@ export type EditorialLookbook = {
   slug: string;
   title: string;
   description: string;
+  collectionRef: string | null;
   seoTitle: string | null;
   seoDescription: string | null;
   cover: PublicImage | null;

@@ -43,7 +43,7 @@ for (const viewport of viewports) {
       }).observe({ type: "layout-shift", buffered: true });
     });
 
-    await page.goto("/vi/vn/lookbooks/atelier-local-01");
+    await page.goto("/vi/vn/lookbooks/in-between");
     await page.waitForLoadState("networkidle");
     await page.waitForTimeout(750);
 
@@ -82,7 +82,7 @@ for (const viewport of cardViewports) {
       width: viewport.width,
       height: viewport.height,
     });
-    await page.goto("/vi/vn/lookbooks/atelier-local-01");
+    await page.goto("/vi/vn/lookbooks/in-between");
     await page.waitForLoadState("networkidle");
     await page.waitForTimeout(600);
 

@@ -133,6 +133,7 @@ export const toEditorialLookbook = async (
     slug,
     title: text(doc.title, slug),
     description: text(doc.description),
+    collectionRef: text(doc.collectionRef) || null,
     seoTitle: text((doc.seo as AnyRecord | undefined)?.title) || null,
     seoDescription:
       text((doc.seo as AnyRecord | undefined)?.description) || null,
@@ -167,6 +168,7 @@ export const findPublishedLookbook = async (
       slug: true,
       description: true,
       cover: true,
+      collectionRef: true,
       releaseMedia: true,
       theme: true,
       presentation: true,

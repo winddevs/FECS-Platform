@@ -253,12 +253,16 @@ export default async function importGoogleDriveProducts({
       throw new Error("No sales channel found.");
     }
     logger.info(`Using sales channel: ${channel.name} (${channel.id})`);
-    const [shippingProfile] = await fulfillmentModule.listShippingProfiles({
-      type: "default",
-    });
+    const shippingProfiles = await fulfillmentModule.listShippingProfiles({});
+    const shippingProfile =
+      shippingProfiles.find((profile) => profile.type === "default") ??
+      shippingProfiles[0];
     if (!shippingProfile) {
-      throw new Error("Default shipping profile not found.");
+      throw new Error("No shipping profile found.");
     }
+    logger.info(
+      `Using shipping profile: ${shippingProfile.name} (${shippingProfile.id})`
+    );
     const { data: stockLocations } = await query.graph({
       entity: "stock_location",
       fields: ["id", "name"],

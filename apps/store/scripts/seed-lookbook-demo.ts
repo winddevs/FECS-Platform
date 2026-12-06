@@ -1,9 +1,8 @@
 import "dotenv/config";
-import { writeFile } from "node:fs/promises";
+import { access } from "node:fs/promises";
 
 import config from "@payload-config";
 import { getPayload } from "payload";
-import sharp from "sharp";
 
 import { LOOKBOOK_MEDIA_POLICY_VERSION } from "../src/modules/lookbook-studio/contracts";
 
@@ -15,18 +14,10 @@ const user = await payload.findByID({
   overrideAccess: true,
 });
 
-const products = await payload.find({
-  collection: "products",
-  where: { id: { in: [7, 8, 10] } },
-  limit: 3,
-  depth: 0,
-  overrideAccess: true,
-});
-
 const sourceMedia = await payload.find({
   collection: "media",
-  where: { id: { in: [8, 9, 10, 12, 13, 15] } },
-  limit: 6,
+  where: { id: { in: [8, 9, 10, 12, 13, 15, 16, 17, 18] } },
+  limit: 9,
   depth: 0,
   overrideAccess: true,
 });
@@ -40,52 +31,32 @@ const sources = sourceMedia.docs as unknown as {
 }[];
 if (sources.length < 3) throw new Error("Expected local source media 8, 9, 10");
 
-const mask = Buffer.from(
-  `<svg width="1024" height="1536" xmlns="http://www.w3.org/2000/svg">
-    <ellipse cx="512" cy="210" rx="112" ry="142" fill="white"/>
-    <path d="M440 345 Q512 310 584 345 L650 690 L790 1270 Q512 1370 234 1270 L374 690 Z" fill="white"/>
-    <path d="M385 410 L160 930 Q150 980 205 990 L420 730 Z" fill="white"/>
-    <path d="M639 410 L864 930 Q874 980 819 990 L604 730 Z" fill="white"/>
-    <path d="M390 1240 L350 1480 L470 1480 L520 1040 Z" fill="white"/>
-    <path d="M634 1240 L674 1480 L554 1480 L504 1040 Z" fill="white"/>
-  </svg>`
-);
-
+// Real background-removed cutouts (alpha PNG), produced by the Rust cutout
+// engine and stored in the gitignored folder below. The seed deliberately does
+// not draw a fake silhouette mask: a hand-made mask leaves studio backdrop
+// around the model, which is not what a real cutout is. See
+// docs/lookbook-studio/README.md, "Tạo cutout cho dữ liệu mẫu".
+const cutoutDir =
+  process.env.LOOKBOOK_CUTOUT_DIR ?? `${process.cwd()}/.lookbook-fixtures`;
+const cutoutFiles = ["model-1.png", "model-2.png", "model-3.png"];
+for (const file of cutoutFiles) {
+  try {
+    await access(`${cutoutDir}/${file}`);
+  } catch {
+    throw new Error(
+      `Missing ${cutoutDir}/${file}. Generate it with the Rust /v1/cutout engine (docs/lookbook-studio/README.md).`
+    );
+  }
+}
 const createdModels: { id: number; updatedAt: string }[] = [];
-for (const [index, source] of sources
-  .filter((media) => [8, 9, 10].includes(media.id))
-  .entries()) {
-  const response = await fetch(source.url);
-  if (!response.ok) throw new Error(`Could not read ${source.url}`);
-  const photo = Buffer.from(await response.arrayBuffer());
-  const cutout = await sharp({
-    create: {
-      width: 1024,
-      height: 1536,
-      channels: 4,
-      background: { r: 0, g: 0, b: 0, alpha: 0 },
-    },
-  })
-    .composite([
-      {
-        input: await sharp(photo)
-          .resize(1024, 1536, { fit: "cover" })
-          .png()
-          .toBuffer(),
-      },
-      { input: mask, blend: "dest-in" },
-    ])
-    .png()
-    .toBuffer();
-  const filePath = `/tmp/lookbook-local-model-${index + 1}.png`;
-  await writeFile(filePath, cutout);
-
+for (let index = 0; index < 6; index += 1) {
+  const filePath = `${cutoutDir}/${cutoutFiles[index % cutoutFiles.length]}`;
   const media = await payload.create({
     collection: "media",
     overrideAccess: false,
     user,
     data: {
-      alt: `Local QA synthetic full-body cutout ${index + 1}`,
+      alt: `Local QA full-body cutout ${index + 1}`,
       watermarkProfile: "editorial",
     },
     filePath,
@@ -98,14 +69,48 @@ for (const [index, source] of sources
     `model ${index + 1}: media=${media.id} status=${media.protectionStatus}`
   );
 }
-
+// Product images for the rail: background-removed editorial cutouts, one Media
+// per product. The look references them through `editorialImage`, so the
+// catalogue photo (with its studio backdrop) is never shown in the rail.
+const uniqueProductIds = [...new Set([7, 8, 10, 11, 12, 13])];
+const productCutouts = new Map<number, { id: number; updatedAt: string }>();
+for (const productId of uniqueProductIds) {
+  const filePath = `${cutoutDir}/products/${productId}.png`;
+  try {
+    await access(filePath);
+  } catch {
+    throw new Error(
+      `Missing ${filePath}. Generate it with the Rust /v1/cutout engine (docs/lookbook-studio/README.md).`
+    );
+  }
+  const media = await payload.create({
+    collection: "media",
+    overrideAccess: false,
+    user,
+    data: {
+      alt: `Local QA product cutout ${productId}`,
+      watermarkProfile: "ecommerce",
+    },
+    filePath,
+  });
+  productCutouts.set(productId, {
+    id: Number(media.id),
+    updatedAt: String(media.updatedAt),
+  });
+  console.log(
+    `product ${productId}: media=${media.id} status=${media.protectionStatus}`
+  );
+}
 const cover = sources.find((media) => media.id === 9)!;
-const lookKeys = ["look-local-1", "look-local-2", "look-local-3"];
-const productIds = products.docs.map((product) => Number(product.id));
-const productMedia = products.docs.map((product) => ({
-  productId: Number(product.id),
-  thumbnailId: Number(product.thumbnail),
-}));
+const lookKeys = [
+  "look-local-1",
+  "look-local-2",
+  "look-local-3",
+  "look-local-4",
+  "look-local-5",
+  "look-local-6",
+];
+const productIds = [7, 8, 10, 11, 12, 13, 7, 8, 10, 11, 12, 13];
 const mediaForReview = [
   { role: "cover", mediaId: Number(cover.id), updatedAt: cover.updatedAt },
   ...createdModels.map((media, index) => ({
@@ -113,20 +118,19 @@ const mediaForReview = [
     mediaId: media.id,
     updatedAt: media.updatedAt,
   })),
-  ...productMedia.flatMap((entry) => {
-    const media = sources.find((item) => item.id === entry.thumbnailId);
-    return media
-      ? [
-          {
-            role: `product:${entry.productId}`,
-            mediaId: entry.thumbnailId,
-            updatedAt: media.updatedAt,
-          },
-        ]
-      : [];
-  }),
+  ...lookKeys.flatMap((lookKey, lookIndex) =>
+    [productIds[lookIndex * 2], productIds[lookIndex * 2 + 1]].map(
+      (productId) => {
+        const cutout = productCutouts.get(productId)!;
+        return {
+          role: `look:${lookKey}:product:${productId}`,
+          mediaId: cutout.id,
+          updatedAt: cutout.updatedAt,
+        };
+      }
+    )
+  ),
 ];
-
 const assetReviews = mediaForReview.map((entry) => ({
   role: entry.role,
   media: entry.mediaId,
@@ -180,11 +184,12 @@ const lookbook = await payload.create({
       modelImage: createdModels[index].id,
       alt: `Model in synthetic local look ${index + 1}`,
       editorialOnly: false,
-      products: [
-        {
-          product: productIds[index],
-        },
-      ],
+      products: [productIds[index * 2], productIds[index * 2 + 1]].map(
+        (productId) => ({
+          product: productId,
+          editorialImage: productCutouts.get(productId)!.id,
+        })
+      ),
     })),
     assetReviews,
     _status: "draft",

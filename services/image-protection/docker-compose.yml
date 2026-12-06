@@ -35,6 +35,8 @@ services:
       BIBAE_LOGO_PATH: /app/assets/logo.png
       BIBAE_WORK_DIR: /work
       BIBAE_DETECTOR_TIMEOUT_SECONDS: "${BIBAE_DETECTOR_TIMEOUT_SECONDS:-60}"
+      BIBAE_CUTOUT_ENABLED: "true"
+      BIBAE_CUTOUT_TIMEOUT_SECONDS: "${BIBAE_CUTOUT_TIMEOUT_SECONDS:-120}"
     volumes:
       - protection-work:/work
     ports:

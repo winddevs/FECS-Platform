@@ -4,56 +4,65 @@ import type {
   CollectionAfterDeleteHook,
 } from "payload";
 
-const paths = ["/[locale]/[countryCode]/lookbooks/[slug]", "/sitemap.xml"];
+import {
+  IMMEDIATE_EXPIRY,
+  requestRevalidation,
+  tagsForSlug,
+} from "@/modules/lookbook-studio/server/revalidation";
 
-const safeRevalidateTag = (tag: string): void => {
+const paths = [
+  "/[locale]/[countryCode]/lookbooks",
+  "/[locale]/[countryCode]/lookbooks/[slug]",
+  "/sitemap.xml",
+] as const;
+
+/**
+ * Invalidate lookbook caches after a content change.
+ *
+ * Inside the Next server this calls `revalidateTag` directly. In a CLI process
+ * (seed, backfill) Next has no cache to touch and throws, so the running server
+ * is asked to do it instead. Neither path may fail the save itself.
+ */
+const revalidate = async (slug?: string | null): Promise<void> => {
   try {
-    revalidateTag(tag, "max");
+    for (const tag of tagsForSlug(slug)) {
+      revalidateTag(tag, IMMEDIATE_EXPIRY);
+    }
+    for (const path of paths) {
+      revalidatePath(path, "page");
+    }
+    return;
   } catch {
-    // Payload can run from CLI/seed scripts where Next's static-generation
-    // store is unavailable. The content is saved; cache TTL remains bounded.
+    // Not inside a Next request: fall through to the server-side route.
+  }
+
+  const outcome = await requestRevalidation({ slug });
+  if (outcome === "failed") {
+    console.error(
+      "Lookbook cache could not be refreshed; it will update when the cache expires."
+    );
   }
 };
 
-const safeRevalidatePath = (path: string): void => {
-  try {
-    revalidatePath(path, "page");
-  } catch {
-    // See safeRevalidateTag.
-  }
-};
-
-const revalidate = (slug?: string | null): void => {
-  safeRevalidateTag("lookbooks");
-  safeRevalidateTag("lookbooks-sitemap");
-  if (slug) {
-    safeRevalidateTag(`lookbook:${slug}`);
-  }
-  for (const path of paths) {
-    safeRevalidatePath(path);
-  }
-  safeRevalidatePath("/[locale]/[countryCode]/lookbooks");
-};
-
-export const revalidateLookbookPublish: CollectionAfterChangeHook = ({
+export const revalidateLookbookPublish: CollectionAfterChangeHook = async ({
   doc,
   previousDoc,
 }) => {
-  revalidate(doc?.slug);
+  await revalidate(doc?.slug);
   if (previousDoc?.slug && previousDoc.slug !== doc?.slug) {
-    revalidate(previousDoc.slug);
+    await revalidate(previousDoc.slug);
   }
   return doc;
 };
 
-export const revalidateLookbookDelete: CollectionAfterDeleteHook = ({
+export const revalidateLookbookDelete: CollectionAfterDeleteHook = async ({
   doc,
 }) => {
-  revalidate(doc?.slug);
+  await revalidate(doc?.slug);
   return doc;
 };
 
 /** Called by Media/Product hooks because an asset or mapping changed. */
-export const revalidateLookbookDependencies = (): void => {
-  revalidate();
+export const revalidateLookbookDependencies = async (): Promise<void> => {
+  await revalidate();
 };

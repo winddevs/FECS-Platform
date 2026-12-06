@@ -102,7 +102,14 @@ export const getLookPlacement = (
 
   const looping = effectiveLoop(count, loop);
   let depth = index - position;
-  if (looping) {
+  if (looping && count >= 6) {
+    // Reference prototype: active at depth 0, the previous look exits at -1
+    // and every following look recedes to the left (1..N-1).
+    depth = mod(index - position + 1, count) - 1;
+  } else if (looping) {
+    // With fewer than six slots there is no invisible depth stop for the
+    // wrap seam. Keep the centered layout and fade the seam so no model
+    // teleports in front of the viewer.
     depth = mod(depth + count / 2, count) - count / 2;
   }
 

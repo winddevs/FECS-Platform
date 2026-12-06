@@ -3,8 +3,8 @@
   "lookbooks": "Lookbook",
   "carousel": "băng chuyền",
   "runwayLabel": "Runway {title}",
-  "instructions": "Dùng phím mũi tên trái và phải để đổi look. Nhấn Tab để tới liên kết sản phẩm và nút mua. Khi vùng Runway đang focus, cử chỉ ngang trên trackpad đổi look mà không chặn cuộn trang.",
-  "dragHint": "Kéo, vuốt hoặc dùng phím mũi tên",
+  "instructions": "Dùng phím mũi tên trái và phải để đổi look. Cuộn hoặc kéo để khám phá. Nhấn Tab để tới liên kết sản phẩm và nút mua.",
+  "dragHint": "Kéo hoặc cuộn để khám phá",
   "previousLook": "Look trước",
   "nextLook": "Look tiếp theo",
   "shopThisLook": "Mua look này",
@@ -32,5 +32,7 @@
   "previous": "Trước",
   "next": "Sau",
   "page": "Trang {page}/{total}",
-  "coverAlt": "Ảnh bìa {title}"
+  "coverAlt": "Ảnh bìa {title}",
+  "lookAnnouncement": "Look {index}/{total}: {title}",
+  "closePanel": "Đóng bảng"
 }

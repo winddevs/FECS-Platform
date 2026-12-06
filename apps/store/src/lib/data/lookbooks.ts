@@ -146,4 +146,4 @@ export const listLookbookIndex = async ({
   };
 };
 
-export type { EditorialLookbook };
+export type { EditorialLookbook, LookbookIndexEntry };

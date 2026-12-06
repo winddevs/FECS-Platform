@@ -54,6 +54,11 @@ class Settings:
     watermark_d2: int = 0
     watermark_ecc_bytes: int = 32
     watermark_color_mode: str = "rgb"
+    cutout_enabled: bool = False
+    cutout_binary: Path = Path("/usr/local/bin/biba-cutout")
+    cutout_model: Path = Path("/opt/biba/models/u2net_human_seg.onnx")
+    cutout_timeout_seconds: int = 120
+    cutout_max_pixels: int = 40_000_000
 
     def __post_init__(self) -> None:
         if not 0 <= self.watermark_d2 <= self.watermark_d1 <= 255:
@@ -130,6 +135,22 @@ class Settings:
             )
             .strip()
             .lower(),
+            cutout_enabled=_env_bool("BIBAE_CUTOUT_ENABLED", False),
+            cutout_binary=Path(
+                os.getenv("BIBAE_CUTOUT_BINARY", "/usr/local/bin/biba-cutout")
+            ),
+            cutout_model=Path(
+                os.getenv(
+                    "BIBAE_CUTOUT_MODEL",
+                    "/opt/biba/models/u2net_human_seg.onnx",
+                )
+            ),
+            cutout_timeout_seconds=_env_int(
+                "BIBAE_CUTOUT_TIMEOUT_SECONDS", 120, minimum=5
+            ),
+            cutout_max_pixels=_env_int(
+                "BIBAE_CUTOUT_MAX_PIXELS", 40_000_000, minimum=1_000_000
+            ),
         )
 
 

@@ -1,0 +1,12 @@
+[package]
+name = "biba-cutout"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.92"
+publish = false
+
+[dependencies]
+image = { version = "=0.25.9", default-features = false, features = ["jpeg", "png", "webp"] }
+ndarray = "=0.16.1"
+ort = { version = "=2.0.0-rc.15", default-features = false, features = ["std", "download-binaries", "copy-dylibs", "tls-rustls"] }
+thiserror = "=2.0.17"

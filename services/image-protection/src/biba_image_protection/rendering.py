@@ -85,16 +85,27 @@ def composite_logo(
     return base
 
 
+def _has_transparency(image: Image.Image) -> bool:
+    if image.mode in {"RGBA", "LA"}:
+        return image.getchannel("A").getextrema()[0] < 255
+    return image.mode == "P" and "transparency" in image.info
+
+
 def extend_canvas(
     image: Image.Image,
     logo: Image.Image,
     margin: int,
     background: Color = (255, 255, 255),
 ) -> Image.Image:
-    """Put the mark in a new border; zero pixels of the original are covered."""
+    """Put the mark in a new border; zero pixels of the original are covered.
 
+    A cutout (an image with real transparency) keeps a transparent border.
+    Flattening it onto an opaque colour would put a visible card behind the
+    subject on the storefront.
+    """
     output_size = (image.width, image.height + logo.height + margin * 2)
-    canvas = Image.new("RGBA", output_size, (*background, 255))
+    fill = (0, 0, 0, 0) if _has_transparency(image) else (*background, 255)
+    canvas = Image.new("RGBA", output_size, fill)
     canvas.alpha_composite(image.convert("RGBA"), (0, 0))
     x = max(0, (image.width - logo.width) // 2)
     y = image.height + margin

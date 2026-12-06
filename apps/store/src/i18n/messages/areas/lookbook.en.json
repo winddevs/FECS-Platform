@@ -3,8 +3,8 @@
   "lookbooks": "Lookbooks",
   "carousel": "carousel",
   "runwayLabel": "{title} runway",
-  "instructions": "Use the left and right arrow keys to change looks. Press Tab to reach product links and shopping controls. When focused, horizontal trackpad gestures change looks without blocking page scroll.",
-  "dragHint": "Drag, swipe or use arrow keys",
+  "instructions": "Use the left and right arrow keys to change looks. Scroll or drag to explore. Press Tab to reach product links and shopping controls.",
+  "dragHint": "Drag or scroll to explore",
   "previousLook": "Previous look",
   "nextLook": "Next look",
   "shopThisLook": "Shop this look",
@@ -32,5 +32,7 @@
   "previous": "Previous",
   "next": "Next",
   "page": "Page {page} of {total}",
-  "coverAlt": "{title} cover"
+  "coverAlt": "{title} cover",
+  "lookAnnouncement": "Look {index} of {total}: {title}",
+  "closePanel": "Close panel"
 }

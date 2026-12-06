@@ -45,6 +45,15 @@ describe("runway depth math", () => {
     assert.equal(halfway.blur, 0.75);
   });
 
+  it("uses the prototype asymmetric depth with six looks", () => {
+    // index.html: d = wrap(i - position + 1, N) - 1
+    assert.equal(getLookPlacement(0, 5, 6, true).depth, -1);
+    assert.equal(getLookPlacement(0, 4, 6, true).depth, 4);
+    assert.equal(getLookPlacement(0, 3, 6, true).depth, 3);
+    assert.equal(getLookPlacement(1, 0, 6, true).depth, -1);
+    assert.equal(getLookPlacement(0, 0, 6, true).depth, 0);
+  });
+
   it("fades exiting looks so three-look loops never show a teleport", () => {
     const atSeam = getLookPlacement(0.5, 2, 3, true);
     assert.equal(atSeam.alpha, 0);

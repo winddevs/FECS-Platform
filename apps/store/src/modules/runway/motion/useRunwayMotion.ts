@@ -1,11 +1,10 @@
 "use client";
 
 import {
-  type FocusEvent,
   type KeyboardEvent,
   type PointerEvent,
   type RefObject,
-  type WheelEvent,
+  type WheelEvent as ReactWheelEvent,
   useCallback,
   useEffect,
   useRef,
@@ -13,12 +12,14 @@ import {
 } from "react";
 
 import { RunwayController } from "./controller";
+import { clamp, mod } from "./depth";
 
 type MotionOptions = {
   count: number;
   loop: boolean;
   reducedMotion: boolean;
   stageRef: RefObject<HTMLElement | null>;
+  railRef?: RefObject<HTMLElement | null>;
   onFrame: (position: number) => void;
 };
 
@@ -27,7 +28,7 @@ type Gesture = {
   startX: number;
   startY: number;
   startTarget: number;
-  dragging: boolean;
+  distance: number;
 };
 
 const INTERACTIVE_SELECTOR =
@@ -38,6 +39,7 @@ export const useRunwayMotion = ({
   loop,
   reducedMotion,
   stageRef,
+  railRef,
   onFrame,
 }: MotionOptions) => {
   const controllerRef = useRef<RunwayController>(
@@ -47,10 +49,11 @@ export const useRunwayMotion = ({
   const lastFrameTimeRef = useRef<number | null>(null);
   const activeIndexRef = useRef(0);
   const onFrameRef = useRef(onFrame);
+  const onWheelRef = useRef<((event: WheelEvent) => void) | null>(null);
   const reducedMotionRef = useRef(reducedMotion);
   const visibleRef = useRef(true);
-  const activatedRef = useRef(false);
   const gestureRef = useRef<Gesture | null>(null);
+  const wheelTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const startRef = useRef<() => void>(() => undefined);
   const tickRef = useRef<(time: number) => void>(() => undefined);
   const [activeIndex, setActiveIndex] = useState(0);
@@ -190,8 +193,17 @@ export const useRunwayMotion = ({
     };
     document.addEventListener("visibilitychange", onVisibility);
 
+    const resizeObserver =
+      typeof ResizeObserver === "undefined"
+        ? null
+        : new ResizeObserver(() => {
+            onFrameRef.current(controllerRef.current.position);
+          });
+    resizeObserver?.observe(stage);
+
     return () => {
       observer.disconnect();
+      resizeObserver?.disconnect();
       document.removeEventListener("visibilitychange", onVisibility);
     };
   }, [stageRef]);
@@ -200,6 +212,9 @@ export const useRunwayMotion = ({
     () => () => {
       if (frameRef.current !== null) {
         cancelAnimationFrame(frameRef.current);
+      }
+      if (wheelTimerRef.current !== null) {
+        clearTimeout(wheelTimerRef.current);
       }
       gestureRef.current = null;
     },
@@ -210,13 +225,13 @@ export const useRunwayMotion = ({
     if (!event.isPrimary || event.button !== 0) return;
     const target = event.target as HTMLElement | null;
     if (target?.closest(INTERACTIVE_SELECTOR)) return;
-    activatedRef.current = true;
+    event.currentTarget.setPointerCapture(event.pointerId);
     gestureRef.current = {
       pointerId: event.pointerId,
       startX: event.clientX,
       startY: event.clientY,
       startTarget: controllerRef.current.target,
-      dragging: false,
+      distance: 0,
     };
   }, []);
 
@@ -226,23 +241,16 @@ export const useRunwayMotion = ({
       if (!gesture || gesture.pointerId !== event.pointerId) return;
 
       const dx = event.clientX - gesture.startX;
-      const dy = event.clientY - gesture.startY;
-      if (!gesture.dragging) {
-        if (Math.abs(dx) > 8 && Math.abs(dx) > Math.abs(dy)) {
-          gesture.dragging = true;
-          event.currentTarget.setPointerCapture(event.pointerId);
-        } else if (Math.abs(dy) > Math.abs(dx)) {
-          gestureRef.current = null;
-          return;
-        } else {
-          return;
-        }
-      }
-
+      gesture.distance = Math.max(
+        gesture.distance,
+        Math.abs(dx),
+        Math.abs(event.clientY - gesture.startY)
+      );
       event.preventDefault();
       const width = event.currentTarget.clientWidth || 1;
       const dragStep = Math.max(150, width * 0.2);
-      setTarget(gesture.startTarget - dx / dragStep);
+      // Match the prototype: dragging right advances to the next look.
+      setTarget(gesture.startTarget + dx / dragStep);
     },
     [setTarget]
   );
@@ -251,30 +259,74 @@ export const useRunwayMotion = ({
     (event: PointerEvent<HTMLElement>) => {
       const gesture = gestureRef.current;
       if (!gesture || gesture.pointerId !== event.pointerId) return;
-      if (gesture.dragging) {
-        setTarget(Math.round(controllerRef.current.target), false);
+      const controller = controllerRef.current;
+      const current = Math.round(controller.target);
+
+      if (event.type === "pointerup" && gesture.distance < 6 && count > 0) {
+        // A click on any visible model jumps forward to that model, matching
+        // the prototype's clickable runway.
+        const hit = document
+          .elementsFromPoint(event.clientX, event.clientY)
+          .map((element) => element.closest<HTMLElement>("[data-look-index]"))
+          .find(Boolean);
+        const index = hit ? Number(hit.dataset.lookIndex) : Number.NaN;
+        if (Number.isInteger(index) && index >= 0 && index < count) {
+          const delta = mod(index - mod(current, count), count);
+          setTarget(current + delta);
+        } else {
+          setTarget(current);
+        }
+      } else {
+        setTarget(current);
       }
+
       if (event.currentTarget.hasPointerCapture(event.pointerId)) {
         event.currentTarget.releasePointerCapture(event.pointerId);
       }
       gestureRef.current = null;
     },
-    [setTarget]
+    [count, setTarget]
   );
 
   const onWheel = useCallback(
-    (event: WheelEvent<HTMLElement>) => {
-      if (!activatedRef.current) return;
-      if (Math.abs(event.deltaX) <= Math.abs(event.deltaY)) return;
+    (event: ReactWheelEvent<HTMLElement>) => {
+      if (event.deltaX === 0 && event.deltaY === 0) return;
       event.preventDefault();
-      setTarget(controllerRef.current.target + event.deltaX / 250);
+      const delta = clamp(event.deltaY + event.deltaX, -120, 120) / 420;
+      setTarget(controllerRef.current.target + delta);
+      if (wheelTimerRef.current !== null) {
+        clearTimeout(wheelTimerRef.current);
+      }
+      wheelTimerRef.current = setTimeout(() => {
+        wheelTimerRef.current = null;
+        const controller = controllerRef.current;
+        controller.setTarget(Math.round(controller.target));
+        startRef.current();
+      }, 150);
     },
     [setTarget]
   );
 
+  onWheelRef.current = (event: WheelEvent) => {
+    onWheel(event as unknown as ReactWheelEvent<HTMLElement>);
+  };
+
+  useEffect(() => {
+    const listener = (event: WheelEvent) => {
+      onWheelRef.current?.(event);
+    };
+    const stage = stageRef.current;
+    const rail = railRef?.current;
+    stage?.addEventListener("wheel", listener, { passive: false });
+    rail?.addEventListener("wheel", listener, { passive: false });
+    return () => {
+      stage?.removeEventListener("wheel", listener);
+      rail?.removeEventListener("wheel", listener);
+    };
+  }, [railRef, stageRef]);
+
   const onKeyDown = useCallback(
     (event: KeyboardEvent<HTMLElement>) => {
-      activatedRef.current = true;
       if (event.key === "ArrowRight" || event.key === "ArrowDown") {
         event.preventDefault();
         next();
@@ -292,16 +344,6 @@ export const useRunwayMotion = ({
     [count, jumpTo, next, previous]
   );
 
-  const onFocus = useCallback(() => {
-    activatedRef.current = true;
-  }, []);
-
-  const onBlur = useCallback((event: FocusEvent<HTMLElement>) => {
-    if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
-      activatedRef.current = false;
-    }
-  }, []);
-
   return {
     activeIndex,
     isSettling,
@@ -310,17 +352,13 @@ export const useRunwayMotion = ({
     jumpTo,
     setTarget,
     finishImmediately,
-    activate: onFocus,
     handlers: {
       onPointerDown,
       onPointerMove,
       onPointerUp: endPointer,
       onPointerCancel: endPointer,
       onLostPointerCapture: endPointer,
-      onWheel,
       onKeyDown,
-      onFocus,
-      onBlur,
     },
   };
 };

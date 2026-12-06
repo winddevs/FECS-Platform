@@ -98,6 +98,12 @@ const nextConfig = {
     ignoreBuildErrors: process.env.NEXT_IGNORE_TYPE_ERRORS === "true",
   },
   images: {
+    // Local Docker test stacks serve MinIO on localhost. The container cannot
+    // fetch that URL through the Next optimizer (localhost is the container
+    // itself), so local-only stacks may bypass optimization and let the
+    // browser load the already-public derivative directly. Production never
+    // sets this flag.
+    unoptimized: process.env.NEXT_IMAGE_UNOPTIMIZED === "true",
     qualities: [50, 75],
     // Media file names are unique and never overwritten, so a resized copy
     // can be kept for 31 days instead of the 4 hour default.

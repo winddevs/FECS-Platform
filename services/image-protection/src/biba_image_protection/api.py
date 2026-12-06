@@ -17,6 +17,14 @@ from fastapi import Depends, FastAPI, File, Form, Header, UploadFile
 from fastapi.responses import JSONResponse, Response
 from pydantic import BaseModel, Field, model_validator
 
+from .cutout import (
+    CliCutoutEngine,
+    CutoutEngine,
+    CutoutInputError,
+    CutoutProcessError,
+    CutoutTimeoutError,
+    CutoutUnavailableError,
+)
 from .detector import DisabledDetector, ImageSorceryMCPDetector, RegionDetector
 from .engine import (
     ImageProtectionEngine,
@@ -160,6 +168,11 @@ def get_detector() -> RegionDetector:
 @lru_cache(maxsize=1)
 def get_engine() -> ImageProtectionEngine:
     return ImageProtectionEngine(get_settings(), get_detector())
+
+
+@lru_cache(maxsize=1)
+def get_cutout_engine() -> CutoutEngine:
+    return CliCutoutEngine(get_settings())
 
 
 def require_api_key(
@@ -308,6 +321,26 @@ def create_app() -> FastAPI:
     async def protection_error(_request: object, exc: ProtectionError) -> JSONResponse:
         return _error(422, str(exc))
 
+    @app.exception_handler(CutoutUnavailableError)
+    async def cutout_unavailable(
+        _request: object, _exc: CutoutUnavailableError
+    ) -> JSONResponse:
+        return _error(503, "Automatic cutout is not available")
+
+    @app.exception_handler(CutoutInputError)
+    async def cutout_input(_request: object, exc: CutoutInputError) -> JSONResponse:
+        return _error(422, str(exc))
+
+    @app.exception_handler(CutoutTimeoutError)
+    async def cutout_timeout(
+        _request: object, _exc: CutoutTimeoutError
+    ) -> JSONResponse:
+        return _error(504, "Automatic cutout timed out")
+
+    @app.exception_handler(CutoutProcessError)
+    async def cutout_failed(_request: object, _exc: CutoutProcessError) -> JSONResponse:
+        return _error(500, "Automatic cutout failed")
+
     @app.get("/healthz")
     async def healthz(
         engine: Annotated[ImageProtectionEngine, Depends(get_engine)],
@@ -319,6 +352,10 @@ def create_app() -> FastAPI:
             "profiles": sorted(PROFILES),
             "invisible_watermark": settings.invisible_watermark,
             "custom_logo": engine.logo_renderer.is_custom,
+            "cutout_enabled": settings.cutout_enabled,
+            "cutout_available": (
+                settings.cutout_enabled and get_cutout_engine().available
+            ),
         }
 
     @app.get("/v1/profiles")
@@ -334,6 +371,43 @@ def create_app() -> FastAPI:
         if manifest is None:
             return _error(404, "Manifest not found")
         return JSONResponse(manifest, headers={"Cache-Control": "no-store"})
+
+    @app.post("/v1/cutout")
+    async def cutout(
+        file: Annotated[UploadFile, File()],
+        cutout_engine: Annotated[CutoutEngine, Depends(get_cutout_engine)],
+        settings: Annotated[Settings, Depends(get_settings)],
+        _auth: Annotated[None, Depends(require_api_key)],
+    ) -> Response:
+        if not settings.cutout_enabled:
+            return _error(503, "Automatic cutout is disabled")
+        if not cutout_engine.available:
+            return _error(503, "Automatic cutout is not available")
+
+        data = await file.read(settings.max_upload_bytes + 1)
+        if not data:
+            return _error(400, "file is empty")
+        if len(data) > settings.max_upload_bytes:
+            raise ImageTooLargeError(
+                f"Image is larger than {settings.max_upload_bytes} bytes"
+            )
+
+        result = await cutout_engine.remove_background(data)
+        safe_name = (
+            _SAFE_FILENAME.sub("-", file.filename or "image").strip(".-")[:180]
+            or "image"
+        )
+        return Response(
+            content=result.image_bytes,
+            media_type="image/png",
+            headers={
+                "Content-Disposition": f'attachment; filename="{safe_name}-cutout.png"',
+                "X-BIBAE-Cutout-Model": result.model,
+                "X-BIBAE-Cutout-Width": str(result.width),
+                "X-BIBAE-Cutout-Height": str(result.height),
+                "Cache-Control": "no-store",
+            },
+        )
 
     @app.post("/v1/protect")
     async def protect(

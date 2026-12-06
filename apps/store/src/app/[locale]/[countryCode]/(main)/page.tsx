@@ -37,7 +37,7 @@ export default async function Home(props: {
         code={buildWebSiteJsonLd({ locale, countryCode })}
       />
       <Suspense fallback={<HomeFallback />}>
-        <HomeContent countryCode={countryCode} />
+        <HomeContent countryCode={countryCode} locale={locale} />
       </Suspense>
     </>
   );

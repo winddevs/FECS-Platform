@@ -68,42 +68,7 @@ export default async function LookbookPage({ params }: Args) {
 
   return (
     <main>
-      <header
-        style={{
-          width: "min(100% - 2rem, 1600px)",
-          margin: "0 auto",
-          padding: "clamp(1rem, 3vw, 3rem) 0 1.5rem",
-        }}
-      >
-        <p
-          style={{
-            margin: "0 0 0.5rem",
-            fontSize: "0.75rem",
-            letterSpacing: "0.16em",
-            textTransform: "uppercase",
-            opacity: 0.7,
-          }}
-        >
-          Lookbook
-        </p>
-        <h1
-          style={{
-            margin: 0,
-            fontSize: "clamp(2rem, 5vw, 5rem)",
-            fontWeight: 400,
-            letterSpacing: "-0.04em",
-            lineHeight: 0.98,
-          }}
-        >
-          {editorial.title}
-        </h1>
-        {editorial.description ? (
-          <p style={{ maxWidth: "62ch", lineHeight: 1.7, opacity: 0.75 }}>
-            {editorial.description}
-          </p>
-        ) : null}
-      </header>
-      <RunwayExperience data={data} />
+      <RunwayExperience data={data} variant="page" />
       <JsonLd
         id="lookbook-breadcrumbs"
         code={buildBreadcrumbJsonLd([

@@ -2,6 +2,7 @@
 
 import { addToCart } from "@lib/data/cart";
 import { useTranslations } from "next-intl";
+import type { Ref } from "react";
 import { useMemo, useState } from "react";
 
 import { PayloadImage } from "@/components/PayloadImage";
@@ -10,8 +11,15 @@ import type { RunwayProduct, RunwayVariant } from "../contracts";
 
 import styles from "../runway.module.css";
 
-type ProductCardProps = {
+export type RailProduct = {
+  key: string;
+  lookIndex: number;
   product: RunwayProduct;
+};
+
+type ProductCardProps = {
+  item: RailProduct;
+  index: number;
   countryCode: string;
   commerceDisabled: boolean;
 };
@@ -47,11 +55,13 @@ const findVariant = (
 };
 
 export const RunwayProductCard = ({
-  product,
+  item,
+  index,
   countryCode,
   commerceDisabled,
 }: ProductCardProps) => {
   const t = useTranslations("lookbook");
+  const { product } = item;
   const hintedVariant = product.variants.find(
     (variant) => variant.id === product.variantHint
   );
@@ -104,79 +114,105 @@ export const RunwayProductCard = ({
     return t("addToCart");
   })();
 
-  return (
-    <article className={styles.product}>
-      {product.image ? (
-        <PayloadImage
-          src={product.image.src}
-          alt={product.image.alt}
-          width={product.image.width}
-          height={product.image.height}
-          sizes="72px"
-          className={styles.productImage}
-        />
-      ) : (
-        <div className={styles.productImageEmpty} aria-hidden="true" />
-      )}
-      <div className={styles.productBody}>
-        <a className={styles.productLink} href={product.href}>
-          {product.title}
-        </a>
-        {priceLabel ? <p className={styles.price}>{priceLabel}</p> : null}
+  const needsChoice = product.variants.length > 1;
 
-        {product.options.length > 0 ? (
-          <div className={styles.options}>
-            {product.options.map((option) => (
-              <label className={styles.optionLabel} key={option.id}>
-                <span>{option.title}</span>
-                <select
-                  className={styles.select}
-                  value={selected[option.id] ?? ""}
-                  onChange={(event) =>
-                    changeOption(option.id, event.target.value)
-                  }
-                  disabled={isAdding || commerceDisabled}
+  const valueUnavailable = (optionId: string, value: string): boolean => {
+    const matching = product.variants.filter((variant) =>
+      variant.options.some(
+        (option) => option.optionId === optionId && option.value === value
+      )
+    );
+    return (
+      matching.length > 0 &&
+      matching.every((variant) => variant.availability === "unavailable")
+    );
+  };
+
+  return (
+    <article
+      className={styles.product}
+      data-card-index={index}
+      data-look-index={item.lookIndex}
+    >
+      <div className={styles.productMedia}>
+        {product.image ? (
+          <PayloadImage
+            src={product.image.src}
+            alt={product.image.alt}
+            width={product.image.width}
+            height={product.image.height}
+            sizes="(max-width: 820px) 60vw, 22vw"
+            className={styles.productImage}
+          />
+        ) : (
+          <div className={styles.productImageEmpty} aria-hidden="true" />
+        )}
+      </div>
+      <div className={styles.productMeta}>
+        <div className={styles.productText}>
+          <a className={styles.productLink} href={product.href}>
+            {product.title}
+          </a>
+          {priceLabel ? <p className={styles.price}>{priceLabel}</p> : null}
+          {needsChoice && product.options.length > 0 ? (
+            <div className={styles.options}>
+              {product.options.map((option) => (
+                <div
+                  className={styles.chips}
+                  key={option.id}
+                  role="group"
                   aria-label={t("chooseOption", { option: option.title })}
                 >
-                  <option value="">{t("selectOption")}</option>
                   {option.values.map((value) => (
-                    <option key={value} value={value}>
+                    <button
+                      type="button"
+                      aria-pressed={selected[option.id] === value}
+                      className={styles.chip}
+                      key={value}
+                      onClick={() => changeOption(option.id, value)}
+                      disabled={
+                        isAdding ||
+                        commerceDisabled ||
+                        valueUnavailable(option.id, value)
+                      }
+                    >
                       {value}
-                    </option>
+                    </button>
                   ))}
-                </select>
-              </label>
-            ))}
-          </div>
-        ) : null}
-
+                </div>
+              ))}
+            </div>
+          ) : null}
+        </div>
+        {commerceDisabled ? null : (
+          <button
+            type="button"
+            className={styles.addButton}
+            onClick={handleAdd}
+            disabled={!canAdd}
+            aria-busy={isAdding}
+            aria-label={buttonLabel}
+            title={buttonLabel}
+          >
+            {isAdding ? "…" : "+"}
+          </button>
+        )}
         {commerceDisabled ? (
           <p className={styles.status}>{t("commerceUnavailable")}</p>
         ) : (
-          <>
-            <button
-              type="button"
-              className={styles.addButton}
-              onClick={handleAdd}
-              disabled={!canAdd}
-              aria-busy={isAdding}
-            >
-              {buttonLabel}
-            </button>
-            <p
-              className={`${styles.status} ${
-                status === "error" ? styles.statusError : ""
-              }`}
-              role={status === "error" ? "alert" : "status"}
-              aria-live="polite"
-            >
-              {status === "added"
-                ? t("added")
-                : status === "error"
-                  ? t("addError")
-                  : ""}
-            </p>
-          </>
+          <p
+            className={`${styles.status} ${
+              status === "error" ? styles.statusError : ""
+            }`}
+            role={status === "error" ? "alert" : "status"}
+            aria-live="polite"
+          >
+            {status === "added"
+              ? t("added")
+              : status === "error"
+                ? t("addError")
+                : ""}
+          </p>
         )}
       </div>
     </article>
@@ -184,27 +220,38 @@ export const RunwayProductCard = ({
 };
 
 export const ShopLookPanel = ({
-  products,
+  id,
+  items,
   countryCode,
   commerceDisabled,
+  ref,
 }: {
-  products: RunwayProduct[];
+  id?: string;
+  items: RailProduct[];
   countryCode: string;
   commerceDisabled: boolean;
+  ref?: Ref<HTMLElement>;
 }) => {
   const t = useTranslations("lookbook");
 
   return (
-    <aside className={styles.rail} aria-label={t("shopThisLook")}>
+    <aside
+      ref={ref}
+      id={id}
+      className={styles.rail}
+      aria-label={t("shopThisLook")}
+      tabIndex={-1}
+    >
       <h2 className={styles.railTitle}>{t("shopThisLook")}</h2>
-      {products.length === 0 ? (
+      {items.length === 0 ? (
         <p className={styles.empty}>{t("editorialLook")}</p>
       ) : (
         <div className={styles.productList}>
-          {products.map((product) => (
+          {items.map((item, index) => (
             <RunwayProductCard
-              key={product.id}
-              product={product}
+              key={item.key}
+              item={item}
+              index={index}
               countryCode={countryCode}
               commerceDisabled={commerceDisabled}
             />

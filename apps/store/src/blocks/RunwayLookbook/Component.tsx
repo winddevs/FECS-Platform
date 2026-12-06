@@ -59,7 +59,7 @@ export const RunwayLookbookBlock = async ({
         </h2>
         {editorial.description ? <p>{editorial.description}</p> : null}
       </header>
-      <RunwayExperience data={data} />
+      <RunwayExperience data={data} variant="embedded" />
       {presentation === "full" ? (
         <p style={{ marginTop: "1rem" }}>
           <a href={path}>{ctaLabel || editorial.title}</a>

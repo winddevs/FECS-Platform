@@ -298,7 +298,7 @@ export const Products: CollectionConfig = {
     afterChange: [
       async ({ doc, req, operation, previousDoc }) => {
         if (isMedusaRequestFrom(req)) {
-          revalidateLookbookDependencies();
+          await revalidateLookbookDependencies();
           return doc;
         }
 
@@ -333,7 +333,7 @@ export const Products: CollectionConfig = {
           }
         }
 
-        revalidateLookbookDependencies();
+        await revalidateLookbookDependencies();
         return doc;
       },
     ],

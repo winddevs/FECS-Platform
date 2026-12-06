@@ -27,13 +27,9 @@
     "three": "Hiện đại",
     "four": "Cho mỗi ngày"
   },
-  "trending": {
-    "eyebrow": "Xu hướng",
-    "title": "Gợi ý chọn lọc",
-    "latest": "Hàng mới về",
-    "scrollBack": "Cuộn lùi",
-    "scrollForward": "Cuộn tiếp",
-    "tabsLabel": "Nhóm sản phẩm"
+  "lookbooks": {
+    "eyebrow": "Lookbook",
+    "openLookbook": "Mở trang lookbook"
   },
   "categories": {
     "eyebrow": "Mua theo danh mục",

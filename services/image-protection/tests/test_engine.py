@@ -299,3 +299,55 @@ def test_manifest_contains_perceptual_fingerprints(
     assert fingerprint["algorithm"] == "dhash-64"
     assert len(fingerprint["source"]) == 16
     assert len(fingerprint["protected"]) == 16
+
+
+def _transparent_cutout_bytes() -> bytes:
+    """A full-body style cutout: opaque subject, fully transparent surroundings."""
+    image = Image.new("RGBA", (1600, 2048), (0, 0, 0, 0))
+    subject = Image.new("RGBA", (500, 1700), (40, 44, 52, 255))
+    image.paste(subject, (550, 180))
+    buffer = io.BytesIO()
+    image.save(buffer, format="PNG")
+    return buffer.getvalue()
+
+
+def test_extended_canvas_keeps_cutouts_transparent(settings) -> None:
+    """Regression: the fallback used to flatten a cutout onto opaque white.
+
+    That produced a white card behind the model on the storefront. Alpha must
+    survive both in the original area and in the added border.
+    """
+    engine = ImageProtectionEngine(settings, DisabledDetector())
+    result = asyncio.run(
+        engine.protect(
+            _transparent_cutout_bytes(),
+            "cutout.png",
+            ProtectOptions(profile_id="editorial"),
+        )
+    )
+    assert result.manifest["visible"]["mode"] == "extended-canvas"
+    output = Image.open(io.BytesIO(result.image_bytes)).convert("RGBA")
+    # Original area: a corner far from the subject is still fully transparent.
+    assert output.getpixel((10, 10))[3] == 0
+    assert output.getpixel((output.width - 10, 2048 - 10))[3] == 0
+    # Added border: only the faint logo may be visible; the rest stays clear.
+    border_alpha = np.asarray(output.getchannel("A"))[2048:, :]
+    assert border_alpha.size > 0
+    assert (border_alpha == 0).mean() > 0.9
+    assert int(border_alpha.max()) < 128
+
+
+def test_extended_canvas_still_uses_white_border_for_opaque_photos(
+    settings, synthetic_image_bytes: bytes
+) -> None:
+    engine = ImageProtectionEngine(settings, DisabledDetector())
+    result = asyncio.run(
+        engine.protect(
+            synthetic_image_bytes,
+            "studio.jpg",
+            ProtectOptions(profile_id="ecommerce"),
+        )
+    )
+    output = Image.open(io.BytesIO(result.image_bytes)).convert("RGBA")
+    assert result.manifest["visible"]["mode"] == "extended-canvas"
+    assert output.getpixel((5, output.height - 5))[3] == 255

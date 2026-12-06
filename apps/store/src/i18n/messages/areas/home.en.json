@@ -27,13 +27,9 @@
     "three": "Modern living",
     "four": "Every day"
   },
-  "trending": {
-    "eyebrow": "Trending now",
-    "title": "Curated edits",
-    "latest": "New arrivals",
-    "scrollBack": "Scroll back",
-    "scrollForward": "Scroll forward",
-    "tabsLabel": "Product groups"
+  "lookbooks": {
+    "eyebrow": "Lookbook",
+    "openLookbook": "Open lookbook"
   },
   "categories": {
     "eyebrow": "Shop by category",

@@ -7,6 +7,7 @@ import {
   paymentInfoMap,
 } from "@lib/constants";
 import { initiatePaymentSession } from "@lib/data/cart";
+import { useErrorMessage } from "@lib/hooks/use-error-message";
 import { CheckCircleSolid, CreditCard } from "@medusajs/icons";
 import { Button, Container, Heading, Text, clx } from "@medusajs/ui";
 import ErrorMessage from "@modules/checkout/components/error-message";
@@ -34,6 +35,7 @@ const Payment = ({
 }) => {
   const t = useTranslations("checkout");
   const tProviders = useTranslations("checkout.payment.providers");
+  const errorMessage = useErrorMessage();
   const { locale, countryCode } = useParams<{
     locale: string;
     countryCode: string;
@@ -126,7 +128,7 @@ const Payment = ({
         );
       }
     } catch (err: any) {
-      setError(err.message);
+      setError(errorMessage(err));
     } finally {
       setIsLoading(false);
     }

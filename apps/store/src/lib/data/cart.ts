@@ -11,7 +11,7 @@ import {
   readAddress,
   readText,
 } from "@lib/util/form-input";
-import medusaError, { AppError } from "@lib/util/medusa-error";
+import medusaError, { AppError, getErrorCode } from "@lib/util/medusa-error";
 import { HttpTypes } from "@medusajs/types";
 import { getLocale, getTranslations } from "next-intl/server";
 import { revalidateTag } from "next/cache";
@@ -388,8 +388,9 @@ export async function submitPromotionForm(
   }
   try {
     await applyPromotions([code]);
-  } catch (e: any) {
-    return e.message;
+  } catch (e: unknown) {
+    const tErrors = await getTranslations("errors");
+    return tErrors(getErrorCode(e));
   }
 }
 
@@ -436,8 +437,9 @@ export async function setAddresses(currentState: unknown, formData: FormData) {
       billing_address: { ...billing, address_2: "" },
     });
     nextCountry = shipping.country_code;
-  } catch (e: any) {
-    return e.message;
+  } catch (e: unknown) {
+    const tErrors = await getTranslations("errors");
+    return tErrors(getErrorCode(e));
   }
 
   // Built only from validated parts (two letters + a supported locale).

@@ -2,6 +2,7 @@
 
 import { isManual, isPayos, isStripe } from "@lib/constants";
 import { initiatePaymentSession, placeOrder } from "@lib/data/cart";
+import { useErrorMessage } from "@lib/hooks/use-error-message";
 import { isPayosCheckoutUrl } from "@lib/util/payos";
 import { HttpTypes } from "@medusajs/types";
 import { Button } from "@medusajs/ui";
@@ -87,6 +88,7 @@ const PayosPaymentButton = ({
   countryCode: string;
 }) => {
   const t = useTranslations("checkout.payos");
+  const toErrorMessage = useErrorMessage();
   const [submitting, setSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
@@ -107,12 +109,14 @@ const PayosPaymentButton = ({
         (session) => session.provider_id === providerId
       )?.data?.checkout_url;
       if (!isPayosCheckoutUrl(checkoutUrl)) {
-        throw new Error(t("linkFailed"));
+        setErrorMessage(t("linkFailed"));
+        setSubmitting(false);
+        return;
       }
       // Stay in the loading state: the browser is leaving this page.
       window.location.assign(checkoutUrl);
     } catch (err) {
-      setErrorMessage(err instanceof Error ? err.message : t("linkFailed"));
+      setErrorMessage(toErrorMessage(err));
       setSubmitting(false);
     }
   };
@@ -149,13 +153,14 @@ const StripePaymentButton = ({
   locale: string;
 }) => {
   const t = useTranslations("checkout.review");
+  const toErrorMessage = useErrorMessage();
   const [submitting, setSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   const onPaymentCompleted = async () => {
     await placeOrder(locale)
       .catch((err) => {
-        setErrorMessage(err.message);
+        setErrorMessage(toErrorMessage(err));
       })
       .finally(() => {
         setSubmitting(false);
@@ -255,13 +260,14 @@ const ManualTestPaymentButton = ({
   locale: string;
 }) => {
   const t = useTranslations("checkout.review");
+  const toErrorMessage = useErrorMessage();
   const [submitting, setSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   const onPaymentCompleted = async () => {
     await placeOrder(locale)
       .catch((err) => {
-        setErrorMessage(err.message);
+        setErrorMessage(toErrorMessage(err));
       })
       .finally(() => {
         setSubmitting(false);

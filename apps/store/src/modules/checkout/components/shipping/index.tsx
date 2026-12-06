@@ -3,6 +3,7 @@
 import { RadioGroup, Radio } from "@headlessui/react";
 import { setShippingMethod } from "@lib/data/cart";
 import { calculatePriceForShippingOption } from "@lib/data/fulfillment";
+import { useErrorMessage } from "@lib/hooks/use-error-message";
 import { convertToLocale } from "@lib/util/money";
 import { CheckCircleSolid, Loader } from "@medusajs/icons";
 import { HttpTypes } from "@medusajs/types";
@@ -61,6 +62,7 @@ const Shipping: React.FC<ShippingProps> = ({
   availableShippingMethods,
 }) => {
   const t = useTranslations("checkout");
+  const errorMessage = useErrorMessage();
   const locale = useLocale();
   const [isLoading, setIsLoading] = useState(false);
   const [isLoadingPrices, setIsLoadingPrices] = useState(true);
@@ -156,7 +158,7 @@ const Shipping: React.FC<ShippingProps> = ({
       .catch((err) => {
         setShippingMethodId(currentId);
 
-        setError(err.message);
+        setError(errorMessage(err));
       })
       .finally(() => {
         setIsLoading(false);

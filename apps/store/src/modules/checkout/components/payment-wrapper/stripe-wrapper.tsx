@@ -3,6 +3,7 @@
 import { HttpTypes } from "@medusajs/types";
 import { Elements } from "@stripe/react-stripe-js";
 import { Stripe, StripeElementsOptions } from "@stripe/stripe-js";
+import { useLocale } from "next-intl";
 import { createContext } from "react";
 
 type StripeWrapperProps = {
@@ -20,7 +21,10 @@ const StripeWrapper: React.FC<StripeWrapperProps> = ({
   stripePromise,
   children,
 }) => {
+  const locale = useLocale();
   const options: StripeElementsOptions = {
+    // Card form labels and Stripe error messages follow the storefront language.
+    locale: locale === "vi" ? "vi" : "en",
     clientSecret: paymentSession!.data?.client_secret as string | undefined,
   };
 

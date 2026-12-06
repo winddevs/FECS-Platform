@@ -1,6 +1,7 @@
 "use client";
 
 import { updateLineItem } from "@lib/data/cart";
+import { useErrorMessage } from "@lib/hooks/use-error-message";
 import { HttpTypes } from "@medusajs/types";
 import { Table, Text, clx } from "@medusajs/ui";
 import CartItemSelect from "@modules/cart/components/cart-item-select";
@@ -23,6 +24,7 @@ type ItemProps = {
 
 const Item = ({ item, type = "full", currencyCode }: ItemProps) => {
   const t = useTranslations("cart.select");
+  const errorMessage = useErrorMessage();
   const [updating, setUpdating] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -35,7 +37,7 @@ const Item = ({ item, type = "full", currencyCode }: ItemProps) => {
       quantity,
     })
       .catch((err) => {
-        setError(err.message);
+        setError(errorMessage(err));
       })
       .finally(() => {
         setUpdating(false);

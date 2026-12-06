@@ -2,10 +2,17 @@
 
 import { sdk } from "@lib/config";
 import { LIMITS, isSafeToken, readText } from "@lib/util/form-input";
-import medusaError, { AppError } from "@lib/util/medusa-error";
+import medusaError, { AppError, getErrorCode } from "@lib/util/medusa-error";
 import { HttpTypes } from "@medusajs/types";
+import { getTranslations } from "next-intl/server";
 
 import { getAuthHeaders, getCacheOptions } from "./cookies";
+
+/** Result for a failed transfer call: a sentence in the current language. */
+const transferFailure = async (err: unknown) => {
+  const t = await getTranslations("errors");
+  return { success: false, error: t(getErrorCode(err)), order: null };
+};
 
 export const retrieveOrder = async (id: string) => {
   // `id` comes from the URL and is placed in the backend request path.
@@ -98,7 +105,7 @@ export const createTransferRequest = async (
       headers
     )
     .then(({ order }) => ({ success: true, error: null, order }))
-    .catch((err) => ({ success: false, error: err.message, order: null }));
+    .catch(transferFailure);
 };
 
 export const acceptTransferRequest = async (id: string, token: string) => {
@@ -107,7 +114,7 @@ export const acceptTransferRequest = async (id: string, token: string) => {
   return await sdk.store.order
     .acceptTransfer(id, { token }, {}, headers)
     .then(({ order }) => ({ success: true, error: null, order }))
-    .catch((err) => ({ success: false, error: err.message, order: null }));
+    .catch(transferFailure);
 };
 
 export const declineTransferRequest = async (id: string, token: string) => {
@@ -116,5 +123,5 @@ export const declineTransferRequest = async (id: string, token: string) => {
   return await sdk.store.order
     .declineTransfer(id, { token }, {}, headers)
     .then(({ order }) => ({ success: true, error: null, order }))
-    .catch((err) => ({ success: false, error: err.message, order: null }));
+    .catch(transferFailure);
 };

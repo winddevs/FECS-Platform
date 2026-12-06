@@ -57,6 +57,31 @@ export const errorCodeFromStatus = (status?: number): AppErrorCode => {
   return "generic";
 };
 
+const isAppErrorCode = (value: unknown): value is AppErrorCode =>
+  typeof value === "string" &&
+  (APP_ERROR_CODES as readonly string[]).includes(value);
+
+/**
+ * Best-effort error code for any thrown value, so UI can show the localized
+ * `errors.<code>` sentence instead of a raw English message. Falls back to
+ * "generic" when nothing identifies the error.
+ */
+export const getErrorCode = (error: unknown): AppErrorCode => {
+  if (error instanceof AppError) {
+    return error.code;
+  }
+  if (typeof error === "object" && error !== null) {
+    const { code, status } = error as { code?: unknown; status?: unknown };
+    if (isAppErrorCode(code)) {
+      return code;
+    }
+    if (typeof status === "number") {
+      return errorCodeFromStatus(status);
+    }
+  }
+  return "generic";
+};
+
 type MedusaErrorLike = {
   status?: number;
   statusText?: string;

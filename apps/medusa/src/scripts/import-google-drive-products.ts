@@ -246,12 +246,13 @@ export default async function importGoogleDriveProducts({
       }
     };
 
-    const [channel] = await salesChannelModule.listSalesChannels({
-      name: "Webshop",
-    });
+    const channels = await salesChannelModule.listSalesChannels({});
+    const channel =
+      channels.find((item) => item.name === "Webshop") ?? channels[0];
     if (!channel) {
-      throw new Error("Sales channel 'Webshop' not found.");
+      throw new Error("No sales channel found.");
     }
+    logger.info(`Using sales channel: ${channel.name} (${channel.id})`);
     const [shippingProfile] = await fulfillmentModule.listShippingProfiles({
       type: "default",
     });

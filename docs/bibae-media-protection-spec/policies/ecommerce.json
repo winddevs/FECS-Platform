@@ -1,0 +1,44 @@
+{
+  "schema_version": 1,
+  "profile": "ecommerce",
+  "visible": {
+    "enabled": true,
+    "logo_asset_id": "00000000-0000-4000-8000-000000000001",
+    "width_ratio": 0.07,
+    "opacity": 0.3,
+    "safe_margin": 0.04,
+    "preferred_corner": "bottom_right",
+    "color": "adaptive",
+    "mask_padding_ratio": 0.02,
+    "min_effective_contrast": 1.1,
+    "fallback": "invisible_only"
+  },
+  "invisible": {
+    "required": true,
+    "provider": "trustmark",
+    "variant": "Q",
+    "encoding": "BCH_5",
+    "strengths": [1.0, 0.8, 1.2]
+  },
+  "provenance": {
+    "mode": "optional"
+  },
+  "output": {
+    "format": "jpeg",
+    "max_width": 4096,
+    "max_height": 4096,
+    "quality": 95,
+    "alpha_background": null,
+    "resize_mode": "preserve"
+  },
+  "quality": {
+    "min_ssim": 0.99,
+    "min_psnr_db": 40,
+    "max_mean_delta_e00": 1.0,
+    "max_p95_delta_e00": 2,
+    "min_texture_patch_ssim": 0.98,
+    "min_texture_gradient_ratio": 0.9,
+    "max_texture_gradient_ratio": 1.1
+  },
+  "review_required": true
+}

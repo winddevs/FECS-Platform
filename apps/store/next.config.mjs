@@ -71,6 +71,9 @@ const nextConfig = {
     ];
   },
   cacheComponents: true,
+  // Production builds prerender through an SSH tunnel to the backend. Some
+  // category/account pages need more than the 60s default on emulated CPUs.
+  staticPageGenerationTimeout: 180,
   // Docker builds on an emulated CPU (amd64 on Apple Silicon without Rosetta) crash
   // with a segmentation fault when many workers prerender at once. The Dockerfile
   // sets NEXT_BUILD_CPUS to a small number. Unset: Next picks its own default.

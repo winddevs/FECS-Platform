@@ -211,7 +211,7 @@ test("a published change is visible without recreating the server", async ({
     .toBe(originalTitle);
 });
 
-test("landing page embeds the runway lookbook in place of curated products", async ({
+test("landing page links to the lookbook from selected pieces", async ({
   page,
 }, testInfo) => {
   test.skip(
@@ -221,36 +221,31 @@ test("landing page embeds the runway lookbook in place of curated products", asy
 
   await page.goto("/vi/vn");
   const section = page.locator(
-    "section[aria-labelledby='home-lookbooks-title']"
+    "section[data-landing-section='selected-pieces']"
   );
   await expect(section).toBeVisible();
   await expect(
-    page.getByRole("heading", { level: 2, name: "Gợi ý chọn lọc" })
+    page.locator("section[aria-labelledby='home-lookbooks-title']")
   ).toHaveCount(0);
-
   await expect(
-    section.getByRole("heading", { level: 2, name: "IN BETWEEN" })
-  ).toBeVisible();
-  await expect(
-    section.getByText("Vẻ đẹp trong những điều vừa đủ")
-  ).toBeVisible();
-  await expect(
-    section.getByRole("button", { name: "Mua look này" })
+    section.getByRole("heading", { level: 2, name: "Selected pieces" })
   ).toBeVisible();
 
-  const link = section.getByRole("link", { name: "Mở trang lookbook" });
+  const link = section.getByRole("link", { name: "Shop the look" });
   await expect(link).toBeVisible();
   await link.click();
-  await expect(page).toHaveURL(/\/vi\/vn\/lookbooks\/in-between$/);
+  await expect(page).toHaveURL(/\/vi\/vn\/lookbooks$/);
 
   await page.goto("/en/vn");
   const englishSection = page.locator(
-    "section[aria-labelledby='home-lookbooks-title']"
+    "section[data-landing-section='selected-pieces']"
   );
   await expect(
-    englishSection.getByRole("heading", { level: 2, name: "IN BETWEEN" })
+    englishSection.getByRole("heading", {
+      level: 2,
+      name: "Selected pieces",
+    })
   ).toBeVisible();
-  await expect(englishSection.getByText("Beauty in just enough")).toBeVisible();
 });
 
 test("lookbook search matches the collection name in both locales", async ({

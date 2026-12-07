@@ -29,6 +29,10 @@
   },
   "header": {
     "categories": "Categories",
+    "newArrivals": "New arrivals",
+    "collections": "Collections",
+    "lookbook": "Lookbook",
+    "shop": "Shop",
     "account": "Account",
     "cart": "Cart ({count})",
     "groupImage": "Group image"

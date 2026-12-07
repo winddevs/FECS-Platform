@@ -6,10 +6,10 @@
     "goTo": "Chuyển đến slide {number}",
     "slides": {
       "one": {
-        "eyebrow": "BIBAE STUDIOS",
-        "title": "Thoải mái × Thời trang × Cuộc sống hằng ngày",
-        "subtitle": "Thiết kế hiện đại, tinh tế và tự nhiên cho nhịp sống mỗi ngày.",
-        "cta": "Khám phá IN BETWEEN"
+        "eyebrow": "BIBAE / THE COLLECTION",
+        "title": "IN BETWEEN",
+        "subtitle": "Vẻ đẹp trong những điều vừa đủ.",
+        "cta": "Khám phá bộ sưu tập"
       },
       "two": {
         "eyebrow": "Bộ sưu tập IN BETWEEN",
@@ -36,21 +36,20 @@
     "title": "Tìm phong cách của bạn",
     "shop": "Xem"
   },
-  "banners": {
-    "one": {
-      "eyebrow": "IN BETWEEN",
-      "title": "Chuyển động cùng bạn,\ntrong từng khoảnh khắc",
-      "cta": "Khám phá"
-    },
-    "two": {
-      "eyebrow": "Thiết kế có chủ đích",
-      "title": "Tự nhiên,\ntinh tế,\nmỗi ngày",
-      "cta": "Xem bộ sưu tập"
-    }
+  "editorial": {
+    "eyebrow": "THE STYLING EDIT / 01",
+    "title": "Everyday,\nreconsidered.",
+    "description": "Những bản phối có chủ đích. Khám phá sự cân bằng giữa đường nét, chất liệu và chuyển động.",
+    "cta": "Khám phá Lookbook"
+  },
+  "selectedPieces": {
+    "title": "Selected pieces",
+    "cta": "Shop the look",
+    "explore": "Khám phá"
   },
   "bestSellers": {
     "eyebrow": "Lựa chọn của chúng tôi",
-    "title": "Sản phẩm mới nhất",
+    "title": "Thiết kế mới",
     "viewAll": "Xem tất cả"
   },
   "values": {
@@ -70,7 +69,9 @@
     }
   },
   "quote": {
-    "text": "Hiện đại, tinh tế, tự nhiên và có thể sống cùng bạn lâu hơn một khoảnh khắc.",
+    "eyebrow": "BIBAE STUDIOS",
+    "title": "Designed for everyday living.",
+    "text": "Hiện đại. Tinh tế. Tự nhiên.",
     "attribution": "BIBAE STUDIOS"
   },
   "featured": {

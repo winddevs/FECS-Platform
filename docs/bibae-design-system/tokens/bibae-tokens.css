@@ -1,0 +1,122 @@
+/* BiBae token reference v1.0.0 — scope/map to existing storefront theme. */
+:root {
+  --bb-color-white: #ffffff;
+  --bb-color-chalk: #f7f5f0;
+  --bb-color-warm-stone: #f1eee8;
+  --bb-color-taupe: #b4a698;
+  --bb-color-soft-black: #171717;
+  --bb-color-muted: #555555;
+  --bb-color-divider: #d9d5cf;
+  --bb-color-control-border: #767676;
+  --bb-color-error: #a12622;
+  --bb-color-success: #245c40;
+  --bb-semantic-canvas: var(--bb-color-white);
+  --bb-semantic-surface-secondary: var(--bb-color-chalk);
+  --bb-semantic-surface-editorial: var(--bb-color-warm-stone);
+  --bb-semantic-decorative: var(--bb-color-taupe);
+  --bb-semantic-text: var(--bb-color-soft-black);
+  --bb-semantic-text-muted: var(--bb-color-muted);
+  --bb-semantic-border-subtle: var(--bb-color-divider);
+  --bb-semantic-border-control: var(--bb-color-control-border);
+  --bb-semantic-action: var(--bb-color-soft-black);
+  --bb-semantic-on-action: var(--bb-color-white);
+  --bb-semantic-focus: var(--bb-color-soft-black);
+  --bb-semantic-focus-inverse: var(--bb-color-white);
+  --bb-semantic-error: var(--bb-color-error);
+  --bb-semantic-success: var(--bb-color-success);
+  --bb-space-0: 0px;
+  --bb-space-2: 2px;
+  --bb-space-4: 4px;
+  --bb-space-8: 8px;
+  --bb-space-12: 12px;
+  --bb-space-16: 16px;
+  --bb-space-24: 24px;
+  --bb-space-32: 32px;
+  --bb-space-40: 40px;
+  --bb-space-48: 48px;
+  --bb-space-64: 64px;
+  --bb-space-80: 80px;
+  --bb-space-96: 96px;
+  --bb-space-128: 128px;
+  --bb-radius-editorial: 0px;
+  --bb-radius-control: 0px;
+  --bb-size-touch-target: 44px;
+  --bb-size-focus-width: 2px;
+  --bb-size-focus-offset: 3px;
+  --bb-size-header-mobile: 64px;
+  --bb-size-header-desktop: 76px;
+  --bb-size-text-max: 640px;
+  --bb-size-campaign-gap: 2px;
+  --bb-size-product-gap-mobile: 8px;
+  --bb-size-product-gap-desktop: 12px;
+  --bb-size-section-mobile: 40px;
+  --bb-size-section-desktop: 80px;
+  --bb-size-gutter-mobile: 16px;
+  --bb-size-gutter-tablet: 24px;
+  --bb-size-gutter-desktop: 48px;
+  --bb-breakpoint-tablet: 768px;
+  --bb-breakpoint-desktop: 1024px;
+  --bb-font-family: Arial, Helvetica, sans-serif;
+  --bb-font-weight-regular: 400;
+  --bb-font-weight-medium: 500;
+  --bb-font-weight-emphasis: 600;
+  --bb-type-display-mobile: 36px;
+  --bb-type-display-desktop: 64px;
+  --bb-type-display-line-height: 1.12;
+  --bb-type-h1-mobile: 32px;
+  --bb-type-h1-desktop: 48px;
+  --bb-type-h1-line-height: 1.18;
+  --bb-type-h2-mobile: 24px;
+  --bb-type-h2-desktop: 32px;
+  --bb-type-h2-line-height: 1.25;
+  --bb-type-h3-mobile: 20px;
+  --bb-type-h3-desktop: 24px;
+  --bb-type-h3-line-height: 1.3;
+  --bb-type-body-mobile: 16px;
+  --bb-type-body-desktop: 16px;
+  --bb-type-body-line-height: 1.55;
+  --bb-type-meta-mobile: 14px;
+  --bb-type-meta-desktop: 14px;
+  --bb-type-meta-line-height: 1.45;
+  --bb-type-eyebrow-mobile: 12px;
+  --bb-type-eyebrow-desktop: 12px;
+  --bb-type-eyebrow-line-height: 1.5;
+  --bb-type-cta-mobile: 14px;
+  --bb-type-cta-desktop: 14px;
+  --bb-type-cta-line-height: 1.4;
+  --bb-motion-fast: 160ms;
+  --bb-motion-normal: 240ms;
+}
+
+/* Responsive aliases for use in scoped storefront components. */
+.bb-theme {
+  --bb-page-gutter: var(--bb-size-gutter-mobile);
+  --bb-section-gap: var(--bb-size-section-mobile);
+  --bb-product-gap: var(--bb-size-product-gap-mobile);
+  --bb-display: var(--bb-type-display-mobile);
+  --bb-heading-1: var(--bb-type-h1-mobile);
+  --bb-heading-2: var(--bb-type-h2-mobile);
+  --bb-heading-3: var(--bb-type-h3-mobile);
+}
+@media (min-width: 768px) {
+  .bb-theme {
+    --bb-page-gutter: var(--bb-size-gutter-tablet);
+  }
+}
+@media (min-width: 1024px) {
+  .bb-theme {
+    --bb-page-gutter: var(--bb-size-gutter-desktop);
+    --bb-section-gap: var(--bb-size-section-desktop);
+    --bb-product-gap: var(--bb-size-product-gap-desktop);
+    --bb-display: var(--bb-type-display-desktop);
+    --bb-heading-1: var(--bb-type-h1-desktop);
+    --bb-heading-2: var(--bb-type-h2-desktop);
+    --bb-heading-3: var(--bb-type-h3-desktop);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bb-theme {
+    --bb-motion-fast: 0ms;
+    --bb-motion-normal: 0ms;
+  }
+}

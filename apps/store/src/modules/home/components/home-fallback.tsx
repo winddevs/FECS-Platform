@@ -10,7 +10,7 @@ const PLACEHOLDER_KEYS = Array.from(
 export default function HomeFallback() {
   return (
     <>
-      <div className="sf-hero" aria-hidden="true" />
+      <div className="sf-campaign-skeleton" aria-hidden="true" />
       <div className="sf-section" aria-hidden="true">
         <ul className="sf-grid">
           {PLACEHOLDER_KEYS.map((key) => (

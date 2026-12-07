@@ -12,7 +12,7 @@ import { cache } from "react";
 import type { StoreProductWithPayload } from "../../types/global";
 
 const LATEST_LIMIT = 8;
-const TILE_LIMIT = 4;
+const TILE_LIMIT = 3;
 
 export type HomeTile = {
   id: string;

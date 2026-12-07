@@ -8,7 +8,7 @@ import {
   setRequestLocale,
 } from "next-intl/server";
 // import { getBaseURL } from '@lib/util/env';
-import { Archivo, Cormorant_Garamond } from "next/font/google";
+import { Archivo } from "next/font/google";
 import { notFound } from "next/navigation";
 import type { TypedLocale } from "payload";
 
@@ -21,21 +21,10 @@ import { InitTheme } from "@/providers/Theme/InitTheme";
 import { getServerSideURL } from "@/utilities/getURL";
 import { mergeOpenGraph } from "@/utilities/mergeOpenGraph";
 
-// Display serif for headings. Cormorant ships a Vietnamese subset.
-const fontSerif = Cormorant_Garamond({
-  subsets: ["latin", "latin-ext", "vietnamese"],
-  weight: ["400", "500", "600"],
-  style: ["normal", "italic"],
-  variable: "--font-serif",
-  display: "swap",
-});
-
-// Primary sans. Archivo is a variable font with a width axis; the "Expanded"
-// style is the widest instance (wdth 125), applied through `font-stretch` in
-// storefront.css. It also ships a Vietnamese subset.
+// Primary sans for BiBae Contemporary Editorial Luxury. Archivo supports
+// Vietnamese and uses a normal width axis for clear, neutral typography.
 const fontSans = Archivo({
   subsets: ["latin", "latin-ext", "vietnamese"],
-  axes: ["wdth"],
   variable: "--font-sans",
   display: "swap",
 });
@@ -79,7 +68,7 @@ export default async function RootLayout({ children, params }: Args) {
       data-mode="light"
       lang={locale}
       dir={direction}
-      className={`${fontSerif.variable} ${fontSans.variable}`}
+      className={`${fontSans.variable}`}
       suppressHydrationWarning
     >
       <head>
@@ -91,7 +80,7 @@ export default async function RootLayout({ children, params }: Args) {
           <NextIntlClientProvider messages={messages}>
             <a
               href="#main-content"
-              className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded-md focus:bg-white focus:px-4 focus:py-2 focus:text-sm focus:shadow-lg"
+              className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded-none focus:bg-white focus:px-4 focus:py-2 focus:text-sm focus:shadow-none"
             >
               {tLayout("skipLink")}
             </a>

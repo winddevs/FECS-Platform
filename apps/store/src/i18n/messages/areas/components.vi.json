@@ -29,6 +29,10 @@
   },
   "header": {
     "categories": "Danh mục",
+    "newArrivals": "Hàng mới",
+    "collections": "Bộ sưu tập",
+    "lookbook": "Lookbook",
+    "shop": "Cửa hàng",
     "account": "Tài khoản",
     "cart": "Giỏ hàng ({count})",
     "groupImage": "Hình ảnh nhóm"

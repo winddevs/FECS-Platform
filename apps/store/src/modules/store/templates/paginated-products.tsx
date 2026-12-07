@@ -103,16 +103,21 @@ export default async function PaginatedProducts({
     const t = await getTranslations("store.emptyProducts");
 
     return (
-      <div className="py-16 text-center" data-testid="products-empty">
-        <p className="font-serif text-2xl">{t("title")}</p>
-        <p className="mt-2 text-sm text-muted-foreground">{t("description")}</p>
+      <div className="sf-empty" data-testid="products-empty">
+        <p className="sf-empty-title">{t("title")}</p>
+        <p className="sf-empty-description">{t("description")}</p>
       </div>
     );
   }
 
+  const t = await getTranslations("store");
+
   return (
     <>
-      <ul className="sf-grid sf-grid-3 w-full" data-testid="products-list">
+      <p className="sf-results-count" aria-live="polite">
+        {t("results", { count })}
+      </p>
+      <ul className="sf-grid w-full" data-testid="products-list">
         {products.map((p) => {
           return (
             <li key={p.id}>

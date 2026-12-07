@@ -1,0 +1,114 @@
+<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>BiBae — Design System 1.0</title><style>/* BiBae token reference v1.0.0 — scope/map to existing storefront theme. */
+:root {
+  --bb-color-white: #FFFFFF;
+  --bb-color-chalk: #F7F5F0;
+  --bb-color-warm-stone: #F1EEE8;
+  --bb-color-taupe: #B4A698;
+  --bb-color-soft-black: #171717;
+  --bb-color-muted: #555555;
+  --bb-color-divider: #D9D5CF;
+  --bb-color-control-border: #767676;
+  --bb-color-error: #A12622;
+  --bb-color-success: #245C40;
+  --bb-semantic-canvas: var(--bb-color-white);
+  --bb-semantic-surface-secondary: var(--bb-color-chalk);
+  --bb-semantic-surface-editorial: var(--bb-color-warm-stone);
+  --bb-semantic-decorative: var(--bb-color-taupe);
+  --bb-semantic-text: var(--bb-color-soft-black);
+  --bb-semantic-text-muted: var(--bb-color-muted);
+  --bb-semantic-border-subtle: var(--bb-color-divider);
+  --bb-semantic-border-control: var(--bb-color-control-border);
+  --bb-semantic-action: var(--bb-color-soft-black);
+  --bb-semantic-on-action: var(--bb-color-white);
+  --bb-semantic-focus: var(--bb-color-soft-black);
+  --bb-semantic-focus-inverse: var(--bb-color-white);
+  --bb-semantic-error: var(--bb-color-error);
+  --bb-semantic-success: var(--bb-color-success);
+  --bb-space-0: 0px;
+  --bb-space-2: 2px;
+  --bb-space-4: 4px;
+  --bb-space-8: 8px;
+  --bb-space-12: 12px;
+  --bb-space-16: 16px;
+  --bb-space-24: 24px;
+  --bb-space-32: 32px;
+  --bb-space-40: 40px;
+  --bb-space-48: 48px;
+  --bb-space-64: 64px;
+  --bb-space-80: 80px;
+  --bb-space-96: 96px;
+  --bb-space-128: 128px;
+  --bb-radius-editorial: 0px;
+  --bb-radius-control: 0px;
+  --bb-size-touch-target: 44px;
+  --bb-size-focus-width: 2px;
+  --bb-size-focus-offset: 3px;
+  --bb-size-header-mobile: 64px;
+  --bb-size-header-desktop: 76px;
+  --bb-size-text-max: 640px;
+  --bb-size-campaign-gap: 2px;
+  --bb-size-product-gap-mobile: 8px;
+  --bb-size-product-gap-desktop: 12px;
+  --bb-size-section-mobile: 40px;
+  --bb-size-section-desktop: 80px;
+  --bb-size-gutter-mobile: 16px;
+  --bb-size-gutter-tablet: 24px;
+  --bb-size-gutter-desktop: 48px;
+  --bb-breakpoint-tablet: 768px;
+  --bb-breakpoint-desktop: 1024px;
+  --bb-font-family: Arial, Helvetica, sans-serif;
+  --bb-font-weight-regular: 400;
+  --bb-font-weight-medium: 500;
+  --bb-font-weight-emphasis: 600;
+  --bb-type-display-mobile: 36px;
+  --bb-type-display-desktop: 64px;
+  --bb-type-display-line-height: 1.12;
+  --bb-type-h1-mobile: 32px;
+  --bb-type-h1-desktop: 48px;
+  --bb-type-h1-line-height: 1.18;
+  --bb-type-h2-mobile: 24px;
+  --bb-type-h2-desktop: 32px;
+  --bb-type-h2-line-height: 1.25;
+  --bb-type-h3-mobile: 20px;
+  --bb-type-h3-desktop: 24px;
+  --bb-type-h3-line-height: 1.3;
+  --bb-type-body-mobile: 16px;
+  --bb-type-body-desktop: 16px;
+  --bb-type-body-line-height: 1.55;
+  --bb-type-meta-mobile: 14px;
+  --bb-type-meta-desktop: 14px;
+  --bb-type-meta-line-height: 1.45;
+  --bb-type-eyebrow-mobile: 12px;
+  --bb-type-eyebrow-desktop: 12px;
+  --bb-type-eyebrow-line-height: 1.5;
+  --bb-type-cta-mobile: 14px;
+  --bb-type-cta-desktop: 14px;
+  --bb-type-cta-line-height: 1.4;
+  --bb-motion-fast: 160ms;
+  --bb-motion-normal: 240ms;
+}
+
+/* Responsive aliases for use in scoped storefront components. */
+.bb-theme {
+  --bb-page-gutter: var(--bb-size-gutter-mobile);
+  --bb-section-gap: var(--bb-size-section-mobile);
+  --bb-product-gap: var(--bb-size-product-gap-mobile);
+  --bb-display: var(--bb-type-display-mobile);
+  --bb-heading-1: var(--bb-type-h1-mobile);
+  --bb-heading-2: var(--bb-type-h2-mobile);
+  --bb-heading-3: var(--bb-type-h3-mobile);
+}
+@media (min-width: 768px) { .bb-theme { --bb-page-gutter: var(--bb-size-gutter-tablet); } }
+@media (min-width: 1024px) { .bb-theme {
+  --bb-page-gutter: var(--bb-size-gutter-desktop);
+  --bb-section-gap: var(--bb-size-section-desktop);
+  --bb-product-gap: var(--bb-size-product-gap-desktop);
+  --bb-display: var(--bb-type-display-desktop);
+  --bb-heading-1: var(--bb-type-h1-desktop);
+  --bb-heading-2: var(--bb-type-h2-desktop);
+  --bb-heading-3: var(--bb-type-h3-desktop);
+} }
+@media (prefers-reduced-motion: reduce) { .bb-theme { --bb-motion-fast: 0ms; --bb-motion-normal: 0ms; } }
+
+*{box-sizing:border-box}body{margin:0;background:var(--bb-semantic-canvas);color:var(--bb-semantic-text);font:16px/1.55 var(--bb-font-family)}header{padding:24px var(--bb-page-gutter);border-bottom:1px solid var(--bb-semantic-border-subtle);display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}header strong{letter-spacing:.17em;font-weight:500}small,.eyebrow{font-size:12px;letter-spacing:.08em;text-transform:uppercase}main{max-width:1440px;margin:auto}section{padding:var(--bb-section-gap) var(--bb-page-gutter);border-bottom:1px solid var(--bb-semantic-border-subtle)}h1,h2,h3,p{margin:0}h1{font-weight:400;line-height:1.12;font-size:var(--bb-display);letter-spacing:-.025em;max-width:900px}h2{font-weight:400;font-size:var(--bb-heading-2);line-height:1.25;margin-bottom:24px}h3{font-weight:400;font-size:20px}p{max-width:640px}.intro{background:var(--bb-semantic-surface-secondary);display:grid;gap:20px}.ratio{display:flex;height:8px;max-width:640px}.ratio span:first-child{background:#171717;width:70%}.ratio span:last-child{background:#B4A698;width:30%}.palette{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}.chip{border:1px solid #d9d5cf}.swatch{aspect-ratio:1}.label{padding:12px;overflow-wrap:anywhere}.label code{display:block;font-size:13px}.sample{border-bottom:1px solid #d9d5cf;padding:16px 0;display:grid;gap:8px}.sample small{color:#555}.buttons{display:flex;gap:16px;flex-wrap:wrap;align-items:center}button,a{font:inherit;color:inherit}button{border:1px solid #767676;border-radius:0;min-height:44px;padding:12px 24px;background:white;cursor:pointer}button.primary{background:#171717;color:white;border-color:#171717}button:disabled{background:#f1eee8;color:#555;cursor:not-allowed}button:focus-visible,a:focus-visible{outline:2px solid #171717;outline-offset:3px}.link{display:inline-flex;align-items:center;min-height:44px;text-decoration:underline;text-underline-offset:4px}.layout{display:grid;gap:24px}.split{display:grid;grid-template-columns:1fr 1fr;gap:2px}.placeholder{background:#b4a698;color:#171717;min-height:150px;aspect-ratio:3/4;display:grid;place-items:center;text-align:center;padding:12px}.split .placeholder{aspect-ratio:4/3}.split .placeholder:nth-child(2){background:#f1eee8}.story{display:grid;grid-template-columns:3fr 2fr;background:#f1eee8}.story .placeholder{aspect-ratio:4/3}.story-copy{padding:24px;display:grid;align-content:center;gap:14px}.tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--bb-product-gap)}.tiles .placeholder{min-height:0;background:#f1eee8}.tiles p{font-size:14px;padding-top:8px}.note{color:#555;font-size:14px;margin-top:16px}footer{padding:24px var(--bb-page-gutter);background:#171717;color:white} @media(max-width:767px){.palette{grid-template-columns:repeat(2,minmax(0,1fr))}.story,.split{grid-template-columns:1fr}.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.split .placeholder{aspect-ratio:3/4}}@media(min-width:768px) and (max-width:1023px){.tiles{grid-template-columns:repeat(3,minmax(0,1fr))}}
+</style></head><body class="bb-theme"><header><strong>BIBAE STUDIOS</strong><small>Design system / 01</small></header><main><section class="intro"><small>Contemporary Editorial Luxury</small><h1>Modern clarity.<br>Quiet sophistication.</h1><p>70% COS — hình ảnh lớn và bố cục rõ ràng. 30% TOTEME — chiều sâu kiến trúc và cảm xúc editorial.</p><div class="ratio" aria-hidden="true"><span></span><span></span></div></section><section><h2>01 / Identity palette</h2><div class="palette"><div class="chip"><div class="swatch" style="background:#FFFFFF"></div><div class="label">Pure White<code>#FFFFFF</code></div></div><div class="chip"><div class="swatch" style="background:#F7F5F0"></div><div class="label">Chalk<code>#F7F5F0</code></div></div><div class="chip"><div class="swatch" style="background:#F1EEE8"></div><div class="label">Warm Stone<code>#F1EEE8</code></div></div><div class="chip"><div class="swatch" style="background:#B4A698"></div><div class="label">Taupe<code>#B4A698</code></div></div><div class="chip"><div class="swatch" style="background:#171717"></div><div class="label">Soft Black<code>#171717</code></div></div></div><p class="note">Nền trắng và chữ đen là chủ đạo. Tông ấm dùng chọn lọc; Taupe chỉ là màu trang trí, không dùng làm chữ thường trên trắng.</p></section><section><h2>02 / Typography</h2><div class="sample"><small>Display · 36 / 64 px</small><div style="font-size:var(--bb-display);line-height:1.12;letter-spacing:-.025em">IN BETWEEN</div></div><div class="sample"><small>H1 · 32 / 48 px</small><div style="font-size:var(--bb-heading-1);line-height:1.18">Vẻ đẹp trong những điều vừa đủ.</div></div><div class="sample"><small>H2 · 24 / 32 px</small><div style="font-size:var(--bb-heading-2)">The styling edit</div></div><div class="sample"><small>Body · 16 px</small><p>Những đường nét tinh giản, chất liệu tự nhiên và chuyển động tự do.</p></div><div class="sample"><small>Meta · 14 px</small><span style="font-size:14px">Thông tin sản phẩm / Chất liệu / Kích thước</span></div></section><section><h2>03 / Actions</h2><div class="buttons"><button class="primary" type="button">Thêm vào giỏ</button><button type="button">Shop the Look</button><a class="link" href="#layouts">Khám phá layout</a><button disabled type="button">Hết hàng</button></div><p class="note">Mẫu hiển thị component; không có giao dịch thực.</p></section><section id="layouts"><h2>04 / Editorial layout</h2><div class="layout"><div class="split"><div class="placeholder">CAMPAIGN 01 / 50%</div><div class="placeholder">CAMPAIGN 02 / 50%</div></div><div class="story"><div class="placeholder">EDITORIAL IMAGE / 60%</div><div class="story-copy"><small>THE LOOKBOOK</small><h3>Everyday, reconsidered.</h3><p>Khoảng trắng có chủ đích, một câu chuyện, một hành động.</p><button type="button">Shop the Look</button></div></div></div><p class="note">Các vùng màu là placeholder minh họa kích thước, không phải ảnh campaign thật. Layout desktop tự xếp dọc trên mobile.</p></section><section><h2>05 / Product grid</h2><div class="tiles"><div><div class="placeholder">3:4</div><p>Product tile 01</p><small>Giá từ catalogue</small></div><div><div class="placeholder">3:4</div><p>Product tile 02</p><small>Giá từ catalogue</small></div><div><div class="placeholder">3:4</div><p>Product tile 03</p><small>Giá từ catalogue</small></div><div><div class="placeholder">3:4</div><p>Product tile 04</p><small>Giá từ catalogue</small></div></div><p class="note">4 cột desktop · 3 tablet · 2 mobile. Giữ tên và giá thật bên dưới ảnh khi triển khai.</p></section></main><footer><strong>BIBAE STUDIOS</strong><p>Visual reference · v1.0.0 · Offline</p></footer></body></html>

@@ -17,128 +17,69 @@ import {
 import { createPortal } from "react-dom";
 
 import { CMSLink } from "@/components/Link";
-import { PayloadImage } from "@/components/PayloadImage";
 import SearchModal from "@/modules/search/components/modal";
 import { useHeaderTheme } from "@/providers/HeaderTheme";
 
 const MENU_CLOSE_DELAY_MS = 200;
 
-export type HeaderCategory = {
-  id: string;
-  name: string;
-  handle: string;
-  children: { id: string; name: string; handle: string }[];
-};
-
 type NavItem = NonNullable<Header["navItems"]>[number];
 type CmsLink = NonNullable<NonNullable<NavItem["linkFields"]>["link"]>;
 type GroupFields = NonNullable<NavItem["groupFields"]>;
 
-type MegaColumn = {
+export type HeaderFallbackLink = {
   key: string;
-  title?: string | null;
-  image?: { url: string; alt: string };
-  description?: string | null;
-  links: {
-    key: string;
-    description?: string | null;
-    cms?: CmsLink;
-    href?: string;
-    label?: string;
-  }[];
+  label: string;
+  href: string;
 };
 
-type MenuEntry =
-  | { kind: "link"; key: string; link: CmsLink }
-  | {
-      kind: "mega";
-      key: string;
-      label: string;
-      columns: MegaColumn[];
-      href?: string;
-    };
+type PrimaryEntry =
+  | { kind: "cms"; key: string; link: CmsLink }
+  | { kind: "fallback"; key: string; label: string; href: string }
+  | { kind: "group"; key: string; label: string; links: CmsLink[] };
 
 interface HeaderClientProps {
   data: Header;
-  categories: HeaderCategory[];
+  fallbackLinks: HeaderFallbackLink[];
   cartSlot: ReactNode;
   localeSlot: ReactNode;
 }
 
-const toColumns = (groups: GroupFields["groups"], key: string): MegaColumn[] =>
-  (groups ?? []).map((group, groupIndex) => ({
-    key: `${key}-${group.id ?? groupIndex}`,
-    title: group.title,
-    description: group.description,
-    image:
-      group.image && typeof group.image === "object" && "url" in group.image
-        ? {
-            url: group.image.url as string,
-            alt: group.image.alt || group.title || "",
-          }
-        : undefined,
-    links: (group.links ?? []).map((item, linkIndex) => ({
-      key: `${key}-${groupIndex}-${linkIndex}`,
-      cms: item.link,
-      description: item.description,
-    })),
-  }));
+const groupLinks = (groups: GroupFields["groups"]): CmsLink[] =>
+  (groups ?? []).flatMap((group) =>
+    (group.links ?? []).map((item) => item.link)
+  );
 
-const buildMenus = (
+const buildEntries = (
   data: Header,
-  categories: HeaderCategory[],
-  categoriesLabel: string
-): MenuEntry[] => {
-  const entries: MenuEntry[] = [];
+  fallbackLinks: HeaderFallbackLink[]
+): PrimaryEntry[] => {
+  const entries: PrimaryEntry[] = [];
 
   for (const [index, item] of (data?.navItems ?? []).entries()) {
     const key = `nav-${item.id ?? index}`;
     if (item.type === "link" && item.linkFields?.link) {
-      entries.push({ kind: "link", key, link: item.linkFields.link });
+      entries.push({ kind: "cms", key, link: item.linkFields.link });
     }
     if (item.type === "group" && item.groupFields) {
       entries.push({
-        kind: "mega",
+        kind: "group",
         key,
         label: item.groupFields.label,
-        columns: toColumns(item.groupFields.groups, key),
+        links: groupLinks(item.groupFields.groups),
       });
     }
   }
 
-  if (categories.length > 0) {
-    entries.push({
-      kind: "mega",
-      key: "categories",
-      label: categoriesLabel,
-      href: "/categories",
-      columns: categories.map((category) => ({
-        key: `cat-${category.id}`,
-        title: category.name,
-        links:
-          category.children.length === 0
-            ? [
-                {
-                  key: `cat-${category.id}-self`,
-                  href: `/categories/${category.handle}`,
-                  label: category.name,
-                },
-              ]
-            : category.children.map((child) => ({
-                key: `cat-${child.id}`,
-                href: `/categories/${child.handle}`,
-                label: child.name,
-              })),
-      })),
-    });
+  if (entries.length > 0) {
+    return entries;
   }
 
-  return entries;
+  return fallbackLinks.map((link) => ({ kind: "fallback", ...link }));
 };
 
 export const HeaderClient: React.FC<HeaderClientProps> = ({
   data,
-  categories,
+  fallbackLinks,
   cartSlot,
   localeSlot,
 }) => {
@@ -157,20 +98,20 @@ export const HeaderClient: React.FC<HeaderClientProps> = ({
   const burgerRef = useRef<HTMLButtonElement>(null);
   const drawerCloseRef = useRef<HTMLButtonElement>(null);
 
-  const menus = useMemo(
-    () => buildMenus(data, categories, tHeader("categories")),
-    [data, categories, tHeader]
+  const entries = useMemo(
+    () => buildEntries(data, fallbackLinks),
+    [data, fallbackLinks]
   );
 
   useEffect(() => {
     setMounted(true);
   }, []);
 
-  // Pages that tint the header via context start from a clean slate.
   useEffect(() => {
     setHeaderTheme(null);
     setOpenMenu(null);
     setDrawerOpen(false);
+    setOpenSection(null);
   }, [pathname, setHeaderTheme]);
 
   const cancelClose = useCallback(() => {
@@ -200,7 +141,6 @@ export const HeaderClient: React.FC<HeaderClientProps> = ({
     burgerRef.current?.focus();
   }, []);
 
-  // Drawer: Escape closes, body scroll is locked, focus moves inside.
   useEffect(() => {
     if (!drawerOpen) {
       return;
@@ -222,16 +162,48 @@ export const HeaderClient: React.FC<HeaderClientProps> = ({
     };
   }, [drawerOpen, closeDrawer]);
 
-  const onZoneKeyDown = (event: React.KeyboardEvent) => {
-    if (event.key === "Escape" && openMenu) {
-      setOpenMenu(null);
+  const renderEntry = (entry: PrimaryEntry) => {
+    if (entry.kind === "fallback") {
+      return (
+        <LocalizedClientLink href={entry.href} className="sf-nav-link">
+          {entry.label}
+        </LocalizedClientLink>
+      );
     }
-  };
+    if (entry.kind === "cms") {
+      return (
+        <CMSLink {...entry.link} appearance="inline" className="sf-nav-link" />
+      );
+    }
 
-  const onZoneBlur = (event: React.FocusEvent<HTMLElement>) => {
-    if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
-      setOpenMenu(null);
-    }
+    const isOpen = openMenu === entry.key;
+    return (
+      <>
+        <button
+          type="button"
+          className="sf-nav-link"
+          aria-expanded={isOpen}
+          aria-controls={`nav-menu-${entry.key}`}
+          onClick={() => (isOpen ? setOpenMenu(null) : openMenuNow(entry.key))}
+        >
+          {entry.label}
+          <ChevronDown aria-hidden="true" />
+        </button>
+        <div
+          id={`nav-menu-${entry.key}`}
+          className={`sf-nav-dropdown${isOpen ? " is-open" : ""}`}
+        >
+          {entry.links.map((link, index) => (
+            <CMSLink
+              key={`${entry.key}-${index}`}
+              {...link}
+              appearance="inline"
+              className="sf-nav-dropdown-link"
+            />
+          ))}
+        </div>
+      </>
+    );
   };
 
   return (
@@ -240,8 +212,16 @@ export const HeaderClient: React.FC<HeaderClientProps> = ({
         <div
           role="presentation"
           className="sf-header-left"
-          onKeyDown={onZoneKeyDown}
-          onBlur={onZoneBlur}
+          onKeyDown={(event) => {
+            if (event.key === "Escape") {
+              setOpenMenu(null);
+            }
+          }}
+          onBlur={(event) => {
+            if (!event.currentTarget.contains(event.relatedTarget as Node)) {
+              setOpenMenu(null);
+            }
+          }}
         >
           <button
             ref={burgerRef}
@@ -255,117 +235,22 @@ export const HeaderClient: React.FC<HeaderClientProps> = ({
           </button>
 
           <nav className="sf-nav" aria-label={t("mainNav")}>
-            {menus.map((menu) => {
-              if (menu.kind === "link") {
-                return (
-                  <div key={menu.key} className="sf-nav-item">
-                    <CMSLink
-                      {...menu.link}
-                      appearance="inline"
-                      className="sf-nav-link"
-                    />
-                  </div>
-                );
-              }
-              const isOpen = openMenu === menu.key;
-              return (
-                <div
-                  key={menu.key}
-                  className="sf-nav-item"
-                  onMouseEnter={() => openMenuNow(menu.key)}
-                  onMouseLeave={scheduleClose}
-                >
-                  {menu.href ? (
-                    <div className="flex items-center">
-                      <LocalizedClientLink
-                        href={menu.href}
-                        className="sf-nav-link"
-                        onClick={() => setOpenMenu(null)}
-                      >
-                        {menu.label}
-                      </LocalizedClientLink>
-                      <button
-                        type="button"
-                        className="sf-nav-link"
-                        aria-label={t("openSection", { label: menu.label })}
-                        aria-expanded={isOpen}
-                        aria-controls={`mega-${menu.key}`}
-                        onClick={() =>
-                          isOpen ? setOpenMenu(null) : openMenuNow(menu.key)
-                        }
-                      >
-                        <ChevronDown aria-hidden="true" />
-                      </button>
-                    </div>
-                  ) : (
-                    <button
-                      type="button"
-                      className="sf-nav-link"
-                      aria-expanded={isOpen}
-                      aria-controls={`mega-${menu.key}`}
-                      onClick={() =>
-                        isOpen ? setOpenMenu(null) : openMenuNow(menu.key)
-                      }
-                    >
-                      {menu.label}
-                    </button>
-                  )}
-                  <div
-                    id={`mega-${menu.key}`}
-                    className={`sf-mega${openMenu === menu.key ? " is-open" : ""}`}
-                    onMouseEnter={cancelClose}
-                    onMouseLeave={scheduleClose}
-                  >
-                    <div className="sf-mega-inner">
-                      {menu.columns.map((column) => (
-                        <div key={column.key} className="sf-mega-col">
-                          {column.title && (
-                            <p className="sf-mega-heading">{column.title}</p>
-                          )}
-                          {column.image?.url && (
-                            <div className="sf-mega-img">
-                              <PayloadImage
-                                loading="lazy"
-                                width={400}
-                                height={225}
-                                src={column.image.url}
-                                alt={column.image.alt || tHeader("groupImage")}
-                              />
-                            </div>
-                          )}
-                          {column.description && (
-                            <p className="sf-mega-desc">{column.description}</p>
-                          )}
-                          {column.links.map((item) => (
-                            <div key={item.key}>
-                              {item.cms ? (
-                                <CMSLink
-                                  {...item.cms}
-                                  appearance="inline"
-                                  className=""
-                                />
-                              ) : (
-                                <LocalizedClientLink
-                                  href={item.href ?? "/"}
-                                  onClick={() => setOpenMenu(null)}
-                                >
-                                  {item.label}
-                                </LocalizedClientLink>
-                              )}
-                              {item.description && (
-                                <p className="sf-mega-link-desc">
-                                  {item.description}
-                                </p>
-                              )}
-                            </div>
-                          ))}
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                </div>
-              );
-            })}
+            {entries.map((entry) => (
+              <div
+                key={entry.key}
+                className="sf-nav-item"
+                onMouseEnter={
+                  entry.kind === "group"
+                    ? () => openMenuNow(entry.key)
+                    : undefined
+                }
+                onMouseLeave={
+                  entry.kind === "group" ? scheduleClose : undefined
+                }
+              >
+                {renderEntry(entry)}
+              </div>
+            ))}
           </nav>
         </div>
 
@@ -378,9 +263,18 @@ export const HeaderClient: React.FC<HeaderClientProps> = ({
         </LocalizedClientLink>
 
         <div className="sf-actions">
+          <LocalizedClientLink
+            href="/store"
+            className="sf-action-link sf-shop-link"
+          >
+            {tHeader("shop")} ↗
+          </LocalizedClientLink>
+          <LocalizedClientLink href="/lookbooks" className="sf-action-link">
+            {tHeader("lookbook")}
+          </LocalizedClientLink>
           <button
             type="button"
-            className="sf-icon-btn"
+            className="sf-icon-btn sf-search-trigger"
             aria-label={tSearch("title")}
             onClick={() => setSearchOpen(true)}
           >
@@ -403,8 +297,6 @@ export const HeaderClient: React.FC<HeaderClientProps> = ({
 
       <SearchModal isOpen={searchOpen} onClose={() => setSearchOpen(false)} />
 
-      {/* Portaled: the frosted header (backdrop-filter) would otherwise
-          become the containing block of these fixed-position layers. */}
       {mounted &&
         createPortal(
           <>
@@ -432,68 +324,67 @@ export const HeaderClient: React.FC<HeaderClientProps> = ({
                 </button>
               </div>
               <nav className="sf-drawer-nav" aria-label={t("mobileNav")}>
-                <LocalizedClientLink href="/store" onClick={closeDrawer}>
-                  {t("allProducts")}
-                </LocalizedClientLink>
-                {menus.map((menu) => {
-                  if (menu.kind === "link") {
+                {entries.map((entry) => {
+                  if (entry.kind === "fallback") {
+                    return (
+                      <LocalizedClientLink
+                        key={entry.key}
+                        href={entry.href}
+                        onClick={closeDrawer}
+                      >
+                        {entry.label}
+                      </LocalizedClientLink>
+                    );
+                  }
+                  if (entry.kind === "cms") {
                     return (
                       <CMSLink
-                        key={menu.key}
-                        {...menu.link}
+                        key={entry.key}
+                        {...entry.link}
                         appearance="inline"
                       />
                     );
                   }
-                  const expanded = openSection === menu.key;
+
+                  const expanded = openSection === entry.key;
                   return (
-                    <div key={menu.key}>
+                    <div key={entry.key}>
                       <button
                         type="button"
                         className="sf-drawer-accordion w-full"
                         aria-expanded={expanded}
-                        aria-label={t("openSection", { label: menu.label })}
+                        aria-label={t("openSection", { label: entry.label })}
                         onClick={() =>
-                          setOpenSection(expanded ? null : menu.key)
+                          setOpenSection(expanded ? null : entry.key)
                         }
                       >
-                        <span>{menu.label}</span>
+                        <span>{entry.label}</span>
                         <ChevronDown aria-hidden="true" />
                       </button>
                       <div className="sf-drawer-sub">
-                        {menu.href && (
-                          <LocalizedClientLink
-                            href={menu.href}
-                            onClick={closeDrawer}
-                          >
-                            {t("allCategories")}
-                          </LocalizedClientLink>
-                        )}
-                        {menu.columns.flatMap((column) =>
-                          column.links.map((item) =>
-                            item.cms ? (
-                              <CMSLink
-                                key={item.key}
-                                {...item.cms}
-                                appearance="inline"
-                              />
-                            ) : (
-                              <LocalizedClientLink
-                                key={item.key}
-                                href={item.href ?? "/"}
-                                onClick={closeDrawer}
-                              >
-                                {item.label}
-                              </LocalizedClientLink>
-                            )
-                          )
-                        )}
+                        {entry.links.map((link, index) => (
+                          <CMSLink
+                            key={`${entry.key}-${index}`}
+                            {...link}
+                            appearance="inline"
+                          />
+                        ))}
                       </div>
                     </div>
                   );
                 })}
               </nav>
               <div className="sf-drawer-foot">
+                <button
+                  type="button"
+                  className="sf-link"
+                  onClick={() => {
+                    setDrawerOpen(false);
+                    setSearchOpen(true);
+                  }}
+                >
+                  {tSearch("title")}
+                </button>
                 <LocalizedClientLink
                   href="/account"
                   className="sf-link"

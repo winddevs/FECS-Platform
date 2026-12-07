@@ -9,7 +9,7 @@ const SkeletonProductGrid = ({
   numberOfProducts?: number;
 }) => {
   return (
-    <ul className="sf-grid sf-grid-3 flex-1" data-testid="products-list-loader">
+    <ul className="sf-grid flex-1" data-testid="products-list-loader">
       {repeat(numberOfProducts).map((index) => (
         <li key={index}>
           <SkeletonProductPreview />

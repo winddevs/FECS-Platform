@@ -1,9 +1,9 @@
 import { Button, type ButtonProps } from "@ecommerce/ui/components/button";
+import LocalizedClientLink from "@modules/common/components/localized-client-link";
 import type { Page, Post } from "@payload-types";
 import NextLink from "next/link";
 import React from "react";
 
-import { Link as i18nLink } from "@/i18n/routing";
 import { cn } from "@/utilities/ui";
 
 type CMSLinkType = {
@@ -46,7 +46,11 @@ export const CMSLink: React.FC<CMSLinkType> = (props) => {
   if (!href) return null;
 
   const finalHref = href || url || "";
-  const Link = finalHref.startsWith("/admin") ? NextLink : i18nLink;
+  const isExternal = /^https?:\/\//.test(finalHref);
+  const Link =
+    finalHref.startsWith("/admin") || isExternal
+      ? NextLink
+      : LocalizedClientLink;
 
   const size = appearance === "link" ? null : sizeFromProps;
   const newTabProps = newTab

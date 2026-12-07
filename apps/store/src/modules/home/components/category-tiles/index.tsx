@@ -30,15 +30,17 @@ export default async function CategoryTiles({
         {tiles.map((tile, index) => (
           <Reveal key={tile.id} delay={index}>
             <LocalizedClientLink href={tile.href} className="sf-tile">
-              {tile.image && (
-                <Image
-                  src={tile.image}
-                  alt=""
-                  fill
-                  sizes="(max-width: 1023px) 50vw, 25vw"
-                  quality={70}
-                />
-              )}
+              <span className="sf-tile-media">
+                {tile.image && (
+                  <Image
+                    src={tile.image}
+                    alt=""
+                    fill
+                    sizes="(max-width: 767px) 50vw, 33vw"
+                    quality={75}
+                  />
+                )}
+              </span>
               <span className="sf-tile-label">
                 {tile.title}
                 <em>{t("shop")} &rarr;</em>

@@ -236,9 +236,7 @@ const RefinementList = ({
           <Filter className="size-4" />
           <span className="sf-filter-title">{t("title")}</span>
           {activeCount > 0 && (
-            <span className="inline-flex items-center justify-center size-5 rounded-full bg-primary text-[11px] font-medium text-primary-foreground">
-              {activeCount}
-            </span>
+            <span className="sf-filter-count">{activeCount}</span>
           )}
         </div>
         {activeCount > 0 && (
@@ -361,14 +359,12 @@ const RefinementList = ({
           <button
             type="button"
             onClick={() => setMobileDrawerOpen(true)}
-            className="flex min-h-11 items-center gap-2 px-4 py-2 border border-border text-[11px] uppercase tracking-[0.16em] hover:bg-accent transition-colors"
+            className="flex min-h-11 items-center gap-2 border border-border px-4 py-2 text-xs tracking-[0.04em] transition-colors hover:bg-accent"
           >
             <Filter className="size-4" />
             {t("title")}
             {activeCount > 0 && (
-              <span className="inline-flex items-center justify-center size-5 rounded-full bg-primary text-[11px] font-medium text-primary-foreground">
-                {activeCount}
-              </span>
+              <span className="sf-filter-count">{activeCount}</span>
             )}
           </button>
           <div className="flex-1">
@@ -404,16 +400,14 @@ const RefinementList = ({
           />
           <div
             ref={drawerRef}
-            className="fixed inset-y-0 left-0 w-[85vw] max-w-[360px] bg-background shadow-xl z-50 overflow-y-auto"
+            className="fixed inset-y-0 left-0 z-50 w-[85vw] max-w-[360px] overflow-y-auto bg-background"
           >
             <div className="flex items-center justify-between p-4 border-b border-border">
               <div className="flex items-center gap-2">
                 <Filter className="size-4" />
                 <span className="text-sm font-medium">{t("title")}</span>
                 {activeCount > 0 && (
-                  <span className="inline-flex items-center justify-center size-5 rounded-full bg-primary text-[11px] font-medium text-primary-foreground">
-                    {activeCount}
-                  </span>
+                  <span className="sf-filter-count">{activeCount}</span>
                 )}
               </div>
               <button

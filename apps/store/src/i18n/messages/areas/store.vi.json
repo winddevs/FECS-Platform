@@ -16,6 +16,7 @@
     "description": "Hãy thử danh mục khác hoặc xóa bộ lọc."
   },
   "title": "Tất cả sản phẩm",
+  "results": "{count} sản phẩm",
   "filters": {
     "title": "Bộ lọc",
     "close": "Đóng bộ lọc",

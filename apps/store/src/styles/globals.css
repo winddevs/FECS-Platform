@@ -7,26 +7,26 @@
 
 @layer base {
   :root {
-    --background: 40 50% 98%;
-    --foreground: 36 13% 10%;
-    --card: 40 50% 98%;
-    --card-foreground: 36 13% 10%;
-    --popover: 40 50% 98%;
-    --popover-foreground: 36 13% 10%;
-    --primary: 36 13% 10%;
-    --primary-foreground: 37 41% 93%;
-    --secondary: 37 41% 93%;
-    --secondary-foreground: 36 13% 10%;
-    --muted: 37 41% 93%;
-    --muted-foreground: 37 11% 40%;
-    --accent: 37 41% 93%;
-    --accent-foreground: 36 13% 10%;
-    --destructive: 0 84.2% 60.2%;
-    --destructive-foreground: 210 40% 98%;
-    --border: 40 33% 83%;
-    --input: 40 33% 83%;
-    --ring: 36 13% 10%;
-    --radius: 0.25rem;
+    --background: 0 0% 100%;
+    --foreground: 0 0% 9%;
+    --card: 0 0% 100%;
+    --card-foreground: 0 0% 9%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 0 0% 9%;
+    --primary: 0 0% 9%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 40 20% 96%;
+    --secondary-foreground: 0 0% 9%;
+    --muted: 40 20% 96%;
+    --muted-foreground: 0 0% 33%;
+    --accent: 40 20% 94%;
+    --accent-foreground: 0 0% 9%;
+    --destructive: 1 62% 38%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 36 10% 84%;
+    --input: 36 10% 84%;
+    --ring: 0 0% 9%;
+    --radius: 0;
   }
 
   .dark {
@@ -65,7 +65,8 @@
   h1,
   h2,
   h3 {
-    font-family: var(--sf-serif);
+    font-family: var(--sf-sans);
+    font-weight: 400;
   }
 }
 
@@ -192,17 +193,16 @@
 }
 
 /*
- * Interactive colours follow the brand accent. #a4142f on #fdfbf7 is about
- * 7:1, above the 4.5:1 WCAG AA minimum for normal text.
+ * Interactive colours stay neutral so the editorial palette remains quiet.
  */
 html[data-mode="light"] {
-  --fg-interactive: #a4142f;
-  --fg-interactive-hover: #7f0f24;
-  --bg-interactive: #1d1a16;
+  --fg-interactive: #171717;
+  --fg-interactive-hover: #555555;
+  --bg-interactive: #171717;
 }
 
 html.dark {
-  --fg-interactive: #e8566f;
-  --fg-interactive-hover: #f07a8e;
-  --bg-interactive: #f2ece1;
+  --fg-interactive: #f7f5f0;
+  --fg-interactive-hover: #d9d5cf;
+  --bg-interactive: #f7f5f0;
 }

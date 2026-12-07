@@ -13,7 +13,7 @@
   --runway-accent: #302923;
   --runway-accent-fg: #fffaf4;
   --runway-shadow-rgb: 60 48 38;
-  --runway-offset: 102px;
+  --runway-offset: var(--sf-header-h, 102px);
   --runway-rail: clamp(330px, 30%, 430px);
   width: 100%;
   min-width: 0;
@@ -747,7 +747,7 @@
 
 @media (max-width: 640px) {
   .root {
-    --runway-offset: 96px;
+    --runway-offset: var(--sf-header-h, 64px);
   }
 }
 

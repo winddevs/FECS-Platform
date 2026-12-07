@@ -64,7 +64,7 @@ export default async function CategoriesPage(props: Props) {
 
               return (
                 <section key={category.id}>
-                  <h2 className="font-serif text-2xl">
+                  <h2 className="text-2xl font-normal">
                     <LocalizedClientLink
                       href={`/categories/${category.handle}`}
                     >

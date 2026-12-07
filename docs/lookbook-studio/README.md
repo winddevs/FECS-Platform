@@ -49,7 +49,7 @@ Theo spec, các mục này phải báo rõ thay vì giả lập:
 - Dữ liệu mẫu (media 59–64, lookbook `in-between`, `atelier-local-copy`) tạo bằng `apps/store/scripts/seed-lookbook-demo.ts`. Ảnh mẫu là cutout tổng hợp từ ảnh có sẵn, chỉ để QA.
 - Lookbook mẫu gắn Medusa collection `IN BETWEEN` qua `collectionRef`. Landing page lấy tên collection theo ID và mô tả localized của lookbook: `Vẻ đẹp trong những điều vừa đủ` (vi), `Beauty in just enough` (en). Tìm kiếm ở trang index hỗ trợ tiêu đề, slug và tên collection ở cả hai locale.
 - Migration `20261206_100412_lookbook_studio` chỉ thêm bảng/enum, không xóa dữ liệu. DB local từng được khởi tạo bằng dev push nên ba migration trước đó đã được đánh dấu "đã áp dụng" trong `payload_migrations` để tránh chạy lại.
-- Docker local đặt `NEXT_IMAGE_UNOPTIMIZED=true`. Container không thể tải ảnh `localhost:9000` qua Next optimizer vì localhost trong container là chính nó. Cờ này chỉ nằm trong `docker/lookbook.local.env`; production không đặt và vẫn bật bảo vệ SSRF. Nếu thấy log `hostname resolved to private IP`, kiểm tra cờ này sau khi build lại image.
+- Docker local đặt `NEXT_IMAGE_UNOPTIMIZED=false`. `PayloadImage` dùng custom imgproxy loader nên browser tải ảnh qua `localhost:8081`; container không cần tự fetch ảnh `localhost:9000` cho Next optimizer. Ground anchor phía server dùng `S3_ENDPOINT` (`host.docker.internal:9000`) để đo alpha từ cùng object trong MinIO. Production giữ bảo vệ SSRF và chỉ cho phép nguồn media hợp lệ.
 - `store.Dockerfile` có thêm `ARG SKIP_PAYLOAD_MIGRATE` (mặc định `false`, hành vi cũ không đổi). Chỉ file compose local đặt `true`.
 - Production: không chạy `payload migrate` trong lúc build (rủi ro R-17). Backup CMS DB và storage trước. Chưa thử rollback trên staging.
 
@@ -63,7 +63,7 @@ Theo spec, các mục này phải báo rõ thay vì giả lập:
 - Con trỏ tròn trên desktop, ẩn trên mobile và khi reduced motion.
 - Dữ liệu mẫu local: 6 look, 2 sản phẩm mỗi look, để đối chiếu trực tiếp với prototype.
 - Chọn size bằng chip, mặc định chưa chọn. Size hết hàng bị khóa.
-- Breakpoint offset header: 96px cho viewport <= 640px, 102px từ 650px. Đây là điểm dễ vỡ khi header thay đổi; test `lookbook-quality.spec.ts` chốt hành vi ở 390/820/1440px.
+- Breakpoint offset header nay dùng trực tiếp `--sf-header-h` (76px desktop, 64px mobile) thay vì hằng số 96/102px; đây là điểm cần giữ đồng bộ khi header thay đổi. Test `lookbook-quality.spec.ts` và `lookbook-layout.spec.ts` chốt hành vi ở 390/820/1440px.
 - Screen reader chỉ nghe thông báo look sau khi chuyển động dừng, không đọc từng index giữa frame.
 
 ## Ảnh model và ảnh sản phẩm: vì sao `index.html` không lỗi còn bản port thì có

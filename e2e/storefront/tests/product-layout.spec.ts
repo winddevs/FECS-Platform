@@ -59,15 +59,14 @@ test("purchase controls expose readable, accessible state", async ({
 }) => {
   await openFirstProduct(page);
 
-  const price = page.locator(".sf-pdp-price");
-  const addButton = page.getByTestId("add-product-button");
+  const price = page.locator(".sf-pdp-price:visible");
+  const addButton = page.locator('[data-testid="add-product-button"]:visible');
   await expect(price).toHaveAttribute("aria-live", "polite");
   await expect(price).toHaveAttribute("aria-atomic", "true");
   await expect(addButton).toBeVisible();
-
-  const addButtonBox = await addButton.boundingBox();
-  expect(addButtonBox).not.toBeNull();
-  expect(addButtonBox?.height ?? 0).toBeGreaterThanOrEqual(52);
+  await expect
+    .poll(async () => (await addButton.boundingBox())?.height ?? 0)
+    .toBeGreaterThanOrEqual(52);
 });
 
 test("the product gallery is labelled as a carousel", async ({ page }) => {

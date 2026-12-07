@@ -16,6 +16,7 @@
     "description": "Try another category or clear your filters."
   },
   "title": "All products",
+  "results": "{count} products",
   "filters": {
     "title": "Filters",
     "close": "Close filters",

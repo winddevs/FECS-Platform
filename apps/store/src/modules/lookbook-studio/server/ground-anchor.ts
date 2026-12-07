@@ -11,16 +11,57 @@ const MAX_CACHE_ENTRIES = 256;
 const cache = new Map<string, Promise<GroundAnchor | null>>();
 
 const absoluteMediaUrl = (src: string): string => {
+  const rewritten = rewritePublicMediaToInternal(src);
   try {
-    return new URL(src).toString();
+    return new URL(rewritten).toString();
   } catch {
     const base =
       process.env.PAYLOAD_SERVER_URL ??
       process.env.NEXT_PUBLIC_SERVER_URL ??
       "http://localhost:8000";
-    return new URL(src, base).toString();
+    return new URL(rewritten, base).toString();
   }
 };
+
+/**
+ * Payload media is public at S3_FILE_URL, but that URL often points at the
+ * host (localhost:9000). Inside the local Docker container localhost is the
+ * container itself, so server-side alpha measurement would fail and models
+ * would fall back to an unanchored cutout. Rewrite the same object to the
+ * configured S3 endpoint, which is reachable from the current process.
+ */
+function rewritePublicMediaToInternal(src: string): string {
+  const publicBase = process.env.S3_FILE_URL;
+  const internalBase = process.env.S3_ENDPOINT;
+  if (!publicBase || !internalBase) return src;
+
+  try {
+    const source = new URL(src);
+    const publicUrl = new URL(publicBase);
+    const publicPath = publicUrl.pathname.replace(/\/+$/, "");
+    const sameOrigin = source.origin === publicUrl.origin;
+    const inPublicPrefix =
+      publicPath === "" || source.pathname.startsWith(`${publicPath}/`);
+
+    if (!sameOrigin || !inPublicPrefix) return src;
+
+    const internalUrl = new URL(internalBase);
+    const internalPath = internalUrl.pathname.replace(/\/+$/, "");
+    const relativePath = source.pathname
+      .slice(publicPath.length)
+      .replace(/^\/+/, "");
+    const basePath = internalPath || publicPath;
+
+    internalUrl.pathname = `${basePath}/${relativePath}`.replace(
+      /\/{2,}/g,
+      "/"
+    );
+    internalUrl.search = source.search;
+    return internalUrl.toString();
+  } catch {
+    return src;
+  }
+}
 
 const measure = async (src: string): Promise<GroundAnchor | null> => {
   const controller = new AbortController();

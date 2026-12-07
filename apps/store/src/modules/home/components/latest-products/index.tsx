@@ -3,7 +3,19 @@ import LocalizedClientLink from "@modules/common/components/localized-client-lin
 import ProductPreview from "@modules/products/components/product-preview";
 import { getTranslations } from "next-intl/server";
 
-export default async function LatestProducts({ data }: { data: HomeData }) {
+export type LatestProductsContent = {
+  title: string;
+  viewAllLabel: string;
+  viewAllHref: string;
+};
+
+export default async function LatestProducts({
+  data,
+  content,
+}: {
+  data: HomeData;
+  content?: LatestProductsContent;
+}) {
   const t = await getTranslations("home.bestSellers");
   const products = data.latest.slice(0, 4);
 
@@ -18,9 +30,12 @@ export default async function LatestProducts({ data }: { data: HomeData }) {
       data-landing-section="new-arrivals"
     >
       <div className="sf-reference-section-head">
-        <h2 id="new-arrivals-title">{t("title")}</h2>
-        <LocalizedClientLink href="/store" className="sf-ref-under">
-          {t("viewAll")}
+        <h2 id="new-arrivals-title">{content?.title ?? t("title")}</h2>
+        <LocalizedClientLink
+          href={content?.viewAllHref ?? "/store"}
+          className="sf-ref-under"
+        >
+          {content?.viewAllLabel ?? t("viewAll")}
         </LocalizedClientLink>
       </div>
       <ul className="sf-reference-product-grid" data-testid="home-products">

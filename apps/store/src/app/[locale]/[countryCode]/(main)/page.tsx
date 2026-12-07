@@ -1,3 +1,4 @@
+import { getPageBySlug } from "@lib/data/pages";
 import { localizedAlternates } from "@lib/seo/alternates";
 import { JsonLd } from "@lib/seo/json-ld";
 import {
@@ -8,14 +9,27 @@ import HomeContent from "@modules/home/components/home-content";
 import HomeFallback from "@modules/home/components/home-fallback";
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
+import { draftMode } from "next/headers";
+import type { TypedLocale } from "payload";
 import { Suspense } from "react";
+
+import { RenderBlocks } from "@/blocks/RenderBlocks";
+import { generateMeta } from "@/utilities/generateMeta";
 
 export async function generateMetadata(props: {
   params: Promise<{ locale: string; countryCode: string }>;
 }): Promise<Metadata> {
   const { locale, countryCode } = await props.params;
-  const t = await getTranslations({ locale, namespace: "metadata" });
+  const page = await getPageBySlug({
+    slug: "home",
+    locale: locale as TypedLocale,
+  });
 
+  if (page) {
+    return generateMeta({ doc: page });
+  }
+
+  const t = await getTranslations({ locale, namespace: "metadata" });
   return {
     title: t("title"),
     description: t("description"),
@@ -26,8 +40,14 @@ export async function generateMetadata(props: {
 export default async function Home(props: {
   params: Promise<{ locale: string; countryCode: string }>;
 }) {
-  const params = await props.params;
-  const { locale, countryCode } = params;
+  const { locale, countryCode } = await props.params;
+  const { isEnabled: draft } = await draftMode();
+  const typedLocale = locale as TypedLocale;
+  const page = await getPageBySlug({
+    slug: "home",
+    locale: typedLocale,
+    draft,
+  });
 
   return (
     <>
@@ -36,9 +56,19 @@ export default async function Home(props: {
         id="website-json-ld"
         code={buildWebSiteJsonLd({ locale, countryCode })}
       />
-      <Suspense fallback={<HomeFallback />}>
-        <HomeContent countryCode={countryCode} locale={locale} />
-      </Suspense>
+      {page ? (
+        <article>
+          <RenderBlocks
+            blocks={page.layout}
+            locale={typedLocale}
+            countryCode={countryCode}
+          />
+        </article>
+      ) : (
+        <Suspense fallback={<HomeFallback />}>
+          <HomeContent countryCode={countryCode} locale={locale} />
+        </Suspense>
+      )}
     </>
   );
 }

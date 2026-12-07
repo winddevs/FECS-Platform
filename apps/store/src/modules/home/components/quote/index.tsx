@@ -1,13 +1,19 @@
 import { getTranslations } from "next-intl/server";
 
-export default async function Quote() {
+export type QuoteContent = {
+  eyebrow: string;
+  title: string;
+  text: string;
+};
+
+export default async function Quote({ content }: { content?: QuoteContent }) {
   const t = await getTranslations("home.quote");
 
   return (
     <section className="sf-reference-closing" data-landing-section="closing">
-      <span className="sf-ref-eyebrow">{t("eyebrow")}</span>
-      <h2>{t("title")}</h2>
-      <p>{t("text")}</p>
+      <span className="sf-ref-eyebrow">{content?.eyebrow ?? t("eyebrow")}</span>
+      <h2>{content?.title ?? t("title")}</h2>
+      <p>{content?.text ?? t("text")}</p>
     </section>
   );
 }

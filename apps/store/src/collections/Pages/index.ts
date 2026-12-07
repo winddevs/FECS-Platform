@@ -10,6 +10,7 @@ import type { CollectionConfig } from "payload";
 import { authenticated } from "@/access/authenticated";
 import { authenticatedOrPublished } from "@/access/authenticatedOrPublished";
 import { Archive } from "@/blocks/ArchiveBlock/config";
+import { BiBaeLanding } from "@/blocks/BiBaeLanding/config";
 import { Callout } from "@/blocks/Callout/config";
 import { CallToAction } from "@/blocks/CallToAction/config";
 import { CardGrid } from "@/blocks/CardGrid/config";
@@ -85,6 +86,7 @@ export const Pages: CollectionConfig<"pages"> = {
               type: "blocks",
               localized: true,
               blocks: [
+                BiBaeLanding,
                 CallToAction,
                 Content,
                 MediaBlock,

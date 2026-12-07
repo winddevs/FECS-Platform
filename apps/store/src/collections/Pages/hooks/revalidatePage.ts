@@ -20,6 +20,7 @@ export const revalidatePage: CollectionAfterChangeHook<Page> = ({
       payload.logger.info(`Revalidating page at path: ${path}`);
 
       revalidatePath(path);
+      expireCacheTag(`page:${doc.slug}`);
       expireCacheTag("pages-sitemap");
     }
 
@@ -31,6 +32,7 @@ export const revalidatePage: CollectionAfterChangeHook<Page> = ({
       payload.logger.info(`Revalidating old page at path: ${oldPath}`);
 
       revalidatePath(oldPath);
+      expireCacheTag(`page:${previousDoc.slug}`);
       expireCacheTag("pages-sitemap");
     }
   }
@@ -44,6 +46,7 @@ export const revalidateDelete: CollectionAfterDeleteHook<Page> = ({
   if (!context.disableRevalidate) {
     const path = doc?.slug === "home" ? "/" : `/${doc?.slug}`;
     revalidatePath(path);
+    expireCacheTag(`page:${doc?.slug}`);
     expireCacheTag("pages-sitemap");
   }
 

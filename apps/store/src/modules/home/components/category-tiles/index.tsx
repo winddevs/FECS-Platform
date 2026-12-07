@@ -1,8 +1,8 @@
 import type { HomeData } from "@lib/data/home";
 import LocalizedClientLink from "@modules/common/components/localized-client-link";
 import { getTranslations } from "next-intl/server";
-import Image from "next/image";
 
+import { PayloadImage } from "@/components/PayloadImage";
 import { Reveal } from "@/components/storefront/reveal";
 
 export default async function CategoryTiles({
@@ -32,7 +32,7 @@ export default async function CategoryTiles({
             <LocalizedClientLink href={tile.href} className="sf-tile">
               <span className="sf-tile-media">
                 {tile.image && (
-                  <Image
+                  <PayloadImage
                     src={tile.image}
                     alt=""
                     fill

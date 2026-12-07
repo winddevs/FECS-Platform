@@ -4,6 +4,7 @@ import React, { Fragment } from "react";
 
 import { ArchiveBlock } from "@/blocks/ArchiveBlock/Component";
 import { Banner } from "@/blocks/Banner/Component";
+import { BiBaeLandingBlock } from "@/blocks/BiBaeLanding/Component";
 import { BlogContent } from "@/blocks/BlogContent/Component";
 import { Callout } from "@/blocks/Callout/Component";
 import { CallToActionBlock } from "@/blocks/CallToAction/Component";
@@ -54,6 +55,19 @@ export const RenderBlocks: React.FC<{
       <Fragment>
         {blocks.map((block, index) => {
           const { blockType } = block;
+
+          if (blockType === "biBaeLanding") {
+            return (
+              <BiBaeLandingBlock
+                key={index}
+                {...(block as unknown as React.ComponentProps<
+                  typeof BiBaeLandingBlock
+                >)}
+                locale={locale}
+                countryCode={countryCode}
+              />
+            );
+          }
 
           if (blockType === "runwayLookbook") {
             return (

@@ -1,22 +1,37 @@
 import LocalizedClientLink from "@modules/common/components/localized-client-link";
 import { getTranslations } from "next-intl/server";
-import Image from "next/image";
 import { Fragment } from "react";
 
+import { PayloadImage } from "@/components/PayloadImage";
+
 /** Single 60:40 editorial story from the COS/TOTEME reference. */
-export default async function Banners({ image }: { image: string | null }) {
+export type EditorialContent = {
+  eyebrow: string;
+  title: string;
+  description: string;
+  ctaLabel: string;
+  ctaHref: string;
+};
+
+export default async function Banners({
+  image,
+  content,
+}: {
+  image: string | null;
+  content?: EditorialContent;
+}) {
   const t = await getTranslations("home.editorial");
-  const title = t("title");
+  const title = content?.title ?? t("title");
 
   return (
     <section
       className="sf-reference-editorial"
-      aria-label={t("eyebrow")}
+      aria-label={content?.eyebrow ?? t("eyebrow")}
       data-landing-section="editorial"
     >
       <figure className="sf-reference-editorial-media">
         {image ? (
-          <Image
+          <PayloadImage
             src={image}
             alt=""
             fill
@@ -26,7 +41,9 @@ export default async function Banners({ image }: { image: string | null }) {
         ) : null}
       </figure>
       <div className="sf-reference-editorial-copy">
-        <span className="sf-ref-eyebrow">{t("eyebrow")}</span>
+        <span className="sf-ref-eyebrow">
+          {content?.eyebrow ?? t("eyebrow")}
+        </span>
         <h2>
           {title.split("\n").map((line, index, lines) => (
             <Fragment key={line}>
@@ -35,9 +52,12 @@ export default async function Banners({ image }: { image: string | null }) {
             </Fragment>
           ))}
         </h2>
-        <p>{t("description")}</p>
-        <LocalizedClientLink href="/lookbooks" className="sf-ref-button">
-          {t("cta")}
+        <p>{content?.description ?? t("description")}</p>
+        <LocalizedClientLink
+          href={content?.ctaHref ?? "/lookbooks"}
+          className="sf-ref-button"
+        >
+          {content?.ctaLabel ?? t("cta")}
         </LocalizedClientLink>
       </div>
     </section>

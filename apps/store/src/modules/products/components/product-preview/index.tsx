@@ -20,6 +20,7 @@ export default async function ProductPreview({
   isFeatured,
   label,
   variant = "default",
+  storyLabel,
 }: {
   product: StoreProductWithPayload;
   isFeatured?: boolean;
@@ -28,13 +29,16 @@ export default async function ProductPreview({
   region?: HttpTypes.StoreRegion;
   /** Landing-page presentations from the COS/TOTEME reference. */
   variant?: "default" | "compact" | "story";
+  /** Localized label for the story-card link. */
+  storyLabel?: string;
 }) {
   const locale = await getLocale();
   const { cheapestPrice } = getProductPrice({ locale, product });
   const exploreLabel =
-    variant === "story"
+    storyLabel ??
+    (variant === "story"
       ? (await getTranslations("home.selectedPieces"))("explore")
-      : null;
+      : null);
 
   const title = product.payload_product?.title || product.title;
   const thumbnailData = getProductThumbnail(product);

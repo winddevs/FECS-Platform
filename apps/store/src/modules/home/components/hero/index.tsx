@@ -1,6 +1,7 @@
 import LocalizedClientLink from "@modules/common/components/localized-client-link";
 import { getTranslations } from "next-intl/server";
-import Image from "next/image";
+
+import { PayloadImage } from "@/components/PayloadImage";
 
 export type HeroSlide = {
   id: string;
@@ -34,7 +35,7 @@ export default async function Hero({ slides }: { slides: HeroSlide[] }) {
         {slides.slice(0, 2).map((slide, index) => (
           <figure key={slide.id} className="sf-campaign-panel">
             {slide.image ? (
-              <Image
+              <PayloadImage
                 src={slide.image}
                 alt={slide.title}
                 fill

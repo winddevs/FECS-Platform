@@ -5,10 +5,19 @@ import { getTranslations } from "next-intl/server";
 import type { StoreProductWithPayload } from "../../../../types/global";
 
 /** Two large editorial product stories, matching the reference lookbook teaser. */
+export type SelectedPiecesContent = {
+  title: string;
+  ctaLabel: string;
+  ctaHref: string;
+  exploreLabel: string;
+};
+
 export default async function SelectedPieces({
   products,
+  content,
 }: {
   products: StoreProductWithPayload[];
+  content?: SelectedPiecesContent;
 }) {
   const t = await getTranslations("home.selectedPieces");
 
@@ -23,15 +32,22 @@ export default async function SelectedPieces({
       data-landing-section="selected-pieces"
     >
       <div className="sf-reference-section-head">
-        <h2 id="selected-pieces-title">{t("title")}</h2>
-        <LocalizedClientLink href="/lookbooks" className="sf-ref-under">
-          {t("cta")}
+        <h2 id="selected-pieces-title">{content?.title ?? t("title")}</h2>
+        <LocalizedClientLink
+          href={content?.ctaHref ?? "/lookbooks"}
+          className="sf-ref-under"
+        >
+          {content?.ctaLabel ?? t("cta")}
         </LocalizedClientLink>
       </div>
       <ul className="sf-reference-story-grid">
         {products.map((product) => (
           <li key={product.id}>
-            <ProductPreview product={product} variant="story" />
+            <ProductPreview
+              product={product}
+              variant="story"
+              storyLabel={content?.exploreLabel}
+            />
           </li>
         ))}
       </ul>

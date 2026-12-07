@@ -449,6 +449,7 @@ export interface Page {
     media?: (number | null) | Media;
   };
   layout: (
+    | BiBaeLandingBlock
     | CallToActionBlock
     | ContentBlock
     | MediaBlock
@@ -575,6 +576,57 @@ export interface User {
     | null;
   password?: string | null;
   collection: "users";
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "BiBaeLandingBlock".
+ */
+export interface BiBaeLandingBlock {
+  hero: {
+    eyebrow: string;
+    title: string;
+    subtitle: string;
+    ctaLabel: string;
+    ctaUrl: string;
+    /**
+     * Left campaign image; falls back to latest products.
+     */
+    primaryImage?: (number | null) | Media;
+    /**
+     * Right campaign image; falls back to latest products.
+     */
+    secondaryImage?: (number | null) | Media;
+  };
+  newArrivals: {
+    title: string;
+    viewAllLabel: string;
+    viewAllUrl: string;
+  };
+  editorial: {
+    eyebrow: string;
+    /**
+     * Use a new line for the second line.
+     */
+    title: string;
+    description: string;
+    ctaLabel: string;
+    ctaUrl: string;
+    image?: (number | null) | Media;
+  };
+  selectedPieces: {
+    title: string;
+    ctaLabel: string;
+    ctaUrl: string;
+    exploreLabel: string;
+  };
+  closing: {
+    eyebrow: string;
+    title: string;
+    text: string;
+  };
+  id?: string | null;
+  blockName?: string | null;
+  blockType: "biBaeLanding";
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -2042,6 +2094,7 @@ export interface PagesSelect<T extends boolean = true> {
   layout?:
     | T
     | {
+        biBaeLanding?: T | BiBaeLandingBlockSelect<T>;
         cta?: T | CallToActionBlockSelect<T>;
         content?: T | ContentBlockSelect<T>;
         mediaBlock?: T | MediaBlockSelect<T>;
@@ -2069,6 +2122,57 @@ export interface PagesSelect<T extends boolean = true> {
   updatedAt?: T;
   createdAt?: T;
   _status?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "BiBaeLandingBlock_select".
+ */
+export interface BiBaeLandingBlockSelect<T extends boolean = true> {
+  hero?:
+    | T
+    | {
+        eyebrow?: T;
+        title?: T;
+        subtitle?: T;
+        ctaLabel?: T;
+        ctaUrl?: T;
+        primaryImage?: T;
+        secondaryImage?: T;
+      };
+  newArrivals?:
+    | T
+    | {
+        title?: T;
+        viewAllLabel?: T;
+        viewAllUrl?: T;
+      };
+  editorial?:
+    | T
+    | {
+        eyebrow?: T;
+        title?: T;
+        description?: T;
+        ctaLabel?: T;
+        ctaUrl?: T;
+        image?: T;
+      };
+  selectedPieces?:
+    | T
+    | {
+        title?: T;
+        ctaLabel?: T;
+        ctaUrl?: T;
+        exploreLabel?: T;
+      };
+  closing?:
+    | T
+    | {
+        eyebrow?: T;
+        title?: T;
+        text?: T;
+      };
+  id?: T;
+  blockName?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema

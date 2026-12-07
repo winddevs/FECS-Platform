@@ -19,7 +19,8 @@ type MotionOptions = {
   loop: boolean;
   reducedMotion: boolean;
   stageRef: RefObject<HTMLElement | null>;
-  railRef?: RefObject<HTMLElement | null>;
+  /** `page` keeps the vertical-wheel runway; `horizontal` leaves page scroll alone. */
+  wheelMode?: "page" | "horizontal";
   onFrame: (position: number) => void;
 };
 
@@ -39,7 +40,7 @@ export const useRunwayMotion = ({
   loop,
   reducedMotion,
   stageRef,
-  railRef,
+  wheelMode = "page",
   onFrame,
 }: MotionOptions) => {
   const controllerRef = useRef<RunwayController>(
@@ -51,6 +52,7 @@ export const useRunwayMotion = ({
   const onFrameRef = useRef(onFrame);
   const onWheelRef = useRef<((event: WheelEvent) => void) | null>(null);
   const reducedMotionRef = useRef(reducedMotion);
+  const wheelModeRef = useRef(wheelMode);
   const visibleRef = useRef(true);
   const gestureRef = useRef<Gesture | null>(null);
   const wheelTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -61,6 +63,7 @@ export const useRunwayMotion = ({
 
   onFrameRef.current = onFrame;
   reducedMotionRef.current = reducedMotion;
+  wheelModeRef.current = wheelMode;
 
   const publishFrame = useCallback(() => {
     const controller = controllerRef.current;
@@ -290,9 +293,19 @@ export const useRunwayMotion = ({
 
   const onWheel = useCallback(
     (event: ReactWheelEvent<HTMLElement>) => {
+      if (event.ctrlKey) return;
+      const horizontal =
+        wheelModeRef.current === "horizontal" &&
+        Math.abs(event.deltaX) >= Math.max(22, Math.abs(event.deltaY)) &&
+        document.activeElement === event.currentTarget;
+      if (wheelModeRef.current === "horizontal" && !horizontal) return;
       if (event.deltaX === 0 && event.deltaY === 0) return;
+
       event.preventDefault();
-      const delta = clamp(event.deltaY + event.deltaX, -120, 120) / 420;
+      const deltaValue = horizontal
+        ? event.deltaX
+        : event.deltaY + event.deltaX;
+      const delta = clamp(deltaValue, -120, 120) / 420;
       setTarget(controllerRef.current.target + delta);
       if (wheelTimerRef.current !== null) {
         clearTimeout(wheelTimerRef.current);
@@ -316,14 +329,11 @@ export const useRunwayMotion = ({
       onWheelRef.current?.(event);
     };
     const stage = stageRef.current;
-    const rail = railRef?.current;
     stage?.addEventListener("wheel", listener, { passive: false });
-    rail?.addEventListener("wheel", listener, { passive: false });
     return () => {
       stage?.removeEventListener("wheel", listener);
-      rail?.removeEventListener("wheel", listener);
     };
-  }, [railRef, stageRef]);
+  }, [stageRef]);
 
   const onKeyDown = useCallback(
     (event: KeyboardEvent<HTMLElement>) => {
@@ -346,6 +356,7 @@ export const useRunwayMotion = ({
 
   return {
     activeIndex,
+    position: controllerRef.current.position,
     isSettling,
     next,
     previous,

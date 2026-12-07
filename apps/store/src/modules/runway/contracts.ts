@@ -1,8 +1,16 @@
+import type { GroundAnchor } from "./motion/depth";
+
 export type PublicImage = {
   src: string;
   width: number;
   height: number;
   alt: string;
+  /**
+   * Public-safe geometry for a reviewed full-body cutout. The renderer also
+   * has a tight-cutout fallback and can measure transparent padding client-side
+   * when no reviewed geometry is available.
+   */
+  groundAnchor?: GroundAnchor;
 };
 
 export type RunwayVariant = {

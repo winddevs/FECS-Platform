@@ -104,11 +104,10 @@ export const ShopLookDrawer = ({
           {items.length === 0 ? (
             <p className={styles.empty}>{t("editorialLook")}</p>
           ) : (
-            items.map((item, index) => (
+            items.map((item) => (
               <div className={styles.drawerCard} key={item.key}>
                 <RunwayProductCard
                   item={item}
-                  index={index}
                   countryCode={countryCode}
                   commerceDisabled={commerceDisabled}
                 />

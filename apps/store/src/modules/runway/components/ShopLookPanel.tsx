@@ -2,7 +2,6 @@
 
 import { addToCart } from "@lib/data/cart";
 import { useTranslations } from "next-intl";
-import type { Ref } from "react";
 import { useMemo, useState } from "react";
 
 import { PayloadImage } from "@/components/PayloadImage";
@@ -14,12 +13,12 @@ import styles from "../runway.module.css";
 export type RailProduct = {
   key: string;
   lookIndex: number;
+  railIndex: number;
   product: RunwayProduct;
 };
 
 type ProductCardProps = {
   item: RailProduct;
-  index: number;
   countryCode: string;
   commerceDisabled: boolean;
 };
@@ -56,7 +55,6 @@ const findVariant = (
 
 export const RunwayProductCard = ({
   item,
-  index,
   countryCode,
   commerceDisabled,
 }: ProductCardProps) => {
@@ -131,8 +129,9 @@ export const RunwayProductCard = ({
   return (
     <article
       className={styles.product}
-      data-card-index={index}
+      data-card-index={item.railIndex}
       data-look-index={item.lookIndex}
+      style={{ transform: "translate3d(0, 0, 0)" }}
     >
       <div className={styles.productMedia}>
         {product.image ? (
@@ -222,36 +221,39 @@ export const RunwayProductCard = ({
 export const ShopLookPanel = ({
   id,
   items,
+  lookLabel,
+  lookPosition,
   countryCode,
   commerceDisabled,
-  ref,
 }: {
   id?: string;
   items: RailProduct[];
+  lookLabel: string;
+  lookPosition: string;
   countryCode: string;
   commerceDisabled: boolean;
-  ref?: Ref<HTMLElement>;
 }) => {
   const t = useTranslations("lookbook");
 
   return (
     <aside
-      ref={ref}
       id={id}
       className={styles.rail}
-      aria-label={t("shopThisLook")}
+      aria-label={`${t("shopThisLook")} — ${lookLabel}`}
       tabIndex={-1}
     >
-      <h2 className={styles.railTitle}>{t("shopThisLook")}</h2>
+      <div className={styles.railHeading}>
+        <h2 className={styles.railTitle}>{t("shopThisLook")}</h2>
+        <span className={styles.railCount}>{lookPosition}</span>
+      </div>
       {items.length === 0 ? (
         <p className={styles.empty}>{t("editorialLook")}</p>
       ) : (
         <div className={styles.productList}>
-          {items.map((item, index) => (
+          {items.map((item) => (
             <RunwayProductCard
               key={item.key}
               item={item}
-              index={index}
               countryCode={countryCode}
               commerceDisabled={commerceDisabled}
             />

@@ -2,6 +2,7 @@
 
 import { useTranslations } from "next-intl";
 import {
+  type CSSProperties,
   useCallback,
   useEffect,
   useId,
@@ -12,8 +13,14 @@ import {
 
 import { PayloadImage } from "@/components/PayloadImage";
 
-import type { RunwayDTO } from "../contracts";
-import { effectiveLoop, getLookPlacement, mod } from "../motion/depth";
+import type { RunwayDTO, RunwayLook } from "../contracts";
+import { useGroundAnchor } from "../media/ground-anchor";
+import {
+  type GroundAnchor,
+  effectiveLoop,
+  getLookPlacement,
+  visibleIndices,
+} from "../motion/depth";
 import { useRunwayMotion } from "../motion/useRunwayMotion";
 import { RunwayStatic } from "./RunwayStatic";
 import { ShopLookDrawer } from "./ShopLookDrawer";
@@ -30,29 +37,89 @@ type RunwayExperienceProps = {
   variant?: "page" | "embedded";
 };
 
-/** Matches the prototype's horizontal rail; wide enough for a readable card. */
-const MOBILE_CARD_WIDTH = 190;
+const MOBILE_QUERY = "(max-width: 820px)";
+const MODEL_SIZES = "(max-width: 820px) 50vw, 430px";
 
 const pad = (value: number): string => String(value).padStart(2, "0");
 
-const renderedIndexes = (
-  active: number,
-  count: number,
-  loop: boolean
-): number[] => {
-  if (count <= 0) return [];
-  const looping = effectiveLoop(count, loop);
-  const indexes: number[] = [];
-  for (const offset of [-1, 0, 1, 2, 3, 4]) {
-    let index = active + offset;
-    if (looping) {
-      index = ((index % count) + count) % count;
-    } else if (index < 0 || index >= count) {
-      continue;
-    }
-    if (!indexes.includes(index)) indexes.push(index);
-  }
-  return indexes;
+const contactRatioFor = (
+  model: RunwayLook["model"],
+  anchor: GroundAnchor
+): number =>
+  Math.min(
+    0.32,
+    (model.width / model.height) *
+      anchor.subjectWidth *
+      0.65 *
+      (1 / (anchor.footY - anchor.top))
+  );
+
+type ModelLayerProps = {
+  look: RunwayLook;
+  index: number;
+  active: boolean;
+  position: number;
+  count: number;
+  loop: boolean;
+  mobile: boolean;
+  eager: boolean;
+};
+
+/**
+ * The image's shoe anchor and both shadows all resolve to the model wrapper's
+ * origin. The wrapper is translated to the floor coordinate and scaled by the
+ * perspective pose, so no shadow can drift away from the actual shoe pixels.
+ */
+const ModelLayer = ({
+  look,
+  index,
+  active,
+  position,
+  count,
+  loop,
+  mobile,
+  eager,
+}: ModelLayerProps) => {
+  const anchor = useGroundAnchor(look.model);
+  const placement = getLookPlacement(position, index, count, loop, mobile);
+  const footSpan = anchor.footY - anchor.top;
+  const contactRatio = contactRatioFor(look.model, anchor);
+  const style = {
+    "--anchor-x": `${-anchor.footX * 100}%`,
+    "--anchor-y": `${-anchor.footY * 100}%`,
+    "--image-factor": 1 / footSpan,
+    "--image-ratio": look.model.width / look.model.height,
+    "--contact-ratio": contactRatio,
+    "--initial-x": `${placement.x * 100}%`,
+    "--initial-y": `${placement.foot * 100}%`,
+    "--initial-scale": placement.height,
+    "--depth-blur": `${placement.blur / placement.height}px`,
+    opacity: placement.alpha,
+    visibility: placement.visible ? "visible" : "hidden",
+    zIndex: 30 - Math.round(placement.depth * 10),
+  } as CSSProperties;
+
+  return (
+    <div
+      data-look-index={index}
+      className={styles.model}
+      style={style}
+      aria-hidden={!active}
+    >
+      <div className={styles.castShadow} aria-hidden="true" />
+      <div className={styles.contactShadow} aria-hidden="true" />
+      <PayloadImage
+        src={look.model.src}
+        alt={active ? look.model.alt : ""}
+        width={look.model.width}
+        height={look.model.height}
+        priority={eager}
+        loading={eager ? undefined : "lazy"}
+        sizes={MODEL_SIZES}
+        className={styles.portrait}
+      />
+    </div>
+  );
 };
 
 const InteractiveRunway = ({
@@ -62,38 +129,50 @@ const InteractiveRunway = ({
   const railId = useId();
   const t = useTranslations("lookbook");
   const stageRef = useRef<HTMLDivElement>(null);
-  const railRef = useRef<HTMLElement>(null);
-  const numberStripRef = useRef<HTMLSpanElement>(null);
-  const ringRef = useRef<HTMLSpanElement>(null);
   const shopTriggerRef = useRef<HTMLButtonElement>(null);
+  const [mobile, setMobile] = useState(false);
   const [reducedMotion, setReducedMotion] = useState(false);
   const [shopOpen, setShopOpen] = useState(false);
   const closeShop = useCallback(() => setShopOpen(false), []);
 
-  const railProducts = useMemo<RailProduct[]>(
-    () =>
-      data.looks.flatMap((look, lookIndex) =>
-        look.products.map((product, productIndex) => ({
-          key: `${look.key}:${product.id}:${productIndex}`,
-          lookIndex,
-          product,
-        }))
-      ),
-    [data.looks]
-  );
+  const railProducts = useMemo<RailProduct[]>(() => {
+    let railIndex = 0;
+    return data.looks.flatMap((look, lookIndex) =>
+      look.products.map((product, productIndex) => ({
+        key: `${look.key}:${product.id}:${productIndex}`,
+        lookIndex,
+        railIndex: railIndex++,
+        product,
+      }))
+    );
+  }, [data.looks]);
 
   useEffect(() => {
-    const query = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const update = () => setReducedMotion(query.matches);
-    update();
-    query.addEventListener("change", update);
-    return () => query.removeEventListener("change", update);
+    const narrow = window.matchMedia(MOBILE_QUERY);
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const updateNarrow = () => setMobile(narrow.matches);
+    const updateReduced = () => setReducedMotion(reduced.matches);
+    updateNarrow();
+    updateReduced();
+    narrow.addEventListener("change", updateNarrow);
+    reduced.addEventListener("change", updateReduced);
+    return () => {
+      narrow.removeEventListener("change", updateNarrow);
+      reduced.removeEventListener("change", updateReduced);
+    };
   }, []);
 
   const renderFrame = useCallback(
     (position: number) => {
       const stage = stageRef.current;
       if (!stage) return;
+      const width = stage.clientWidth;
+      const height = stage.clientHeight;
+      if (!width || !height) return;
+      if (stage.style.getPropertyValue("--stage-h") !== `${height}px`) {
+        stage.style.setProperty("--stage-h", `${height}px`);
+      }
+
       const nodes = stage.querySelectorAll<HTMLElement>("[data-look-index]");
       nodes.forEach((node) => {
         const index = Number(node.dataset.lookIndex);
@@ -101,51 +180,22 @@ const InteractiveRunway = ({
           position,
           index,
           data.looks.length,
-          data.loop
+          data.loop,
+          mobile
         );
-        node.style.setProperty("--x", String(placement.x));
-        node.style.setProperty("--foot", String(placement.foot));
-        node.style.setProperty("--height", String(placement.height));
+        node.style.transform = `translate3d(${placement.x * width}px, ${
+          placement.foot * height
+        }px, 0) scale(${placement.height})`;
         node.style.opacity = String(placement.alpha);
-        node.style.filter = `blur(${placement.blur}px)`;
         node.style.visibility = placement.visible ? "visible" : "hidden";
-        node.style.zIndex = String(1000 - Math.round(placement.depth * 20));
-      });
-
-      const count = data.looks.length;
-      const strip = numberStripRef.current;
-      const firstNumber = strip?.firstElementChild as HTMLElement | null;
-      if (strip && firstNumber) {
-        const height = firstNumber.offsetHeight;
-        strip.style.transform = `translateY(${-mod(position, count) * height}px)`;
-      }
-
-      const rail = railRef.current;
-      if (!rail) return;
-      const cards = rail.querySelectorAll<HTMLElement>("[data-card-index]");
-      if (cards.length === 0) return;
-      const mobile = window.matchMedia("(max-width: 820px)").matches;
-      const cardStep = mobile ? MOBILE_CARD_WIDTH : rail.clientHeight / 3;
-      const total = cardStep * cards.length;
-      const railSize = mobile ? rail.clientWidth : rail.clientHeight;
-      // Two items per look in the reference. Scale the same continuous motion
-      // to the real average so the active look's products still line up.
-      const cardsPerLook = cards.length / data.looks.length;
-      cards.forEach((card, index) => {
-        const offset =
-          mod((index - position * cardsPerLook) * cardStep + cardStep, total) -
-          cardStep;
-        card.style.transform = mobile
-          ? `translate3d(${offset}px,0,0)`
-          : `translate3d(0,${offset}px,0)`;
-        card.style.height = `${mobile ? rail.clientHeight : cardStep}px`;
-        card.style.width = mobile ? `${MOBILE_CARD_WIDTH}px` : "100%";
-        const visible = offset + cardStep > 0.5 && offset < railSize - 0.5;
-        card.inert = !visible;
-        card.setAttribute("aria-hidden", String(!visible));
+        node.style.zIndex = String(30 - Math.round(placement.depth * 10));
+        node.style.setProperty(
+          "--depth-blur",
+          `${placement.blur / Math.max(0.001, placement.height)}px`
+        );
       });
     },
-    [data.looks.length, data.loop]
+    [data.looks.length, data.loop, mobile]
   );
 
   const motion = useRunwayMotion({
@@ -153,7 +203,7 @@ const InteractiveRunway = ({
     loop: data.loop,
     reducedMotion,
     stageRef,
-    railRef,
+    wheelMode: variant === "page" ? "page" : "horizontal",
     onFrame: renderFrame,
   });
 
@@ -175,14 +225,31 @@ const InteractiveRunway = ({
     return () => clearTimeout(timer);
   }, [activeLook, data.looks.length, motion.activeIndex, motion.isSettling, t]);
 
+  useEffect(() => {
+    renderFrame(motion.position);
+  }, [mobile, motion.position, renderFrame]);
+
   const indexes = useMemo(
-    () => renderedIndexes(motion.activeIndex, data.looks.length, data.loop),
-    [motion.activeIndex, data.looks.length, data.loop]
+    () =>
+      visibleIndices(motion.activeIndex, data.looks.length, data.loop, mobile),
+    [motion.activeIndex, data.looks.length, data.loop, mobile]
+  );
+
+  const activeRailProducts = useMemo(
+    () => railProducts.filter((item) => item.lookIndex === motion.activeIndex),
+    [motion.activeIndex, railProducts]
   );
 
   if (!activeLook) {
     return <RunwayStatic data={data} showIntro={variant === "page"} />;
   }
+
+  const loop = effectiveLoop(data.looks.length, data.loop);
+  const lookNumber = pad(motion.activeIndex + 1);
+  const lookCount = pad(data.looks.length);
+  const generatedLookTitle = `look ${lookNumber}`;
+  const hasDistinctLookTitle =
+    activeLook.title.trim().toLowerCase() !== generatedLookTitle;
 
   return (
     <>
@@ -197,101 +264,53 @@ const InteractiveRunway = ({
           tabIndex={0}
           data-active-look={activeLook.key}
           {...motion.handlers}
-          onPointerMove={(event) => {
-            motion.handlers.onPointerMove(event);
-            if (event.pointerType !== "mouse") return;
-            const stage = stageRef.current;
-            const ring = ringRef.current;
-            if (!stage || !ring) return;
-            const target = event.target as HTMLElement | null;
-            const interactive = Boolean(
-              target?.closest("button, a, input, select, textarea")
-            );
-            const rect = stage.getBoundingClientRect();
-            ring.style.left = `${event.clientX - rect.left}px`;
-            ring.style.top = `${event.clientY - rect.top}px`;
-            ring.classList.toggle(styles.ringVisible, !interactive);
-            stage.classList.toggle(styles.customCursor, !interactive);
-          }}
-          onPointerLeave={() => {
-            ringRef.current?.classList.remove(styles.ringVisible);
-            stageRef.current?.classList.remove(styles.customCursor);
-          }}
         >
-          {indexes.map((index) => {
-            const look = data.looks[index];
-            if (!look) return null;
-            const active = index === motion.activeIndex;
-            return (
-              <div
-                key={look.key}
-                data-look-index={index}
-                className={styles.model}
-                aria-hidden={!active}
-                style={
-                  {
-                    "--aspect": `${look.model.width} / ${look.model.height}`,
-                  } as React.CSSProperties
-                }
-              >
-                <PayloadImage
-                  src={look.model.src}
-                  alt={look.model.alt}
-                  width={look.model.width}
-                  height={look.model.height}
-                  priority={index === 0}
-                  loading={index === 0 ? undefined : "lazy"}
-                  sizes="(max-width: 820px) 100vw, 78vw"
-                  className={styles.modelImage}
+          <div className={styles.floor} aria-hidden="true" />
+          <div className={styles.models}>
+            {indexes.map((index) => {
+              const look = data.looks[index];
+              if (!look) return null;
+              return (
+                <ModelLayer
+                  key={look.key}
+                  look={look}
+                  index={index}
+                  active={index === motion.activeIndex}
+                  position={motion.position}
+                  count={data.looks.length}
+                  loop={data.loop}
+                  mobile={mobile}
+                  eager={index === motion.activeIndex}
                 />
-              </div>
-            );
-          })}
+              );
+            })}
+          </div>
 
-          {variant === "page" ? (
-            <div className={styles.intro}>
-              <h1 className={styles.title}>{data.title}</h1>
-              {data.description ? (
-                <p className={styles.description}>{data.description}</p>
-              ) : null}
-            </div>
-          ) : null}
-
-          <span className={styles.ring} ref={ringRef} aria-hidden="true">
-            ‹ ›
-          </span>
-          <div className={styles.lookLabel}>
-            <h2 className={styles.lookTitle}>
-              <span className={styles.lookVisual} aria-hidden="true">
-                <span>Look</span>
-                <span className={styles.numberWindow}>
-                  <span className={styles.numberStrip} ref={numberStripRef}>
-                    {Array.from(
-                      { length: data.looks.length + 1 },
-                      (_, index) => (
-                        <span key={index}>
-                          {pad((index % data.looks.length) + 1)}
-                        </span>
-                      )
-                    )}
-                  </span>
-                </span>
-              </span>
-              <span className={styles.srOnly}>
-                Look {pad(motion.activeIndex + 1)}
-              </span>
-            </h2>
+          <div className={styles.editorial} data-editorial>
+            {variant === "page" ? (
+              <h1 className={styles.eyebrow}>
+                {data.title}
+                <span aria-hidden="true"> · RUNWAY</span>
+              </h1>
+            ) : (
+              <p className={styles.eyebrow}>{data.title} · RUNWAY</p>
+            )}
+            <h2 className={styles.lookHeading}>Look {lookNumber}</h2>
+            {hasDistinctLookTitle ? (
+              <p className={styles.lookName}>{activeLook.title}</p>
+            ) : null}
             {activeLook.caption ? (
-              <p className={styles.lookText}>{activeLook.caption}</p>
+              <p className={styles.caption}>{activeLook.caption}</p>
             ) : null}
             {activeLook.products.length > 0 ? (
               <button
                 ref={shopTriggerRef}
                 type="button"
-                className={styles.shopLink}
+                className={styles.primary}
                 onClick={() => setShopOpen(true)}
               >
                 {t("shopThisLook")}
+                <span aria-hidden="true">→</span>
               </button>
             ) : null}
           </div>
@@ -305,14 +324,24 @@ const InteractiveRunway = ({
               className={styles.controlButton}
               onClick={motion.previous}
               aria-label={t("previousLook")}
+              disabled={
+                data.looks.length < 2 || (!loop && motion.activeIndex === 0)
+              }
             >
               ←
             </button>
+            <span className={styles.counter} aria-hidden="true">
+              {lookNumber} / {lookCount}
+            </span>
             <button
               type="button"
               className={styles.controlButton}
               onClick={motion.next}
               aria-label={t("nextLook")}
+              disabled={
+                data.looks.length < 2 ||
+                (!loop && motion.activeIndex === data.looks.length - 1)
+              }
             >
               →
             </button>
@@ -322,9 +351,11 @@ const InteractiveRunway = ({
           {t("instructions")}
         </p>
         <ShopLookPanel
-          ref={railRef}
+          key={activeLook.key}
           id={railId}
-          items={railProducts}
+          items={activeRailProducts}
+          lookLabel={`Look ${lookNumber}`}
+          lookPosition={`${lookNumber} / ${lookCount}`}
           countryCode={data.countryCode}
           commerceDisabled={data.commerceState !== "ready"}
         />
@@ -334,7 +365,7 @@ const InteractiveRunway = ({
       </p>
       <ShopLookDrawer
         open={shopOpen}
-        title={`Look ${pad(motion.activeIndex + 1)}`}
+        title={`Look ${lookNumber}`}
         items={railProducts.filter(
           (item) => item.lookIndex === motion.activeIndex
         )}

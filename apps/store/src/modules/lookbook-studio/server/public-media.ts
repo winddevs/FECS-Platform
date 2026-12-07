@@ -8,6 +8,7 @@ import {
   isSafePublicMediaUrl,
   mediaRevision,
 } from "../media-policy";
+import { groundAnchorFor } from "./ground-anchor";
 
 const isCurrentlyServable = (media: MediaLike): boolean =>
   (media.protectionStatus === "protected" ||
@@ -24,6 +25,9 @@ const sameMedia = (entry: ReleaseMediaEntry, media: MediaLike): boolean =>
   media.width === entry.width &&
   media.height === entry.height;
 
+const isModelRole = (role: string): boolean =>
+  role.startsWith("look:") && role.endsWith(":model");
+
 /**
  * Resolve the release snapshot against current public Media rows. A replaced
  * or re-protected asset no longer matches the approved revision and disappears
@@ -32,7 +36,8 @@ const sameMedia = (entry: ReleaseMediaEntry, media: MediaLike): boolean =>
 export const resolveReleasedImages = async (
   payload: Payload,
   releaseMedia: ReleaseMediaMap | null | undefined,
-  locale: string
+  locale: string,
+  includeGroundAnchors = true
 ): Promise<Map<string, PublicImage>> => {
   const entries = Object.values(releaseMedia ?? {});
   if (entries.length === 0) return new Map();
@@ -68,6 +73,25 @@ export const resolveReleasedImages = async (
   }
 
   const images = new Map<string, PublicImage>();
+  const modelUrls = includeGroundAnchors
+    ? [
+        ...new Set(
+          entries
+            .filter((entry) => isModelRole(entry.role))
+            .map((entry) => entry.url)
+        ),
+      ]
+    : [];
+  const anchors = new Map<
+    string,
+    Awaited<ReturnType<typeof groundAnchorFor>>
+  >();
+  await Promise.all(
+    modelUrls.map(async (url) => {
+      anchors.set(url, await groundAnchorFor(url));
+    })
+  );
+
   for (const entry of entries) {
     const media = mediaById.get(entry.mediaId);
     if (
@@ -79,11 +103,13 @@ export const resolveReleasedImages = async (
       continue;
     }
 
+    const groundAnchor = anchors.get(entry.url);
     images.set(entry.role, {
       src: entry.url,
       width: entry.width,
       height: entry.height,
       alt: typeof media.alt === "string" && media.alt ? media.alt : entry.alt,
+      ...(groundAnchor ? { groundAnchor } : {}),
     });
   }
 

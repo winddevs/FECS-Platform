@@ -156,7 +156,7 @@ const listLookbookIndexCached = async ({
     {},
     ...docs.map((doc) => parseReleaseMedia(doc.releaseMedia))
   );
-  const images = await resolveReleasedImages(payload, combined, locale);
+  const images = await resolveReleasedImages(payload, combined, locale, false);
 
   const entries = docs.flatMap((doc) => {
     const cover: PublicImage | null = imageForRole(

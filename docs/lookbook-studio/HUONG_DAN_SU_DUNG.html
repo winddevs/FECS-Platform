@@ -1,0 +1,375 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Hướng dẫn sử dụng Lookbook Studio · BiBae</title>
+<style>
+:root {
+  --ink: #201c18;
+  --muted: #6f675f;
+  --paper: #f7f4ef;
+  --card: #fffdf9;
+  --line: #e4ddd3;
+  --accent: #9a6a3b;
+  --dark: #1d1a16;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font: 16px/1.7 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+a { color: var(--accent); }
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 14px 24px;
+  background: rgba(247, 244, 239, .94);
+  border-bottom: 1px solid var(--line);
+  backdrop-filter: blur(10px);
+}
+.brand { font-size: 12px; letter-spacing: .22em; text-transform: uppercase; }
+.actions { display: flex; gap: 10px; align-items: center; }
+.actions a, .actions button {
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--card);
+  color: var(--ink);
+  padding: 8px 14px;
+  font: inherit;
+  font-size: 13px;
+  text-decoration: none;
+  cursor: pointer;
+}
+.layout {
+  display: grid;
+  grid-template-columns: 280px minmax(0, 860px);
+  gap: 40px;
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 36px 24px 80px;
+}
+.toc {
+  position: sticky;
+  top: 86px;
+  align-self: start;
+  max-height: calc(100vh - 110px);
+  overflow: auto;
+  padding: 20px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+}
+.toc strong { display: block; margin-bottom: 12px; font-size: 13px; }
+.toc a { display: block; color: var(--muted); text-decoration: none; font-size: 13px; }
+.toc a:hover { color: var(--accent); }
+.toc-main { padding: 6px 0; }
+.toc-sub { padding: 4px 0 4px 14px; font-size: 12px !important; }
+.content {
+  min-width: 0;
+  padding: 42px clamp(24px, 5vw, 64px);
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  box-shadow: 0 18px 60px rgba(40, 30, 20, .05);
+}
+.content h1, .content h2, .content h3 {
+  font-family: Georgia, "Times New Roman", serif;
+  font-weight: 400;
+  line-height: 1.2;
+  scroll-margin-top: 90px;
+}
+.content h1 { margin: 0 0 20px; font-size: clamp(34px, 5vw, 52px); }
+.content h2 {
+  margin: 48px 0 18px;
+  padding-top: 28px;
+  border-top: 1px solid var(--line);
+  font-size: clamp(26px, 3vw, 34px);
+}
+.content h3 { margin: 30px 0 12px; font-size: 22px; }
+.content p, .content li { max-width: 72ch; }
+.content ul, .content ol { padding-left: 24px; }
+.content li { margin: 7px 0; }
+.content code {
+  padding: 2px 6px;
+  border-radius: 5px;
+  background: #f1ebe2;
+  font-size: .9em;
+  overflow-wrap: anywhere;
+}
+.content pre { overflow: auto; padding: 18px; border-radius: 12px; background: var(--dark); }
+.content pre code { padding: 0; background: none; color: #f5efe6; }
+.content table { width: 100%; border-collapse: collapse; margin: 20px 0; font-size: 14px; }
+.content th, .content td { padding: 12px; border: 1px solid var(--line); text-align: left; vertical-align: top; }
+.content th { background: #f3ede4; }
+.content blockquote { margin: 20px 0; padding: 12px 20px; border-left: 3px solid var(--accent); background: #f8f3ec; }
+.content input[type="checkbox"] { margin-right: 8px; }
+footer { margin-top: 42px; padding-top: 20px; border-top: 1px solid var(--line); color: var(--muted); font-size: 13px; }
+@media (max-width: 900px) {
+  .layout { grid-template-columns: 1fr; padding: 20px 14px 50px; }
+  .toc { position: static; max-height: none; }
+  .content { padding: 28px 20px; }
+  .topbar { padding: 12px 14px; }
+}
+@media print {
+  body { background: #fff; }
+  .topbar, .toc { display: none; }
+  .layout { display: block; padding: 0; }
+  .content { border: 0; box-shadow: none; padding: 0; }
+  .content h2 { break-after: avoid; }
+  .content table, .content pre { break-inside: avoid; }
+}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <span class="brand">BiBae · Lookbook Studio</span>
+  <div class="actions">
+    <a href="./HUONG_DAN_SU_DUNG.md">Bản Markdown</a>
+    <button type="button" onclick="window.print()">In / lưu PDF</button>
+  </div>
+</header>
+<div class="layout">
+  <nav class="toc" aria-label="Mục lục">
+    <strong>Mục lục</strong>
+    <a class="toc-main" href="#muc-1">1. Trước khi bắt đầu</a>
+<a class="toc-main" href="#muc-2">2. Tạo và kiểm tra Media</a>
+<a class="toc-main" href="#muc-3">3. Tạo lookbook</a>
+<a class="toc-sub" href="#muc-4">Tab General</a>
+<a class="toc-sub" href="#muc-5">Tab Looks</a>
+<a class="toc-sub" href="#muc-6">Tab SEO</a>
+<a class="toc-sub" href="#muc-7">Lưu bản nháp</a>
+<a class="toc-main" href="#muc-8">4. Kiểm tra và duyệt ảnh</a>
+<a class="toc-main" href="#muc-9">5. Xem trước và publish</a>
+<a class="toc-sub" href="#muc-10">Các lỗi thường gặp</a>
+<a class="toc-main" href="#muc-11">6. Sau khi publish</a>
+<a class="toc-main" href="#muc-12">7. Chỉnh sửa, lưu trữ và nhân bản</a>
+<a class="toc-main" href="#muc-13">8. Giới hạn hiện tại</a>
+<a class="toc-main" href="#muc-14">9. Checklist trước khi publish</a>
+  </nav>
+  <main class="content">
+    <h1>Hướng dẫn sử dụng Lookbook Studio</h1>
+<p>Tài liệu dành cho biên tập viên tạo và xuất bản lookbook trên production.</p>
+<ul>
+<li>CMS: <a href="https://bibaestudios.com/admin">https://bibaestudios.com/admin</a></li>
+<li>Medusa Admin: <a href="https://ecom.bibaestudios.com/app">https://ecom.bibaestudios.com/app</a></li>
+<li>Trang lookbook: <code>https://bibaestudios.com/{locale}/{country}/lookbooks/{slug}</code></li>
+</ul>
+<p>Ví dụ: <code>/vi/vn/lookbooks/in-between</code>, <code>/en/vn/lookbooks/in-between</code>.</p>
+<h2 id="muc-1">1. Trước khi bắt đầu</h2>
+<p>Cần có sẵn:</p>
+<ol>
+<li><strong>Collection trong Medusa</strong> nếu muốn landing page hiển thị tên collection và search theo collection.<ul>
+<li>Vào Medusa Admin → Products → Collections.</li>
+<li>Tạo hoặc chọn collection, thêm sản phẩm cần bán.</li>
+<li>Sao chép Collection ID dạng <code>pcol_...</code>.</li>
+</ul>
+</li>
+<li><strong>Sản phẩm trong Payload</strong> đã đồng bộ với Medusa. Lookbook chỉ lưu tham chiếu sản phẩm, không sao chép giá hoặc tồn kho.</li>
+<li><strong>Ảnh đã chuẩn bị</strong>:<ul>
+<li>Ảnh model: cutout full-body, nền trong suốt, định dạng PNG hoặc WebP.</li>
+<li>Ảnh bìa: ảnh đại diện lookbook.</li>
+<li>Ảnh sản phẩm (nếu có): nên là ảnh editorial đã tách nền, không dùng ảnh catalogue còn phông.</li>
+<li>Không dùng ảnh JPEG cho model vì không có kênh alpha.</li>
+</ul>
+</li>
+<li><strong>Quyền CMS</strong>. Người dùng đã đăng nhập CMS mới tạo và sửa lookbook.</li>
+</ol>
+<p>Auto cutout hiện <strong>chưa bật trên production</strong>. Không chờ hệ thống tự tách nền; phải chuẩn bị cutout trước khi upload.</p>
+<h2 id="muc-2">2. Tạo và kiểm tra Media</h2>
+<ol>
+<li>Vào <strong>Collections → Media → Create New</strong>.</li>
+<li>Upload ảnh và nhập <strong>Alt Text</strong>.</li>
+<li>Chọn <strong>Watermark profile</strong>:<ul>
+<li><code>Editorial / Luxury</code> cho ảnh model và ảnh editorial.</li>
+<li><code>E-commerce</code> cho ảnh sản phẩm thông thường.</li>
+</ul>
+</li>
+<li>Lưu và chờ xử lý bảo vệ ảnh.</li>
+<li>Kiểm tra <strong>Protection status</strong>:<ul>
+<li><code>protected</code> hoặc <code>visible_only</code>: có thể đưa vào lookbook.</li>
+<li><code>manual_review</code>: cần xử lý thủ công.</li>
+<li><code>pending</code>, <code>failed</code>, <code>unprotected</code>: chưa thể publish.</li>
+</ul>
+</li>
+</ol>
+<p>Nếu thay ảnh hoặc đổi profile, phải upload/lưu lại và kiểm tra lại trạng thái. Approval trong lookbook gắn với đúng revision của media.</p>
+<h2 id="muc-3">3. Tạo lookbook</h2>
+<p>Vào <strong>BiBae Lookbook Studio → Lookbooks → Create New</strong>.</p>
+<h3 id="muc-4">Tab General</h3>
+<ul>
+<li><strong>Title</strong>: tên lookbook, có bản dịch theo locale.</li>
+<li><strong>Description</strong>: mô tả ngắn, có bản dịch theo locale. Landing page dùng nội dung này.</li>
+<li><strong>Cover image</strong>: ảnh bìa bắt buộc.</li>
+<li><strong>Season</strong>: ví dụ <code>SS27</code>, chỉ để hiển thị.</li>
+<li><strong>Campaign label</strong>: nhãn chiến dịch, có bản dịch.</li>
+<li><strong>Medusa Collection ID</strong>: dán <code>pcol_...</code>. Trường này không bắt buộc để publish, nhưng cần để:<ul>
+<li>Landing page lấy tên collection từ Medusa.</li>
+<li>Search lookbook theo tên collection.</li>
+</ul>
+</li>
+<li><strong>Content kind</strong>: chọn <code>Runway</code> cho trải nghiệm hiện tại.</li>
+<li><strong>Theme</strong>: <code>Studio light</code> hoặc <code>Studio dark</code>.</li>
+<li><strong>Presentation</strong>:<ul>
+<li><code>Infinite loop</code>: bật khi có từ 3 look trở lên.</li>
+<li><code>Motion preset</code>: <code>Runway v1</code>.</li>
+</ul>
+</li>
+</ul>
+<h3 id="muc-5">Tab Looks</h3>
+<p>Mỗi look cần:</p>
+<ul>
+<li><strong>Title</strong> và <strong>Model image alt text</strong>: bắt buộc, có bản dịch.</li>
+<li><strong>Full-body transparent model image</strong>: ảnh model PNG/WebP trong suốt.</li>
+<li><strong>Caption</strong>: mô tả ngắn, có bản dịch.</li>
+<li><strong>Products</strong>: chọn sản phẩm trong Payload, tối đa 6 sản phẩm/look.<ul>
+<li>Có thể thêm <code>Medusa Variant ID hint</code> nếu muốn gợi ý một variant cụ thể.</li>
+<li><code>Editorial image</code>: ảnh editorial đã bảo vệ, dùng trong rail sản phẩm.</li>
+</ul>
+</li>
+<li><strong>Editorial only</strong>: bật nếu look không bán hàng. Khi bật, look không cần sản phẩm và không hiện CTA mua.</li>
+</ul>
+<p>Giới hạn: tối đa 24 look/lookbook. <code>lookKey</code> tự sinh và giữ ổn định khi đổi thứ tự.</p>
+<h3 id="muc-6">Tab SEO</h3>
+<p>Điền meta title và meta description cho từng locale. Nếu để trống, hệ thống dùng title/description của lookbook.</p>
+<h3 id="muc-7">Lưu bản nháp</h3>
+<p>Lưu trước khi dùng các nút review trong sidebar. Chưa cần hoàn thiện mọi locale ngay, nhưng locale nào thiếu title, alt hoặc look title có thể bị chặn publish.</p>
+<h2 id="muc-8">4. Kiểm tra và duyệt ảnh</h2>
+<p>Trong sidebar <strong>Lookbook Studio</strong>:</p>
+<ol>
+<li>Bấm <strong>Check readiness</strong>.</li>
+<li>Nếu báo blocker, sửa trường tương ứng rồi lưu và kiểm tra lại.</li>
+<li>Với từng ảnh, kiểm tra:<ul>
+<li>Đúng vai trò: cover, model hoặc product editorial.</li>
+<li>Trạng thái bảo vệ ảnh.</li>
+<li>Cạnh cutout không còn phông, không mất phụ kiện, không có khung trắng.</li>
+</ul>
+</li>
+<li>Bấm <strong>Approve revision</strong> cho từng ảnh đạt yêu cầu. Bấm <strong>Reject</strong> nếu chưa đạt.</li>
+<li>Sau khi thay ảnh, revision thay đổi và approval cũ hết hiệu lực; phải duyệt lại.</li>
+</ol>
+<p>Nút <strong>Duplicate draft</strong> tạo bản nháp mới với slug và look key mới, đồng thời đặt lại toàn bộ duyệt ảnh. Dùng nút này để làm mùa mới mà không ảnh hưởng lookbook đang chạy.</p>
+<h2 id="muc-9">5. Xem trước và publish</h2>
+<ol>
+<li>Dùng <strong>Preview</strong> của Payload để xem bản nháp. Preview có xác thực, <code>no-store</code> và <code>noindex</code>.</li>
+<li>Khi readiness báo <strong>Ready to publish</strong>, dùng hành động <strong>Publish</strong> native của Payload.</li>
+<li>Không sửa trực tiếp <code>releaseMedia</code> hoặc các trường kỹ thuật read-only.</li>
+</ol>
+<p>Publish kiểm tra lại toàn bộ dữ liệu phía server. Nếu có lỗi, lookbook vẫn là draft và thông báo blocker xuất hiện.</p>
+<h3 id="muc-10">Các lỗi thường gặp</h3>
+<table>
+<thead>
+<tr>
+<th>Mã lỗi</th>
+<th>Cách xử lý</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>LOCALE_REQUIRED</code></td>
+<td>Điền title, slug, look title và alt cho locale đang publish.</td>
+</tr>
+<tr>
+<td><code>COVER_REQUIRED</code> / <code>MEDIA_REQUIRED</code></td>
+<td>Chọn cover hoặc ảnh model còn thiếu.</td>
+</tr>
+<tr>
+<td><code>LOOK_REQUIRED</code> / <code>LOOK_LIMIT</code></td>
+<td>Thêm ít nhất 1 look; tối đa 24 look.</td>
+</tr>
+<tr>
+<td><code>PRODUCTS_REQUIRED</code></td>
+<td>Thêm sản phẩm hoặc bật <code>Editorial only</code> cho look không bán hàng.</td>
+</tr>
+<tr>
+<td><code>PRODUCT_MAPPING_INVALID</code></td>
+<td>Chọn lại sản phẩm còn tồn tại và đã liên kết Medusa.</td>
+</tr>
+<tr>
+<td><code>VARIANT_MISMATCH</code></td>
+<td>Variant hint không thuộc sản phẩm đã chọn.</td>
+</tr>
+<tr>
+<td><code>PROTECTION_DISABLED</code> / <code>MISSING_MANIFEST</code></td>
+<td>Upload lại media để engine bảo vệ ảnh tạo manifest.</td>
+</tr>
+<tr>
+<td><code>MEDIA_MANUAL_REVIEW</code></td>
+<td>Xử lý media đang ở trạng thái manual review.</td>
+</tr>
+<tr>
+<td><code>ORIGINAL_NOT_PRIVATE</code></td>
+<td>Không dùng URL private/original; dùng media derivative hợp lệ.</td>
+</tr>
+<tr>
+<td><code>ALPHA_INVALID</code></td>
+<td>Model image phải là PNG hoặc WebP.</td>
+</tr>
+<tr>
+<td><code>DIMENSIONS_INVALID</code></td>
+<td>Media thiếu kích thước hợp lệ; upload lại file.</td>
+</tr>
+<tr>
+<td><code>ASSET_QA_STALE</code></td>
+<td>Media đã đổi sau khi duyệt; duyệt lại revision mới.</td>
+</tr>
+<tr>
+<td><code>COMMERCE_UNAVAILABLE</code></td>
+<td>Kiểm tra Medusa rồi thử lại; không publish khi không kiểm chứng được sản phẩm.</td>
+</tr>
+<tr>
+<td><code>PRODUCT_OUT_OF_STOCK</code></td>
+<td>Cảnh báo, không chặn publish; kiểm tra tồn kho trước khi chạy chiến dịch.</td>
+</tr>
+</tbody></table>
+<h2 id="muc-11">6. Sau khi publish</h2>
+<ul>
+<li>Trang chi tiết: <code>/{locale}/{country}/lookbooks/{slug}</code>.</li>
+<li>Trang index: <code>/{locale}/{country}/lookbooks</code>. Search hỗ trợ tiêu đề, slug và tên collection.</li>
+<li>Landing page tự lấy <strong>lookbook published được cập nhật gần nhất</strong> và nhúng runway thật. Không cần thêm block thủ công.</li>
+<li>Tên collection trên landing page lấy từ Medusa theo <code>Medusa Collection ID</code>; nếu không có collection, hệ thống dùng title của lookbook.</li>
+<li>Mô tả và nội dung localized lấy theo locale trên URL. Tên collection là dữ liệu Medusa, không có bản dịch riêng trong lookbook.</li>
+<li>Cache có thể phục vụ một bản cũ trong thời gian rất ngắn sau publish. Không cần restart container; tải lại sau vài giây nếu cần kiểm tra.</li>
+</ul>
+<p>Slug nên dùng chữ thường, số và dấu gạch ngang, ví dụ <code>in-between</code>. Slug không tự đổi theo collection.</p>
+<h2 id="muc-12">7. Chỉnh sửa, lưu trữ và nhân bản</h2>
+<ul>
+<li><strong>Chỉnh sửa</strong>: lưu draft, kiểm tra lại readiness, duyệt lại ảnh nếu revision đổi, rồi publish.</li>
+<li><strong>Nhân bản</strong>: dùng <strong>Duplicate draft</strong>. Bản mới không kế thừa approval.</li>
+<li><strong>Lưu trữ</strong>: điền <code>Archived at</code> ở sidebar. Lookbook rời khỏi index nhưng URL trực tiếp vẫn còn. Xoá ngày để đưa lại index.</li>
+<li><strong>Xoá</strong>: chỉ xoá khi chắc chắn; thao tác này có thể ảnh hưởng URL và cache công khai.</li>
+</ul>
+<h2 id="muc-13">8. Giới hạn hiện tại</h2>
+<ul>
+<li>Auto cutout chưa bật trên production; phải chuẩn bị cutout thủ công.</li>
+<li>Chưa có bulk upload, scheduled publish, private staging hoặc Media Review UI riêng.</li>
+<li>Chưa kiểm tra pixel alpha tự động; MIME PNG/WebP chỉ là điều kiện kỹ thuật, biên tập viên vẫn phải QA bằng mắt.</li>
+<li>Chưa có multi-item cart. Mỗi look thêm từng sản phẩm/variant.</li>
+<li>Giá và tồn kho luôn lấy từ Medusa theo region. Khi Medusa lỗi, hệ thống không hiển thị giá giả và CTA mua có thể bị vô hiệu hoá.</li>
+<li>Không thêm wishlist giả hoặc dữ liệu minh hoạ vào production.</li>
+</ul>
+<h2 id="muc-14">9. Checklist trước khi publish</h2>
+<ul>
+<li><input disabled="" type="checkbox"> Collection ID đúng và sản phẩm đã có trong Medusa.</li>
+<li><input disabled="" type="checkbox"> Cover, model và editorial image đã upload, đúng vai trò.</li>
+<li><input disabled="" type="checkbox"> Model image là PNG/WebP trong suốt, full-body, không còn phông hoặc mất phụ kiện.</li>
+<li><input disabled="" type="checkbox"> Title, description, alt, look title và SEO đã có cho locale cần publish.</li>
+<li><input disabled="" type="checkbox"> Mỗi look bán hàng có sản phẩm; look không bán hàng đã bật <code>Editorial only</code>.</li>
+<li><input disabled="" type="checkbox"> Readiness không còn blocker và mọi ảnh đã được approve đúng revision.</li>
+<li><input disabled="" type="checkbox"> Preview đúng trên desktop và mobile.</li>
+<li><input disabled="" type="checkbox"> Sau publish, kiểm tra lại URL, landing page, search và giá/variant theo region.</li>
+</ul>
+
+    <footer>BiBae Lookbook Studio · Tài liệu sử dụng cho biên tập viên · Production</footer>
+  </main>
+</div>
+</body>
+</html>

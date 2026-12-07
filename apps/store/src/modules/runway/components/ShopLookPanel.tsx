@@ -206,11 +206,7 @@ export const RunwayProductCard = ({
             role={status === "error" ? "alert" : "status"}
             aria-live="polite"
           >
-            {status === "added"
-              ? t("added")
-              : status === "error"
-                ? t("addError")
-                : ""}
+            {status === "error" ? t("addError") : ""}
           </p>
         )}
       </div>

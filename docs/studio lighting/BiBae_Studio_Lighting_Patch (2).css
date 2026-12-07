@@ -1,0 +1,107 @@
+/* Append after the existing runway.module.css. Warm studio preset only.
+   Keeps the existing model positioning, GroundAnchor and product interactions. */
+.root:not([data-theme="studio-dark"]) {
+  --paper: #eae2d9;
+  --card: #f5efe8;
+  --line: #d8cec3;
+  --shadow-rgb: 62 48 39;
+  --studio-horizon: 42%;
+  --studio-shadow-angle: 9deg;
+}
+.root:not([data-theme="studio-dark"]) .stage {
+  background:
+    radial-gradient(ellipse at 7% 3%, #fff9efc9, transparent 50%),
+    radial-gradient(ellipse at 62% 12%, #b1a29680, transparent 66%),
+    radial-gradient(ellipse at 99% 36%, #f9f1e5b0, transparent 65%),
+    linear-gradient(112deg, #ddd1c5, #cfc2b6 47%, #e7ded3 100%);
+}
+.root:not([data-theme="studio-dark"]) .floor {
+  background: linear-gradient(
+    to bottom,
+    transparent 32%,
+    #b9aa9d24 39%,
+    #b9aa9d70 47%,
+    #d7cbbf 60%,
+    #e7ddd1 82%,
+    #e9dfd5 100%
+  );
+}
+.root:not([data-theme="studio-dark"]) .floor::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    127deg,
+    transparent 6%,
+    #fff8ed80 11%,
+    #fff8ed55 19%,
+    transparent 27%,
+    transparent 35%,
+    #fdf7ef48 42%,
+    transparent 50%
+  );
+  mask-image: linear-gradient(black, black 23%, transparent 57%);
+  filter: blur(22px);
+  pointer-events: none;
+}
+.root:not([data-theme="studio-dark"]) .floor::after {
+  inset: 39% -8% -9%;
+  background:
+    radial-gradient(ellipse at 90% 93%, #fff9ee5c, transparent 70%),
+    linear-gradient(
+      166deg,
+      transparent 8%,
+      #fff8ee22 10%,
+      #fff8ee75 13%,
+      #fff8ee58 18%,
+      transparent 20%,
+      transparent 26%,
+      #67554713 29%,
+      #67554713 32%,
+      transparent 35%,
+      transparent 40%,
+      #fff8ee85 43%,
+      #fff8eea0 49%,
+      #fff8ee36 53%,
+      transparent 56%,
+      transparent 62%,
+      #fff8ee7a 65%,
+      #fff8ee88 72%,
+      transparent 77%,
+      transparent 83%,
+      #6755470c 87%,
+      transparent 93%
+    );
+  filter: blur(6px);
+  mask-image: linear-gradient(transparent, #0008 14%, black 32%);
+}
+.root:not([data-theme="studio-dark"]) .contactShadow {
+  height: calc(var(--base-h) * 0.012);
+  background: radial-gradient(
+    ellipse closest-side,
+    rgb(var(--shadow-rgb) / 0.68),
+    rgb(var(--shadow-rgb) / 0.28) 45%,
+    transparent 100%
+  );
+}
+.root:not([data-theme="studio-dark"]) .castShadow {
+  width: calc(var(--base-h) * 0.44);
+  height: calc(var(--base-h) * 0.049);
+  transform: translate(-5%, -50%) rotate(var(--studio-shadow-angle));
+  background: radial-gradient(
+    ellipse at 17% 50%,
+    rgb(var(--shadow-rgb) / 0.38),
+    rgb(var(--shadow-rgb) / 0.22) 33%,
+    rgb(var(--shadow-rgb) / 0.09) 62%,
+    transparent 78%
+  );
+  filter: blur(calc(var(--base-h) * 0.004));
+}
+.root:not([data-theme="studio-dark"]) .rail {
+  background: linear-gradient(135deg, #eee7df, #e9dfd4);
+}
+@media (max-width: 760px) {
+  .root:not([data-theme="studio-dark"]) .floor::after {
+    opacity: 0.78;
+  }
+}

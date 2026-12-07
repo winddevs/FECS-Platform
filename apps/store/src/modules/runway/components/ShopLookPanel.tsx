@@ -2,11 +2,12 @@
 
 import { addToCart } from "@lib/data/cart";
 import { useTranslations } from "next-intl";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 
 import { PayloadImage } from "@/components/PayloadImage";
 
 import type { RunwayProduct, RunwayVariant } from "../contracts";
+import { useSmoothRailScroll } from "../motion/useSmoothRailScroll";
 
 import styles from "../runway.module.css";
 
@@ -218,6 +219,7 @@ export const ShopLookPanel = ({
   id,
   items,
   lookLabel,
+  lookIndex,
   lookPosition,
   countryCode,
   commerceDisabled,
@@ -225,11 +227,14 @@ export const ShopLookPanel = ({
   id?: string;
   items: RailProduct[];
   lookLabel: string;
+  lookIndex: number;
   lookPosition: string;
   countryCode: string;
   commerceDisabled: boolean;
 }) => {
   const t = useTranslations("lookbook");
+  const listRef = useRef<HTMLDivElement>(null);
+  useSmoothRailScroll(listRef, lookIndex);
 
   return (
     <aside
@@ -245,7 +250,7 @@ export const ShopLookPanel = ({
       {items.length === 0 ? (
         <p className={styles.empty}>{t("editorialLook")}</p>
       ) : (
-        <div className={styles.productList}>
+        <div ref={listRef} className={styles.productList}>
           {items.map((item) => (
             <RunwayProductCard
               key={item.key}

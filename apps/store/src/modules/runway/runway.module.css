@@ -389,7 +389,7 @@
   grid-auto-rows: max-content;
   gap: 12px;
   overflow-y: auto;
-  overscroll-behavior: contain;
+  overscroll-behavior: auto;
   scrollbar-width: thin;
 }
 

@@ -23,7 +23,6 @@ import {
 } from "../motion/depth";
 import { useRunwayMotion } from "../motion/useRunwayMotion";
 import { RunwayStatic } from "./RunwayStatic";
-import { ShopLookDrawer } from "./ShopLookDrawer";
 import { ShopLookPanel, type RailProduct } from "./ShopLookPanel";
 
 import styles from "../runway.module.css";
@@ -129,11 +128,8 @@ const InteractiveRunway = ({
   const railId = useId();
   const t = useTranslations("lookbook");
   const stageRef = useRef<HTMLDivElement>(null);
-  const shopTriggerRef = useRef<HTMLButtonElement>(null);
   const [mobile, setMobile] = useState(false);
   const [reducedMotion, setReducedMotion] = useState(false);
-  const [shopOpen, setShopOpen] = useState(false);
-  const closeShop = useCallback(() => setShopOpen(false), []);
 
   const railProducts = useMemo<RailProduct[]>(() => {
     let railIndex = 0;
@@ -302,17 +298,6 @@ const InteractiveRunway = ({
             {activeLook.caption ? (
               <p className={styles.caption}>{activeLook.caption}</p>
             ) : null}
-            {activeLook.products.length > 0 ? (
-              <button
-                ref={shopTriggerRef}
-                type="button"
-                className={styles.primary}
-                onClick={() => setShopOpen(true)}
-              >
-                {t("shopThisLook")}
-                <span aria-hidden="true">→</span>
-              </button>
-            ) : null}
           </div>
 
           <p className={styles.hint} aria-hidden="true">
@@ -351,10 +336,10 @@ const InteractiveRunway = ({
           {t("instructions")}
         </p>
         <ShopLookPanel
-          key={activeLook.key}
           id={railId}
           items={activeRailProducts}
           lookLabel={`Look ${lookNumber}`}
+          lookIndex={motion.activeIndex}
           lookPosition={`${lookNumber} / ${lookCount}`}
           countryCode={data.countryCode}
           commerceDisabled={data.commerceState !== "ready"}
@@ -363,17 +348,6 @@ const InteractiveRunway = ({
       <p className={styles.srOnly} aria-live="polite" aria-atomic="true">
         {announcement}
       </p>
-      <ShopLookDrawer
-        open={shopOpen}
-        title={`Look ${lookNumber}`}
-        items={railProducts.filter(
-          (item) => item.lookIndex === motion.activeIndex
-        )}
-        countryCode={data.countryCode}
-        commerceDisabled={data.commerceState !== "ready"}
-        onClose={closeShop}
-        returnFocusRef={shopTriggerRef}
-      />
     </>
   );
 };

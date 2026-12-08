@@ -18,6 +18,8 @@
 #   scripts/deploy.sh admin-user you@example.com
 #   scripts/deploy.sh seed                 (optional: demo data + publishable key)
 #   scripts/deploy.sh publishable-key
+#   scripts/deploy.sh seed-cms you@example.com
+#   scripts/deploy.sh seed-content
 #   scripts/deploy.sh release store
 #
 # Every later deploy:  scripts/deploy.sh release backend|store|all
@@ -64,6 +66,7 @@ First-deploy helpers
   grant-role <email> ROLE... give an existing admin user fashion-platform roles
   seed                       run the Medusa seed script (demo data and the publishable key)
   seed-cms <email>           create the first CMS admin and a welcome post (before the first store release)
+  seed-content              seed localized CMS home/header before `release store`
   publishable-key            copy the Medusa publishable key into the store .env
 
 Media storage
@@ -1186,6 +1189,39 @@ cmd_seed_cms() {
   trap - EXIT
 }
 
+# Seed localized CMS navigation and landing content. Runs before release store
+# so the production build sees the final content. Safe to repeat; existing
+# editor content is preserved unless STOREFRONT_SEED_OVERWRITE=1 is set.
+cmd_seed_content() {
+  load_conf
+  target store
+  local envf sock db_url
+  envf="$(mktemp)"
+  chmod 600 "$envf"
+  sock="$(mktemp -u /tmp/fecs-content-tunnel.XXXXXX)"
+  TUNNEL_SOCK="$sock"
+  BUILD_ENV_FILE="$envf"
+  trap tunnel_down EXIT
+  rsh "$T_HOST" "cat '$T_DIR/.env'" >"$envf"
+  db_url="$(env_get "$T_HOST" "$T_DIR" DATABASE_URL)"
+  db_url="${db_url/@$BACKEND_PRIVATE_IP:5432/@127.0.0.1:$TUNNEL_PG_PORT}"
+  log "opening an SSH tunnel to the CMS database"
+  ssh "${SSH_OPTS[@]}" -f -N -M -S "$sock" -o ExitOnForwardFailure=yes \
+    -L "$TUNNEL_PG_PORT:$BACKEND_PRIVATE_IP:5432" "$BACKEND_SSH" </dev/null >/dev/null 2>&1 ||
+    die "could not open the tunnel (is local port $TUNNEL_PG_PORT in use?)"
+  log "seeding localized CMS navigation and home content"
+  (
+    cd "$ROOT/apps/store"
+    set -a
+    # shellcheck disable=SC1090
+    . "$envf"
+    set +a
+    export DATABASE_URL="$db_url" REDIS_URL="" NODE_ENV=production
+    pnpm exec payload run scripts/seed-storefront-content.ts </dev/null 2>&1
+  )
+  tunnel_down
+  trap - EXIT
+}
 cmd_publishable_key() {
   load_conf
   target backend
@@ -1450,6 +1486,7 @@ main() {
       ;;
     publishable-key) cmd_publishable_key ;;
     seed-cms) cmd_seed_cms "$@" ;;
+    seed-content) cmd_seed_content ;;
     status) cmd_status ;;
     logs) cmd_logs "$@" ;;
     backup) cmd_backup ;;

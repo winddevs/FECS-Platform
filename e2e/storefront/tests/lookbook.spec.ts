@@ -228,10 +228,10 @@ test("landing page links to the lookbook from selected pieces", async ({
     page.locator("section[aria-labelledby='home-lookbooks-title']")
   ).toHaveCount(0);
   await expect(
-    section.getByRole("heading", { level: 2, name: "Selected pieces" })
+    section.getByRole("heading", { level: 2, name: "Thiết kế tuyển chọn" })
   ).toBeVisible();
 
-  const link = section.getByRole("link", { name: "Shop the look" });
+  const link = section.getByRole("link", { name: "Mua theo Look" });
   await expect(link).toBeVisible();
   await link.click();
   await expect(page).toHaveURL(/\/vi\/vn\/lookbooks$/);

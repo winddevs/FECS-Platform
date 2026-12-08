@@ -209,7 +209,9 @@ ssh bibaestudios-backend 'ADMIN_PW=<the admin password> ADMIN_EMAIL=you@example.
 # 6. CMS admin + one welcome post. The storefront build needs a post and a collection.
 GENERATE_PASSWORD=1 scripts/deploy.sh seed-cms you@example.com
 
-# 7. Storefront: migrate the CMS database, build, ship, start.
+# 7. Localized header navigation and landing page (safe to re-run).
+scripts/deploy.sh seed-content
+# 8. Storefront: migrate the CMS database, build, ship, start.
 scripts/deploy.sh release store
 ```
 
@@ -217,6 +219,10 @@ scripts/deploy.sh release store
 `generateStaticParams` functions that return an empty list, so the build fails on a brand-new
 system. The seed gives Medusa four products and four categories but no collection, so create
 one in Medusa Admin (Products > Collections) and add products to it. Step 6 creates the post.
+
+`seed-content` requires `bb-15.jpg` and `bb-9.jpg` in CMS Media and fails rather than
+substituting unrelated images. Existing navigation and landing blocks are preserved unless
+`STOREFRONT_SEED_OVERWRITE=1` is set.
 
 **Why Medusa calls the CMS on a private address.** Product queries ask Medusa for the CMS copy of
 each product (`*payload_product`), so Medusa calls the CMS API. `PAYLOAD_SERVER_URL` in the backend

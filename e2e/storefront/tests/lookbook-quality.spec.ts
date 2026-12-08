@@ -74,61 +74,220 @@ const cardViewports = [
   { name: "mobile", width: 390, height: 844, minImageShare: 0.3 },
 ];
 
-test("shop rail follows runway motion without a native scrollbar", async ({
-  page,
-}) => {
-  await page.goto("/vi/vn/lookbooks/in-between");
-  const panel = page.getByRole("complementary", { name: /Mua look này/u });
-  const productList = panel.locator('[class*="productList"]');
-  await expect(productList).toBeVisible();
+const LOOKBOOK_PATH = "/vi/vn/lookbooks/in-between";
+// Reference geometry: rail = 372 / 1600 of the viewport, three equal cards.
+const REFERENCE_RAIL_RATIO = 372 / 1600;
+const PX_TOLERANCE = 2;
 
-  const scrollbar = await productList.evaluate((element) => ({
-    width: getComputedStyle(element).scrollbarWidth,
-    scrollsVertically: element.scrollHeight > element.clientHeight,
-    scrollsHorizontally: element.scrollWidth > element.clientWidth,
-  }));
-  expect(scrollbar.width).toBe("none");
-
-  if ((page.viewportSize()?.width ?? 0) < 821) {
-    expect(scrollbar.scrollsHorizontally).toBe(true);
-    const scrollPosition = await productList.evaluate((element) => {
-      element.scrollLeft = 120;
-      return element.scrollLeft;
-    });
-    expect(scrollPosition).toBeGreaterThan(0);
-    return;
-  }
-
-  // The two products in a look stay fully visible instead of being cropped by
-  // a native scrollbar. Excess products can still scroll inside the rail.
-  expect(scrollbar.scrollsVertically).toBe(false);
-  expect(scrollbar.scrollsHorizontally).toBe(false);
-  const panelBox = await panel.boundingBox();
-  expect(panelBox).not.toBeNull();
-  const cards = panel.locator("[data-card-index]");
-  expect(await cards.count()).toBeGreaterThan(1);
-  for (const card of await cards.all()) {
-    const box = await card.boundingBox();
-    expect(box).not.toBeNull();
-    expect(box?.y ?? 0).toBeGreaterThanOrEqual((panelBox?.y ?? 0) - 1);
-    expect((box?.y ?? 0) + (box?.height ?? 0)).toBeLessThanOrEqual(
-      (panelBox?.y ?? 0) + (panelBox?.height ?? 0) + 1
-    );
-  }
+test("desktop layout follows the reference runway", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto(LOOKBOOK_PATH);
 
   const stage = page.locator("[data-active-look]");
-  await expect(stage).toHaveAttribute("data-active-look", "look-local-1");
-  const railBox = await panel.boundingBox();
+  const rail = page.getByRole("complementary", { name: /Mua look này/u });
+  await expect(stage).toBeVisible();
+  await expect(rail).toBeVisible();
+
+  const stageBox = await stage.boundingBox();
+  const railBox = await rail.boundingBox();
+  expect(stageBox).not.toBeNull();
   expect(railBox).not.toBeNull();
+  if (!(stageBox && railBox)) return;
+
+  // Rail width and the three equal, contiguous cards.
+  expect(
+    Math.abs(railBox.width - 1440 * REFERENCE_RAIL_RATIO)
+  ).toBeLessThanOrEqual(PX_TOLERANCE);
+  const cards = rail.locator("[data-card-index]:not([inert])");
+  await expect(cards).toHaveCount(3);
+  const boxes = await Promise.all(
+    (await cards.all()).map((card) => card.boundingBox())
+  );
+  boxes.forEach((box, index) => {
+    expect(box).not.toBeNull();
+    expect(
+      Math.abs((box?.height ?? 0) - railBox.height / 3)
+    ).toBeLessThanOrEqual(PX_TOLERANCE);
+    expect(
+      Math.abs((box?.y ?? 0) - (railBox.y + (railBox.height / 3) * index))
+    ).toBeLessThanOrEqual(PX_TOLERANCE);
+  });
+
+  // Title top-left, look label bottom-left, controls bottom-right, hint centred.
+  const title = await page.getByRole("heading", { level: 1 }).boundingBox();
+  const label = await page
+    .getByRole("heading", { level: 2, name: "Look 01" })
+    .boundingBox();
+  const next = await page
+    .getByRole("button", { name: "Look tiếp theo" })
+    .boundingBox();
+  const hint = await page.getByText("Kéo hoặc cuộn để khám phá").boundingBox();
+  expect(title && label && next && hint).toBeTruthy();
+  if (!(title && label && next && hint)) return;
+
+  expect(title.x - stageBox.x).toBeLessThan(stageBox.width * 0.08);
+  expect(title.y - stageBox.y).toBeLessThan(stageBox.height * 0.15);
+  expect(label.x - stageBox.x).toBeLessThan(stageBox.width * 0.08);
+  expect(label.y - stageBox.y).toBeGreaterThan(stageBox.height * 0.8);
+  expect(stageBox.x + stageBox.width - (next.x + next.width)).toBeLessThan(
+    stageBox.width * 0.05
+  );
+  expect(next.y - stageBox.y).toBeGreaterThan(stageBox.height * 0.88);
+  expect(
+    Math.abs(hint.x + hint.width / 2 - (stageBox.x + stageBox.width / 2))
+  ).toBeLessThanOrEqual(PX_TOLERANCE);
+
+  // The reference has no counter between the buttons and no rail heading.
+  await expect(page.getByText("01 / 06")).toHaveCount(0);
+  const scrolled = await rail.evaluate((element) => {
+    element.scrollTop = 80;
+    return element.scrollTop;
+  });
+  expect(scrolled).toBe(0);
+});
+
+test("mobile rail is a horizontal strip of fixed-width cards", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(LOOKBOOK_PATH);
+  const rail = page.getByRole("complementary", { name: /Mua look này/u });
+  await expect(rail).toBeVisible();
+
+  const railBox = await rail.boundingBox();
+  expect(railBox?.height).toBe(190);
+  const cards = rail.locator("[data-card-index]:not([inert])");
+  expect(await cards.count()).toBeGreaterThanOrEqual(2);
+  for (const card of await cards.all()) {
+    const box = await card.boundingBox();
+    expect(box?.width).toBe(160);
+    expect(box?.height).toBe(190);
+  }
+
+  await page.getByRole("button", { name: "Look tiếp theo" }).click();
+  await expect(rail.locator('[data-card-index="2"]')).toHaveCSS(
+    "transform",
+    "matrix(1, 0, 0, 1, 0, 0)"
+  );
+});
+
+test("rail images are loaded before their card slides into view", async ({
+  page,
+}) => {
+  await page.goto(LOOKBOOK_PATH);
+  await page.waitForLoadState("networkidle");
+
+  const images = page.locator("aside [data-card-index] img");
+  expect(await images.count()).toBeGreaterThan(3);
+  const pending = await images.evaluateAll(
+    (nodes) =>
+      nodes.filter(
+        (node) =>
+          !(node as HTMLImageElement).complete ||
+          (node as HTMLImageElement).naturalWidth === 0
+      ).length
+  );
+  expect(pending).toBe(0);
+});
+
+test("the look number rolls with the runway", async ({ page }) => {
+  await page.goto(LOOKBOOK_PATH);
+  const strip = page.locator('[class*="numberStrip"]');
+  const windowBox = page.locator('[class*="numberWindow"]');
+  await expect(strip).toBeAttached();
+  await expect(strip).toHaveCSS("transform", "matrix(1, 0, 0, 1, 0, 0)");
+
+  await page.getByRole("button", { name: "Look tiếp theo" }).click();
+  const line = (await windowBox.boundingBox())?.height ?? 0;
+  expect(line).toBeGreaterThan(0);
+  await expect(strip).toHaveCSS("transform", `matrix(1, 0, 0, 1, 0, -${line})`);
+});
+
+test("wheel over the rail advances the runway like the stage", async ({
+  page,
+}) => {
+  test.skip(
+    (page.viewportSize()?.width ?? 0) < 1000,
+    "mouse-driven reference interaction"
+  );
+  await page.goto(LOOKBOOK_PATH);
+  const stage = page.locator("[data-active-look]");
+  const rail = page.getByRole("complementary", { name: /Mua look này/u });
+  await expect(stage).toHaveAttribute("data-active-look", "look-local-1");
+
+  const box = await rail.boundingBox();
+  expect(box).not.toBeNull();
   await page.mouse.move(
-    (railBox?.x ?? 0) + (railBox?.width ?? 0) * 0.5,
-    (railBox?.y ?? 0) + (railBox?.height ?? 0) * 0.5
+    (box?.x ?? 0) + (box?.width ?? 0) / 2,
+    (box?.y ?? 0) + (box?.height ?? 0) / 2
   );
   for (let index = 0; index < 4; index += 1) {
     await page.mouse.wheel(0, 120);
     await page.waitForTimeout(40);
   }
   await expect(stage).toHaveAttribute("data-active-look", "look-local-2");
+  await expect(rail.locator('[data-card-index="2"]')).toHaveCSS(
+    "transform",
+    "matrix(1, 0, 0, 1, 0, 0)"
+  );
+});
+
+test("size picker opens over the card and closes with Escape", async ({
+  page,
+}) => {
+  await page.goto(LOOKBOOK_PATH);
+  const card = page.locator('[data-card-index="0"]');
+  const open = card.getByRole("button", { name: "Chọn biến thể" });
+  await open.click();
+
+  const picker = card.getByRole("group", { name: "Chọn biến thể" });
+  await expect(picker).toBeVisible();
+  await expect(
+    card.getByRole("button", { name: "S", exact: true })
+  ).toBeVisible();
+  await expect(
+    card.getByRole("button", { name: "Thêm vào túi" })
+  ).toBeDisabled();
+
+  await page.keyboard.press("Escape");
+  await expect(picker).toHaveCount(0);
+  await expect(open).toBeFocused();
+});
+
+test("Shop the look lists every product of the look in a drawer", async ({
+  page,
+}) => {
+  await page.goto(LOOKBOOK_PATH);
+  const trigger = page.getByRole("button", { name: "Mua look này" });
+  await trigger.click();
+
+  const drawer = page.getByRole("dialog", { name: /Mua look này/u });
+  await expect(drawer).toBeVisible();
+
+  // The close button must be reachable, not under the sticky site header.
+  // Poll: the drawer slides in over a quarter of a second.
+  const close = drawer.getByRole("button", { name: "Đóng bảng" });
+  await expect(close).toBeVisible();
+  await expect
+    .poll(() =>
+      close.evaluate((element) => {
+        const box = element.getBoundingClientRect();
+        const hit = document.elementFromPoint(
+          box.x + box.width / 2,
+          box.y + box.height / 2
+        );
+        return Boolean(hit && (hit === element || element.contains(hit)));
+      })
+    )
+    .toBe(true);
+  await expect(drawer.getByRole("article")).toHaveCount(2);
+  await expect(
+    drawer.getByRole("link", { name: /Quần short linen/u })
+  ).toHaveAttribute("href", "/vi/vn/products/tailored-shorts");
+
+  await page.keyboard.press("Escape");
+  await expect(drawer).toHaveCount(0);
+  await expect(trigger).toBeFocused();
 });
 
 for (const viewport of cardViewports) {

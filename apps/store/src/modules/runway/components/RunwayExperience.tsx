@@ -3,9 +3,11 @@
 import { useTranslations } from "next-intl";
 import {
   type CSSProperties,
+  type PointerEvent,
   useCallback,
   useEffect,
   useId,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -19,11 +21,21 @@ import {
   type GroundAnchor,
   effectiveLoop,
   getLookPlacement,
+  lookShift,
   visibleIndices,
 } from "../motion/depth";
 import { useRunwayMotion } from "../motion/useRunwayMotion";
+import {
+  buildRailLayout,
+  isRailCardVisible,
+  padNumber,
+  railOffset,
+  railTop,
+  railWindow,
+} from "../rail-strip";
 import { RunwayStatic } from "./RunwayStatic";
-import { ShopLookPanel, type RailProduct } from "./ShopLookPanel";
+import { ShopLookDrawer } from "./ShopLookDrawer";
+import { ShopLookPanel } from "./ShopLookPanel";
 
 import styles from "../runway.module.css";
 
@@ -37,9 +49,17 @@ type RunwayExperienceProps = {
 };
 
 const MOBILE_QUERY = "(max-width: 820px)";
-const MODEL_SIZES = "(max-width: 820px) 50vw, 430px";
-
-const pad = (value: number): string => String(value).padStart(2, "0");
+const MODEL_SIZES = "(max-width: 820px) 60vw, 520px";
+/** Desktop rail shows three equal cards, like the reference. */
+const RAIL_SLOTS_DESKTOP = 3;
+/** Must match `--runway-card-w` in runway.module.css (mobile card width). */
+const RAIL_CARD_PX_MOBILE = 160;
+/** 820px rail / 160px card, rounded up: the most cards a rail can show. */
+const RAIL_MAX_SLOTS = 6;
+const INTERACTIVE_SELECTOR = "button, a, input, select, textarea";
+/** The first paint only needs the nearest models; the rest follow after load. */
+const FIRST_PAINT_DEPTH = 2;
+const SETTLE_DELAY_MS = 400;
 
 const contactRatioFor = (
   model: RunwayLook["model"],
@@ -60,8 +80,9 @@ type ModelLayerProps = {
   position: number;
   count: number;
   loop: boolean;
-  mobile: boolean;
   eager: boolean;
+  /** Page already settled when this layer mounted: fade it in, no pop. */
+  lateMount: boolean;
 };
 
 /**
@@ -76,11 +97,13 @@ const ModelLayer = ({
   position,
   count,
   loop,
-  mobile,
   eager,
+  lateMount,
 }: ModelLayerProps) => {
   const anchor = useGroundAnchor(look.model);
-  const placement = getLookPlacement(position, index, count, loop, mobile);
+  // Captured once: only layers that mount after the page settled fade in.
+  const [late] = useState(lateMount);
+  const placement = getLookPlacement(position, index, count, loop);
   const footSpan = anchor.footY - anchor.top;
   const contactRatio = contactRatioFor(look.model, anchor);
   const style = {
@@ -101,7 +124,7 @@ const ModelLayer = ({
   return (
     <div
       data-look-index={index}
-      className={styles.model}
+      className={late ? `${styles.model} ${styles.modelLate}` : styles.model}
       style={style}
       aria-hidden={!active}
     >
@@ -128,20 +151,21 @@ const InteractiveRunway = ({
   const railId = useId();
   const t = useTranslations("lookbook");
   const stageRef = useRef<HTMLDivElement>(null);
+  const railListRef = useRef<HTMLDivElement>(null);
+  const numbersRef = useRef<HTMLSpanElement>(null);
+  const ringRef = useRef<HTMLDivElement>(null);
+  const shopRef = useRef<HTMLButtonElement>(null);
   const [mobile, setMobile] = useState(false);
   const [reducedMotion, setReducedMotion] = useState(false);
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  // False until the page has loaded, so the model image (the LCP element) and
+  // the nearest layers get the network and the main thread first.
+  const [settled, setSettled] = useState(false);
 
-  const railProducts = useMemo<RailProduct[]>(() => {
-    let railIndex = 0;
-    return data.looks.flatMap((look, lookIndex) =>
-      look.products.map((product, productIndex) => ({
-        key: `${look.key}:${product.id}:${productIndex}`,
-        lookIndex,
-        railIndex: railIndex++,
-        product,
-      }))
-    );
-  }, [data.looks]);
+  const count = data.looks.length;
+  const loop = effectiveLoop(count, data.loop);
+  const rail = useMemo(() => buildRailLayout(data.looks), [data.looks]);
+  const railTotal = rail.entries.length;
 
   useEffect(() => {
     const narrow = window.matchMedia(MOBILE_QUERY);
@@ -158,6 +182,53 @@ const InteractiveRunway = ({
     };
   }, []);
 
+  useEffect(() => {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const start = () => {
+      timer = setTimeout(() => setSettled(true), SETTLE_DELAY_MS);
+    };
+    if (document.readyState === "complete") {
+      start();
+    } else {
+      window.addEventListener("load", start, { once: true });
+    }
+    return () => {
+      window.removeEventListener("load", start);
+      if (timer !== undefined) clearTimeout(timer);
+    };
+  }, []);
+
+  const renderRail = useCallback(
+    (position: number) => {
+      const list = railListRef.current;
+      if (!list || railTotal === 0) return;
+      const slots = mobile
+        ? Math.min(RAIL_MAX_SLOTS, list.clientWidth / RAIL_CARD_PX_MOBILE)
+        : RAIL_SLOTS_DESKTOP;
+      const top = railTop(position, rail.starts, railTotal, loop);
+
+      for (const card of list.querySelectorAll<HTMLElement>(
+        "[data-card-index]"
+      )) {
+        const offset = railOffset(
+          Number(card.dataset.cardIndex),
+          top,
+          railTotal,
+          loop
+        );
+        const visible = isRailCardVisible(offset, slots);
+        card.style.setProperty("--offset", String(offset));
+        // Cards outside the rail must not be reachable by Tab or a screen reader.
+        if (card.inert === visible) {
+          card.inert = !visible;
+          if (visible) card.removeAttribute("aria-hidden");
+          else card.setAttribute("aria-hidden", "true");
+        }
+      }
+    },
+    [loop, mobile, rail.starts, railTotal]
+  );
+
   const renderFrame = useCallback(
     (position: number) => {
       const stage = stageRef.current;
@@ -170,15 +241,9 @@ const InteractiveRunway = ({
       }
 
       const nodes = stage.querySelectorAll<HTMLElement>("[data-look-index]");
-      nodes.forEach((node) => {
+      for (const node of nodes) {
         const index = Number(node.dataset.lookIndex);
-        const placement = getLookPlacement(
-          position,
-          index,
-          data.looks.length,
-          data.loop,
-          mobile
-        );
+        const placement = getLookPlacement(position, index, count, loop);
         node.style.transform = `translate3d(${placement.x * width}px, ${
           placement.foot * height
         }px, 0) scale(${placement.height})`;
@@ -189,13 +254,19 @@ const InteractiveRunway = ({
           "--depth-blur",
           `${placement.blur / Math.max(0.001, placement.height)}px`
         );
-      });
+      }
+
+      numbersRef.current?.style.setProperty(
+        "--shift",
+        String(lookShift(position, count, loop))
+      );
+      renderRail(position);
     },
-    [data.looks.length, data.loop, mobile]
+    [count, loop, renderRail]
   );
 
   const motion = useRunwayMotion({
-    count: data.looks.length,
+    count,
     loop: data.loop,
     reducedMotion,
     stageRef,
@@ -213,39 +284,84 @@ const InteractiveRunway = ({
       setAnnouncement(
         t("lookAnnouncement", {
           index: motion.activeIndex + 1,
-          total: data.looks.length,
+          total: count,
           title: activeLook.title,
         })
       );
     }, 300);
     return () => clearTimeout(timer);
-  }, [activeLook, data.looks.length, motion.activeIndex, motion.isSettling, t]);
-
-  useEffect(() => {
-    renderFrame(motion.position);
-  }, [mobile, motion.position, renderFrame]);
+  }, [activeLook, count, motion.activeIndex, motion.isSettling, t]);
 
   const indexes = useMemo(
     () =>
-      visibleIndices(motion.activeIndex, data.looks.length, data.loop, mobile),
-    [motion.activeIndex, data.looks.length, data.loop, mobile]
+      visibleIndices(
+        motion.activeIndex,
+        count,
+        loop,
+        settled ? undefined : FIRST_PAINT_DEPTH
+      ),
+    [motion.activeIndex, count, loop, settled]
   );
 
-  const activeRailProducts = useMemo(
-    () => railProducts.filter((item) => item.lookIndex === motion.activeIndex),
-    [motion.activeIndex, railProducts]
+  const railEntries = useMemo(
+    () =>
+      railWindow(
+        motion.activeIndex,
+        rail.starts,
+        railTotal,
+        loop,
+        RAIL_MAX_SLOTS
+      ).flatMap((index) => rail.entries[index] ?? []),
+    [loop, motion.activeIndex, rail.entries, rail.starts, railTotal]
   );
+
+  // Position stage, rail and counter before the browser paints, so a freshly
+  // mounted card or a resized stage never shows an unplaced frame.
+  useLayoutEffect(() => {
+    renderFrame(motion.getPosition());
+  }, [motion.getPosition, railEntries, renderFrame]);
+
+  // The rail drives the runway like the stage does; the page keeps its scroll.
+  const railWheel = motion.railWheel;
+  useEffect(() => {
+    const list = railListRef.current;
+    if (variant !== "page" || !list) return;
+    list.addEventListener("wheel", railWheel, { passive: false });
+    return () => list.removeEventListener("wheel", railWheel);
+  }, [railWheel, variant]);
+
+  const { onPointerMove } = motion.handlers;
+  const handlePointerMove = useCallback(
+    (event: PointerEvent<HTMLElement>) => {
+      onPointerMove(event);
+      if (event.pointerType !== "mouse") return;
+      const ring = ringRef.current;
+      if (!ring) return;
+      const stage = event.currentTarget;
+      const box = stage.getBoundingClientRect();
+      ring.style.transform = `translate(${event.clientX - box.left}px, ${
+        event.clientY - box.top
+      }px)`;
+      const overControl = (event.target as HTMLElement).closest(
+        INTERACTIVE_SELECTOR
+      );
+      stage.dataset.cursor = overControl ? "native" : "ring";
+    },
+    [onPointerMove]
+  );
+  const handlePointerLeave = useCallback((event: PointerEvent<HTMLElement>) => {
+    delete event.currentTarget.dataset.cursor;
+  }, []);
+
+  const closeDrawer = useCallback(() => setDrawerOpen(false), []);
 
   if (!activeLook) {
     return <RunwayStatic data={data} showIntro={variant === "page"} />;
   }
 
-  const loop = effectiveLoop(data.looks.length, data.loop);
-  const lookNumber = pad(motion.activeIndex + 1);
-  const lookCount = pad(data.looks.length);
-  const generatedLookTitle = `look ${lookNumber}`;
-  const hasDistinctLookTitle =
-    activeLook.title.trim().toLowerCase() !== generatedLookTitle;
+  const lookNumber = padNumber(motion.activeIndex + 1);
+  const lookLabel = `Look ${lookNumber}`;
+  const IntroTitle = variant === "page" ? "h1" : "p";
 
   return (
     <>
@@ -260,6 +376,8 @@ const InteractiveRunway = ({
           tabIndex={0}
           data-active-look={activeLook.key}
           {...motion.handlers}
+          onPointerMove={handlePointerMove}
+          onPointerLeave={handlePointerLeave}
         >
           <div className={styles.floor} aria-hidden="true" />
           <div className={styles.models}>
@@ -273,31 +391,45 @@ const InteractiveRunway = ({
                   index={index}
                   active={index === motion.activeIndex}
                   position={motion.position}
-                  count={data.looks.length}
+                  count={count}
                   loop={data.loop}
-                  mobile={mobile}
                   eager={index === motion.activeIndex}
+                  lateMount={settled}
                 />
               );
             })}
           </div>
 
-          <div className={styles.editorial} data-editorial>
-            {variant === "page" ? (
-              <h1 className={styles.eyebrow}>
-                {data.title}
-                <span aria-hidden="true"> · RUNWAY</span>
-              </h1>
-            ) : (
-              <p className={styles.eyebrow}>{data.title} · RUNWAY</p>
-            )}
-            <h2 className={styles.lookHeading}>Look {lookNumber}</h2>
-            {hasDistinctLookTitle ? (
-              <p className={styles.lookName}>{activeLook.title}</p>
+          <div className={styles.intro}>
+            <IntroTitle className={styles.introTitle}>{data.title}</IntroTitle>
+            {data.description ? (
+              <p className={styles.introText}>{data.description}</p>
             ) : null}
-            {activeLook.caption ? (
-              <p className={styles.caption}>{activeLook.caption}</p>
-            ) : null}
+          </div>
+
+          <div className={styles.lookLabel}>
+            <h2 className={styles.lookHeading}>
+              <span aria-hidden="true">Look</span>
+              <span className={styles.numberWindow} aria-hidden="true">
+                <span ref={numbersRef} className={styles.numberStrip}>
+                  {Array.from({ length: count + 1 }, (_, index) => (
+                    <span key={`${data.slug}:n${index}`}>
+                      {padNumber((index % count) + 1)}
+                    </span>
+                  ))}
+                </span>
+              </span>
+              <span className={styles.srOnly}>{lookLabel}</span>
+            </h2>
+            <button
+              ref={shopRef}
+              type="button"
+              className={styles.shop}
+              onClick={() => setDrawerOpen(true)}
+              aria-haspopup="dialog"
+            >
+              {t("shopThisLook")}
+            </button>
           </div>
 
           <p className={styles.hint} aria-hidden="true">
@@ -309,27 +441,24 @@ const InteractiveRunway = ({
               className={styles.controlButton}
               onClick={motion.previous}
               aria-label={t("previousLook")}
-              disabled={
-                data.looks.length < 2 || (!loop && motion.activeIndex === 0)
-              }
+              disabled={count < 2 || (!loop && motion.activeIndex === 0)}
             >
               ←
             </button>
-            <span className={styles.counter} aria-hidden="true">
-              {lookNumber} / {lookCount}
-            </span>
             <button
               type="button"
               className={styles.controlButton}
               onClick={motion.next}
               aria-label={t("nextLook")}
               disabled={
-                data.looks.length < 2 ||
-                (!loop && motion.activeIndex === data.looks.length - 1)
+                count < 2 || (!loop && motion.activeIndex === count - 1)
               }
             >
               →
             </button>
+          </div>
+          <div ref={ringRef} className={styles.ring} aria-hidden="true">
+            ‹ ›
           </div>
         </div>
         <p id={`${railId}-help`} className={styles.srOnly}>
@@ -337,17 +466,25 @@ const InteractiveRunway = ({
         </p>
         <ShopLookPanel
           id={railId}
-          items={activeRailProducts}
-          lookLabel={`Look ${lookNumber}`}
-          lookIndex={motion.activeIndex}
-          lookPosition={`${lookNumber} / ${lookCount}`}
+          entries={railEntries}
+          label={`${t("shopThisLook")} — ${lookLabel}`}
           countryCode={data.countryCode}
           commerceDisabled={data.commerceState !== "ready"}
-          position={motion.position}
-          reducedMotion={reducedMotion}
-          onRailWheel={variant === "page" ? motion.railWheel : undefined}
+          listRef={railListRef}
+          preload={settled}
         />
       </div>
+      <ShopLookDrawer
+        open={drawerOpen}
+        theme={data.theme}
+        title={`${t("shopThisLook")} — ${lookLabel}`}
+        lookLabel={lookLabel}
+        products={activeLook.products}
+        countryCode={data.countryCode}
+        commerceDisabled={data.commerceState !== "ready"}
+        onClose={closeDrawer}
+        returnFocusRef={shopRef}
+      />
       <p className={styles.srOnly} aria-live="polite" aria-atomic="true">
         {announcement}
       </p>

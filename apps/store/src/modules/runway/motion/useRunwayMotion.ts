@@ -355,9 +355,12 @@ export const useRunwayMotion = ({
     [count, jumpTo, next, previous]
   );
 
+  const getPosition = useCallback(() => controllerRef.current.position, []);
+
   return {
     activeIndex,
     position: controllerRef.current.position,
+    getPosition,
     isSettling,
     next,
     previous,

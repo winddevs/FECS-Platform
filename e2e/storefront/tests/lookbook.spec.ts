@@ -42,9 +42,12 @@ test("runway buttons, keyboard, rail and variant cart stay in sync", async ({
   await expect(stage).toHaveAttribute("data-active-look", "look-local-1");
 
   const firstCard = page.locator('[data-card-index="0"]');
+  await firstCard.getByRole("button", { name: "Chọn biến thể" }).click();
   await firstCard.getByRole("button", { name: "S", exact: true }).click();
   await expect(page.getByText(/Look 1\/\d+: Look 01/)).toBeAttached();
-  const add = firstCard.getByRole("button", { name: "Thêm vào túi" });
+  const add = firstCard
+    .getByRole("group", { name: "Chọn biến thể" })
+    .getByRole("button", { name: "Thêm vào túi" });
   await expect(add).toBeEnabled();
   await add.click();
   await expect(page.getByRole("link", { name: "Giỏ hàng (1)" })).toBeVisible();

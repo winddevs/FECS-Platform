@@ -88,51 +88,79 @@ export const depthOf = (
     ? mod(index - position + 1, count) - 1
     : index - position;
 
+type Stop = {
+  x: number;
+  foot: number;
+  height: number;
+  blur: number;
+  alpha: number;
+};
+
 /**
- * Grounded runway perspective. Every depth shares a horizon/vanishing point:
- * scale = .72^depth, height = foregroundHeight * scale, and the foot follows
- * the same floor slope as the apparent body height. A rear model can therefore
- * never keep a fixed shadow several pixels away from its shoes.
+ * Hand-tuned perspective from the reference runway. Index 0 is depth -1 (the
+ * model that just walked past the camera), index 1 is the foreground model and
+ * every following stop is one model further back. `x` is the horizontal centre
+ * and `foot` the floor contact as a fraction of the stage, `height` is the
+ * head-to-toe height as a fraction of the stage height and `blur` is in px.
  */
-export const pose = (
-  depth: number,
-  count: number,
-  mobile: boolean,
-  loop: boolean
-): Pose => {
-  const horizon = mobile ? 0.41 : 0.405;
-  const foregroundHeight = mobile ? 0.72 : 0.79;
-  const foregroundFoot = mobile ? 0.89 : 0.9;
-  const horizonX = mobile ? 0.17 : 0.32;
-  const foregroundX = mobile ? 0.71 : 0.74;
-  const scale = Math.pow(0.72, depth);
-  const height = foregroundHeight * scale;
-  const foot = horizon + (foregroundFoot - horizon) * scale;
-  const x = horizonX + (foregroundX - horizonX) * scale;
-  const rearEnd = Math.min(
-    mobile ? 2.5 : 4.5,
-    effectiveLoop(count, loop) ? count - 1 : Number.POSITIVE_INFINITY
-  );
-  const rearFade = clamp((rearEnd - depth) / 0.65, 0, 1);
-  const frontFade = clamp((depth + 1) / 0.6, 0, 1);
+const STOPS: readonly Stop[] = [
+  { x: 1.2, foot: 1.14, height: 1.18, blur: 0, alpha: 1 },
+  { x: 0.744, foot: 0.89, height: 0.832, blur: 0, alpha: 1 },
+  { x: 0.496, foot: 0.777, height: 0.574, blur: 1.5, alpha: 1 },
+  { x: 0.346, foot: 0.704, height: 0.436, blur: 4, alpha: 1 },
+  { x: 0.235, foot: 0.651, height: 0.334, blur: 8, alpha: 0.86 },
+  { x: 0.15, foot: 0.616, height: 0.258, blur: 12, alpha: 0.5 },
+  { x: 0.085, foot: 0.59, height: 0.19, blur: 17, alpha: 0 },
+];
+
+const LAST_STOP = STOPS.length - 1;
+
+const sampleStops = (depth: number): Stop => {
+  const k = clamp(depth + 1, 0, LAST_STOP);
+  const lower = Math.floor(k);
+  const upper = Math.min(LAST_STOP, lower + 1);
+  const t = k - lower;
+  const from = STOPS[lower] as Stop;
+  const to = STOPS[upper] as Stop;
+  const mix = (a: number, b: number): number => a + (b - a) * t;
   return {
-    x,
-    foot,
-    height,
-    blur: Math.min(5, Math.max(0, depth) * 1.15),
-    opacity: Math.min(frontFade, rearFade),
+    x: mix(from.x, to.x),
+    foot: mix(from.foot, to.foot),
+    height: mix(from.height, to.height),
+    blur: mix(from.blur, to.blur),
+    alpha: mix(from.alpha, to.alpha),
   };
 };
 
-/** A backward-compatible single-pose view used by the motion controller. */
-export const depthAt = (depth: number): DepthPose => {
-  const result = pose(depth, 1, false, false);
+/**
+ * Pose of the model at `depth`. A model that is leaving (depth near -1) and a
+ * looping model that is about to wrap to the back (depth near count - 1) both
+ * fade out, so the seam never shows a model teleporting across the stage.
+ */
+export const pose = (depth: number, count: number, loop: boolean): Pose => {
+  const stop = sampleStops(depth);
+  const frontFade = clamp((depth + 1) / 0.6, 0, 1);
+  const rearFade = effectiveLoop(count, loop)
+    ? clamp((count - 1 - depth) / 0.65, 0, 1)
+    : 1;
   return {
-    x: result.x,
-    foot: result.foot,
-    height: result.height,
-    blur: result.blur,
-    alpha: result.opacity,
+    x: stop.x,
+    foot: stop.foot,
+    height: stop.height,
+    blur: stop.blur,
+    opacity: stop.alpha * Math.min(frontFade, rearFade),
+  };
+};
+
+/** The pose of a model in front of an unbounded runway (no seam fades). */
+export const depthAt = (depth: number): DepthPose => {
+  const stop = sampleStops(depth);
+  return {
+    x: stop.x,
+    foot: stop.foot,
+    height: stop.height,
+    blur: stop.blur,
+    alpha: stop.alpha,
   };
 };
 
@@ -140,14 +168,13 @@ export const getLookPlacement = (
   position: number,
   index: number,
   count: number,
-  loop: boolean,
-  mobile = false
+  loop: boolean
 ): LookPlacement => {
   if (count <= 0) {
     return { ...depthAt(0), depth: 0, visible: false, alpha: 0 };
   }
   const depth = depthOf(index, position, count, loop);
-  const current = pose(depth, count, mobile, loop);
+  const current = pose(depth, count, loop);
   return {
     x: current.x,
     foot: current.foot,
@@ -159,19 +186,41 @@ export const getLookPlacement = (
   };
 };
 
-/** Bounded layer set; the active look is always included exactly once. */
+/**
+ * Fractional look number for the rolling counter: 0 is the first look and
+ * `count` wraps back to it. A finite runway clamps instead of wrapping.
+ */
+export const lookShift = (
+  position: number,
+  count: number,
+  loop: boolean
+): number => {
+  if (count <= 0) return 0;
+  return effectiveLoop(count, loop)
+    ? mod(position, count)
+    : clamp(position, 0, count - 1);
+};
+
+/** Deepest layer the stops can still show (the last stop fades to nothing). */
+export const MAX_LAYER_DEPTH = 5;
+
+/**
+ * Bounded layer set. The reference stops end at depth 5, so seven layers cover
+ * everything that can be visible. `maxDepth` limits how far back to look: the
+ * first paint only needs the nearest models, the rest can follow once the page
+ * has loaded. The active look is always included once.
+ */
 export const visibleIndices = (
   active: number,
   count: number,
   loop: boolean,
-  mobile: boolean
+  maxDepth: number = MAX_LAYER_DEPTH
 ): number[] => {
   if (count <= 0) return [];
-  const offsets = mobile ? [-1, 0, 1, 2] : [-1, 0, 1, 2, 3];
+  const depth = clamp(Math.floor(maxDepth), 0, MAX_LAYER_DEPTH);
   return [
     ...new Set(
-      offsets
-        .map((offset) => active + offset)
+      Array.from({ length: depth + 2 }, (_, step) => active + step - 1)
         .filter(
           (index) => effectiveLoop(count, loop) || (index >= 0 && index < count)
         )

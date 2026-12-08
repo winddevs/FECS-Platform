@@ -64,6 +64,7 @@ export const BiBaeLandingBlock = async ({
   editorial,
   selectedPieces,
   closing,
+  locale,
   countryCode,
 }: BiBaeLandingProps) => {
   const t = await getTranslations("home");
@@ -132,11 +133,13 @@ export const BiBaeLandingBlock = async ({
           <Banners
             image={mediaUrl(editorial?.image) ?? data.backdrops[1] ?? null}
             content={editorialContent}
+            locale={locale}
           />
           <div className="sf-reference-space" aria-hidden="true" />
           <SelectedPieces
             products={data.latest.slice(0, 2)}
             content={selectedContent}
+            locale={locale}
           />
           <div className="sf-reference-space" aria-hidden="true" />
         </>

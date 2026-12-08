@@ -74,6 +74,38 @@ const cardViewports = [
   { name: "mobile", width: 390, height: 844, minImageShare: 0.3 },
 ];
 
+test("shop rail hides its scrollbar without disabling scrolling", async ({
+  page,
+}) => {
+  await page.goto("/vi/vn/lookbooks/in-between");
+  const panel = page.getByRole("complementary", { name: /Mua look này/u });
+  const productList = panel.locator('[class*="productList"]');
+  await expect(productList).toBeVisible();
+
+  const scrollbar = await productList.evaluate((element) => ({
+    width: getComputedStyle(element).scrollbarWidth,
+    scrollsVertically: element.scrollHeight > element.clientHeight,
+    scrollsHorizontally: element.scrollWidth > element.clientWidth,
+  }));
+
+  // The rail still has clipped overflow, but the scrollbar must not consume
+  // space from product imagery.
+  expect(scrollbar.scrollsVertically || scrollbar.scrollsHorizontally).toBe(
+    true
+  );
+  expect(scrollbar.width).toBe("none");
+
+  const scrollPosition = await productList.evaluate((element) => {
+    if (element.scrollHeight > element.clientHeight) {
+      element.scrollTop = 120;
+      return element.scrollTop;
+    }
+    element.scrollLeft = 120;
+    return element.scrollLeft;
+  });
+  expect(scrollPosition).toBeGreaterThan(0);
+});
+
 for (const viewport of cardViewports) {
   test(`every visible rail card shows its add button and a real product image on ${viewport.name}`, async ({
     page,

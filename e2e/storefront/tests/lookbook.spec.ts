@@ -1,17 +1,10 @@
 import { expect, test } from "@playwright/test";
 
-test("lookbook index links to the published campaign", async ({ page }) => {
+test("a single published lookbook bypasses the index", async ({ page }) => {
   await page.goto("/vi/vn/lookbooks");
+  await expect(page).toHaveURL(/\/vi\/vn\/lookbooks\/in-between$/u);
   await expect(
-    page.getByRole("heading", { level: 1, name: "Lookbook" })
-  ).toBeVisible();
-  await page
-    .getByRole("link", { name: /IN BETWEEN/ })
-    .first()
-    .click();
-  await expect(page).toHaveURL(/\/vi\/vn\/lookbooks\/in-between$/);
-  await expect(
-    page.getByRole("heading", { level: 1, name: "IN BETWEEN" })
+    page.getByRole("heading", { level: 1, name: /Atelier Local 01/iu })
   ).toBeVisible();
 });
 
@@ -21,7 +14,7 @@ test("runway buttons, keyboard, rail and variant cart stay in sync", async ({
   await page.goto("/vi/vn/lookbooks/in-between");
 
   const stage = page.getByRole("region", {
-    name: /IN BETWEEN/i,
+    name: /Atelier Local 01/iu,
   });
   await expect(stage).toBeVisible();
   await expect(stage).toHaveAttribute("data-active-look", "look-local-1");
@@ -54,7 +47,7 @@ test("runway buttons, keyboard, rail and variant cart stay in sync", async ({
   const add = firstCard.getByRole("button", { name: "Thêm vào túi" });
   await expect(add).toBeEnabled();
   await add.click();
-  await expect(firstCard.getByText("Đã thêm vào túi.")).toBeVisible();
+  await expect(page.getByRole("link", { name: "Giỏ hàng (1)" })).toBeVisible();
 });
 
 test("Studio readiness panel is available only after admin login", async ({
@@ -86,28 +79,17 @@ test("Studio readiness panel is available only after admin login", async ({
   ).toBeVisible();
 });
 
-test("shop the look opens a real-product drawer and returns focus", async ({
+test("shop the look panel links to products from the active look", async ({
   page,
 }) => {
   await page.goto("/vi/vn/lookbooks/in-between");
-  const trigger = page.getByRole("button", { name: "Mua look này" });
-  await trigger.click();
-
-  const dialog = page.getByRole("dialog", { name: "Look 01" });
-  await expect(dialog).toBeVisible();
+  const panel = page.getByRole("complementary", {
+    name: /Mua look này/u,
+  });
+  await expect(panel).toBeVisible();
   await expect(
-    dialog.getByRole("link", { name: /Quần short linen/ })
-  ).toBeVisible();
-  const firstDrawerCard = dialog.locator('[data-card-index="0"]');
-  await firstDrawerCard.getByRole("button", { name: "S", exact: true }).click();
-  const add = firstDrawerCard.getByRole("button", { name: "Thêm vào túi" });
-  await expect(add).toBeEnabled();
-  await add.click();
-  await expect(firstDrawerCard.getByText("Đã thêm vào túi.")).toBeVisible();
-
-  await page.keyboard.press("Escape");
-  await expect(dialog).toBeHidden();
-  await expect(trigger).toBeFocused();
+    panel.getByRole("link", { name: /Quần short linen/u })
+  ).toHaveAttribute("href", "/vi/vn/products/tailored-shorts");
 });
 
 test("wheel and drag follow the reference motion", async ({ page }) => {
@@ -234,7 +216,7 @@ test("landing page links to the lookbook from selected pieces", async ({
   const link = section.getByRole("link", { name: "Mua theo Look" });
   await expect(link).toBeVisible();
   await link.click();
-  await expect(page).toHaveURL(/\/vi\/vn\/lookbooks$/);
+  await expect(page).toHaveURL(/\/vi\/vn\/lookbooks\/in-between$/u);
 
   await page.goto("/en/vn");
   const englishSection = page.locator(
@@ -246,6 +228,9 @@ test("landing page links to the lookbook from selected pieces", async ({
       name: "Selected pieces",
     })
   ).toBeVisible();
+  await expect(
+    englishSection.getByRole("link", { name: "Shop the look" })
+  ).toHaveAttribute("href", /\/en\/vn\/lookbooks\/in-between$/u);
 });
 
 test("lookbook search matches the collection name in both locales", async ({
@@ -256,18 +241,24 @@ test("lookbook search matches the collection name in both locales", async ({
     "one locale-pair search check is enough"
   );
 
-  await page.goto("/vi/vn/lookbooks");
+  await page.goto("/vi/vn/lookbooks?q=In");
   await page
     .getByPlaceholder("Tiêu đề, slug hoặc bộ sưu tập")
     .fill("In Between");
   await page.getByRole("button", { name: "Áp dụng" }).click();
   await expect(page).toHaveURL(/[?&]q=In\+Between/);
   await expect(
-    page.getByRole("link", { name: /IN BETWEEN/ }).first()
+    page
+      .locator("main")
+      .getByRole("link", { name: /Atelier Local 01/iu })
+      .first()
   ).toBeVisible();
 
   await page.goto("/en/vn/lookbooks?q=In%20Between");
   await expect(
-    page.getByRole("link", { name: /IN BETWEEN/ }).first()
+    page
+      .locator("main")
+      .getByRole("link", { name: /Atelier Local 01/iu })
+      .first()
   ).toBeVisible();
 });

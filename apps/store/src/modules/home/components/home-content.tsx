@@ -9,6 +9,7 @@ import SelectedPieces from "./selected-pieces";
 
 export default async function HomeContent({
   countryCode,
+  locale,
 }: {
   countryCode: string;
   locale: string;
@@ -39,9 +40,12 @@ export default async function HomeContent({
         <>
           <LatestProducts data={data} />
           <div className="sf-reference-space" aria-hidden="true" />
-          <Banners image={data.backdrops[1] ?? data.backdrops[0] ?? null} />
+          <Banners
+            image={data.backdrops[1] ?? data.backdrops[0] ?? null}
+            locale={locale}
+          />
           <div className="sf-reference-space" aria-hidden="true" />
-          <SelectedPieces products={data.latest.slice(0, 2)} />
+          <SelectedPieces products={data.latest.slice(0, 2)} locale={locale} />
           <div className="sf-reference-space" aria-hidden="true" />
         </>
       )}

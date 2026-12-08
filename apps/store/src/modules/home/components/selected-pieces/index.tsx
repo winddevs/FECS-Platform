@@ -1,3 +1,4 @@
+import { getLookbookIndexHref } from "@lib/data/lookbooks";
 import LocalizedClientLink from "@modules/common/components/localized-client-link";
 import ProductPreview from "@modules/products/components/product-preview";
 import { getTranslations } from "next-intl/server";
@@ -15,15 +16,22 @@ export type SelectedPiecesContent = {
 export default async function SelectedPieces({
   products,
   content,
+  locale,
 }: {
   products: StoreProductWithPayload[];
   content?: SelectedPiecesContent;
+  locale: string;
 }) {
   const t = await getTranslations("home.selectedPieces");
 
   if (products.length === 0) {
     return null;
   }
+
+  const ctaHref = await getLookbookIndexHref({
+    href: content?.ctaHref ?? "/lookbooks",
+    locale,
+  });
 
   return (
     <section
@@ -33,10 +41,7 @@ export default async function SelectedPieces({
     >
       <div className="sf-reference-section-head">
         <h2 id="selected-pieces-title">{content?.title ?? t("title")}</h2>
-        <LocalizedClientLink
-          href={content?.ctaHref ?? "/lookbooks"}
-          className="sf-ref-under"
-        >
+        <LocalizedClientLink href={ctaHref} className="sf-ref-under">
           {content?.ctaLabel ?? t("cta")}
         </LocalizedClientLink>
       </div>

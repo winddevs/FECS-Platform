@@ -1,10 +1,13 @@
-import { listLookbookIndex } from "@lib/data/lookbooks";
+import {
+  getSinglePublishedLookbook,
+  listLookbookIndex,
+} from "@lib/data/lookbooks";
 import { localizedAlternates } from "@lib/seo/alternates";
 import { createMetadata } from "@lib/seo/metadata";
 import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 
 import { PayloadImage } from "@/components/PayloadImage";
 import { isRunwayEnabled } from "@/modules/lookbook-studio/flags";
@@ -42,6 +45,16 @@ export default async function LookbooksIndex({ params, searchParams }: Args) {
   const t = await getTranslations({ locale, namespace: "lookbook" });
   const archived = query.archive === "1";
   const page = Math.max(1, Number(query.page) || 1);
+  const isUnfilteredIndex =
+    !archived && !query.q?.trim() && !query.season?.trim();
+
+  if (isUnfilteredIndex) {
+    const single = await getSinglePublishedLookbook(locale);
+    if (single) {
+      redirect(`/${locale}/${countryCode}/lookbooks/${single.slug}`);
+    }
+  }
+
   const { docs, totalPages } = await listLookbookIndex({
     locale,
     page,

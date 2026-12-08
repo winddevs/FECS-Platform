@@ -1,3 +1,4 @@
+import { getLookbookIndexHref } from "@lib/data/lookbooks";
 import LocalizedClientLink from "@modules/common/components/localized-client-link";
 import { getTranslations } from "next-intl/server";
 import { Fragment } from "react";
@@ -16,12 +17,18 @@ export type EditorialContent = {
 export default async function Banners({
   image,
   content,
+  locale,
 }: {
   image: string | null;
   content?: EditorialContent;
+  locale: string;
 }) {
   const t = await getTranslations("home.editorial");
   const title = content?.title ?? t("title");
+  const ctaHref = await getLookbookIndexHref({
+    href: content?.ctaHref ?? "/lookbooks",
+    locale,
+  });
 
   return (
     <section
@@ -53,10 +60,7 @@ export default async function Banners({
           ))}
         </h2>
         <p>{content?.description ?? t("description")}</p>
-        <LocalizedClientLink
-          href={content?.ctaHref ?? "/lookbooks"}
-          className="sf-ref-button"
-        >
+        <LocalizedClientLink href={ctaHref} className="sf-ref-button">
           {content?.ctaLabel ?? t("cta")}
         </LocalizedClientLink>
       </div>

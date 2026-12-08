@@ -390,7 +390,12 @@
   gap: 12px;
   overflow-y: auto;
   overscroll-behavior: auto;
-  scrollbar-width: thin;
+  /* Keep wheel/touch/keyboard scrolling without spending card width on a scrollbar. */
+  scrollbar-width: none;
+}
+
+.productList::-webkit-scrollbar {
+  display: none;
 }
 
 .product {

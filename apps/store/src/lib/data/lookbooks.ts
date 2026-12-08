@@ -184,3 +184,36 @@ export const listLookbookIndex = async (
 };
 
 export type { EditorialLookbook, LookbookIndexEntry };
+
+/**
+ * Returns the only active lookbook when there is exactly one, so the index can
+ * be skipped in favour of the detail page.
+ */
+export const getSinglePublishedLookbook = async (
+  locale: string
+): Promise<LookbookIndexEntry | null> => {
+  const { docs, total } = await listLookbookIndex({
+    archived: false,
+    limit: 1,
+    locale,
+  });
+  return total === 1 ? (docs[0] ?? null) : null;
+};
+
+/**
+ * Resolves the CMS lookbook-index link to the detail path for a single
+ * lookbook. The returned path stays locale-relative for LocalizedClientLink.
+ */
+export const getLookbookIndexHref = async ({
+  locale,
+  href,
+}: {
+  locale: string;
+  href: string;
+}): Promise<string> => {
+  if (href !== "/lookbooks") {
+    return href;
+  }
+  const single = await getSinglePublishedLookbook(locale);
+  return single ? `/lookbooks/${single.slug}` : href;
+};

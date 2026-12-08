@@ -268,7 +268,7 @@ then restart `next dev`.
   restart `next dev`.
 - `payload migrate` or the storefront writes to the wrong database: a
   `DATABASE_URL` exported in your shell wins over `.env`. Use `env -u
-DATABASE_URL` as shown above.
+  DATABASE_URL` as shown above.
 - Payload asks whether to proceed because it ran in dev mode: answer yes on a
   demo database (the script does).
 - `up` stays at "waiting for the API": see the last lines it prints, or run
@@ -282,7 +282,7 @@ DATABASE_URL` as shown above.
   a fulfillment created from "HCM Warehouse".
 - Kafka shows nothing: the topics are created by the `redpanda-init` service;
   if you started the broker alone, run `docker compose -f
-docker/docker-compose.e2e.yml up redpanda-init`.
+  docker/docker-compose.e2e.yml up redpanda-init`.
 
 ## What this demo does not prove
 

@@ -15,6 +15,9 @@ import { generateMeta } from "@/utilities/generateMeta";
 
 import PageClient from "./page.client";
 
+// Pages built from blocks may fetch per-request catalog data.
+export const instant = false;
+
 // export async function generateStaticParams() {
 //   const payload = await getPayload({ config: configPromise });
 //   const pages = await payload.find({

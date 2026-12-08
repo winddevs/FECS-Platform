@@ -16,6 +16,10 @@ import { Suspense } from "react";
 import { RenderBlocks } from "@/blocks/RenderBlocks";
 import { generateMeta } from "@/utilities/generateMeta";
 
+// The landing blocks stream per-request catalog data, so navigation into the
+// home page is allowed to block (the shared layouts already opt out).
+export const instant = false;
+
 export async function generateMetadata(props: {
   params: Promise<{ locale: string; countryCode: string }>;
 }): Promise<Metadata> {

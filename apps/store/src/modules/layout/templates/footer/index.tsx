@@ -6,6 +6,11 @@ import { getTranslations } from "next-intl/server";
 import { ThemeSelector } from "@/providers/Theme/ThemeSelector";
 
 const FOOTER_COLLECTION_LIMIT = 3;
+const SOCIAL_LINKS = [
+  { label: "Instagram", href: "https://www.instagram.com/bibae.studios/" },
+  { label: "TikTok", href: "https://www.tiktok.com/@bibaestudios" },
+  { label: "Shopee", href: "https://vn.shp.ee/Wm7Ecw6z" },
+] as const;
 
 export default async function Footer() {
   const t = await getTranslations("layout.footer");
@@ -22,6 +27,21 @@ export default async function Footer() {
             BIBAE STUDIOS
           </LocalizedClientLink>
           <p className="sf-footer-about">{t("about")}</p>
+          <nav
+            className="sf-footer-nav sf-footer-socials"
+            aria-label={t("socials")}
+          >
+            {SOCIAL_LINKS.map(({ label, href }) => (
+              <a
+                key={label}
+                href={href}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                {label}
+              </a>
+            ))}
+          </nav>
         </div>
 
         <nav className="sf-footer-nav" aria-label={t("shop")}>

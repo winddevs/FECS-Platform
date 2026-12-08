@@ -75,7 +75,7 @@ export default async function RootLayout({ children, params }: Args) {
         <InitTheme />
         <link href="/favicon/favicon.ico" rel="icon" sizes="32x32" />
       </head>
-      <body>
+      <body suppressHydrationWarning>
         <Providers>
           <NextIntlClientProvider messages={messages}>
             <a

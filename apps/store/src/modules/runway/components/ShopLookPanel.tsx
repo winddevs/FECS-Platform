@@ -2,7 +2,7 @@
 
 import { addToCart } from "@lib/data/cart";
 import { useTranslations } from "next-intl";
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 import { PayloadImage } from "@/components/PayloadImage";
 
@@ -223,6 +223,9 @@ export const ShopLookPanel = ({
   lookPosition,
   countryCode,
   commerceDisabled,
+  position,
+  reducedMotion,
+  onRailWheel,
 }: {
   id?: string;
   items: RailProduct[];
@@ -231,10 +234,39 @@ export const ShopLookPanel = ({
   lookPosition: string;
   countryCode: string;
   commerceDisabled: boolean;
+  position: number;
+  reducedMotion: boolean;
+  onRailWheel?: (event: WheelEvent) => void;
 }) => {
   const t = useTranslations("lookbook");
   const listRef = useRef<HTMLDivElement>(null);
-  useSmoothRailScroll(listRef, lookIndex);
+  const animationRef = useRef<Animation | null>(null);
+  const previousPositionRef = useRef(position);
+  const previousLookRef = useRef(lookIndex);
+  useSmoothRailScroll(listRef, lookIndex, onRailWheel);
+
+  useEffect(() => {
+    const direction = position >= previousPositionRef.current ? 1 : -1;
+    previousPositionRef.current = position;
+    if (previousLookRef.current === lookIndex) return;
+
+    previousLookRef.current = lookIndex;
+    if (reducedMotion || !listRef.current?.animate) return;
+
+    animationRef.current?.cancel();
+    animationRef.current = listRef.current.animate(
+      [
+        {
+          opacity: 0.45,
+          transform: `translate3d(0, ${direction * 28}px, 0)`,
+        },
+        { opacity: 1, transform: "translate3d(0, 0, 0)" },
+      ],
+      { duration: 320, easing: "cubic-bezier(0.22, 1, 0.36, 1)" }
+    );
+  }, [lookIndex, position, reducedMotion]);
+
+  useEffect(() => () => animationRef.current?.cancel(), []);
 
   return (
     <aside
@@ -250,7 +282,11 @@ export const ShopLookPanel = ({
       {items.length === 0 ? (
         <p className={styles.empty}>{t("editorialLook")}</p>
       ) : (
-        <div ref={listRef} className={styles.productList}>
+        <div
+          ref={listRef}
+          className={styles.productList}
+          data-count={items.length}
+        >
           {items.map((item) => (
             <RunwayProductCard
               key={item.key}

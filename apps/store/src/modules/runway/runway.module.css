@@ -441,6 +441,23 @@
   border: 1px dashed var(--runway-line);
 }
 
+/* Desktop: two products from a look stay visible without a native scrollbar. */
+@media (min-width: 821px) {
+  .productList {
+    grid-auto-rows: calc((100% - 12px) / 2);
+  }
+  .productList[data-count="1"] {
+    grid-auto-rows: 100%;
+  }
+  .product {
+    grid-template-rows: minmax(0, 1fr) auto;
+  }
+  .productMedia {
+    height: auto;
+    min-height: 0;
+  }
+}
+
 .productMeta {
   display: grid;
   min-width: 0;

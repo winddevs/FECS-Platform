@@ -4,7 +4,6 @@ import {
   type KeyboardEvent,
   type PointerEvent,
   type RefObject,
-  type WheelEvent as ReactWheelEvent,
   useCallback,
   useEffect,
   useRef,
@@ -50,7 +49,6 @@ export const useRunwayMotion = ({
   const lastFrameTimeRef = useRef<number | null>(null);
   const activeIndexRef = useRef(0);
   const onFrameRef = useRef(onFrame);
-  const onWheelRef = useRef<((event: WheelEvent) => void) | null>(null);
   const reducedMotionRef = useRef(reducedMotion);
   const wheelModeRef = useRef(wheelMode);
   const visibleRef = useRef(true);
@@ -291,11 +289,12 @@ export const useRunwayMotion = ({
     [count, setTarget]
   );
 
-  const onWheel = useCallback(
-    (event: ReactWheelEvent<HTMLElement>) => {
+  const handleWheel = useCallback(
+    (event: WheelEvent, source: "stage" | "rail") => {
       if (event.ctrlKey) return;
       const horizontal =
         wheelModeRef.current === "horizontal" &&
+        source === "stage" &&
         Math.abs(event.deltaX) >= Math.max(22, Math.abs(event.deltaY)) &&
         document.activeElement === event.currentTarget;
       if (wheelModeRef.current === "horizontal" && !horizontal) return;
@@ -320,20 +319,22 @@ export const useRunwayMotion = ({
     [setTarget]
   );
 
-  onWheelRef.current = (event: WheelEvent) => {
-    onWheel(event as unknown as ReactWheelEvent<HTMLElement>);
-  };
+  const handleStageWheel = useCallback(
+    (event: WheelEvent) => handleWheel(event, "stage"),
+    [handleWheel]
+  );
+  const handleRailWheel = useCallback(
+    (event: WheelEvent) => handleWheel(event, "rail"),
+    [handleWheel]
+  );
 
   useEffect(() => {
-    const listener = (event: WheelEvent) => {
-      onWheelRef.current?.(event);
-    };
     const stage = stageRef.current;
-    stage?.addEventListener("wheel", listener, { passive: false });
+    stage?.addEventListener("wheel", handleStageWheel, { passive: false });
     return () => {
-      stage?.removeEventListener("wheel", listener);
+      stage?.removeEventListener("wheel", handleStageWheel);
     };
-  }, [stageRef]);
+  }, [handleStageWheel, stageRef]);
 
   const onKeyDown = useCallback(
     (event: KeyboardEvent<HTMLElement>) => {
@@ -363,6 +364,7 @@ export const useRunwayMotion = ({
     jumpTo,
     setTarget,
     finishImmediately,
+    railWheel: handleRailWheel,
     handlers: {
       onPointerDown,
       onPointerMove,

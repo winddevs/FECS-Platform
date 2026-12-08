@@ -14,7 +14,8 @@ const SMOOTHING = 0.0072;
  */
 export const useSmoothRailScroll = (
   ref: RefObject<HTMLElement | null>,
-  resetKey: string | number
+  resetKey: string | number,
+  onEdgeWheel?: (event: WheelEvent) => void
 ) => {
   const targetRef = useRef(0);
   const frameRef = useRef<number | null>(null);
@@ -83,7 +84,10 @@ export const useSmoothRailScroll = (
       }
 
       const max = Math.max(0, element.scrollHeight - element.clientHeight);
-      if (max <= 1) return;
+      if (max <= 1) {
+        onEdgeWheel?.(event);
+        return;
+      }
       const unit =
         event.deltaMode === 1
           ? 16
@@ -101,6 +105,7 @@ export const useSmoothRailScroll = (
       const leavingAtBottom = currentTarget >= max - 1 && delta > 0;
       if (leavingAtTop || leavingAtBottom) {
         stop();
+        onEdgeWheel?.(event);
         return;
       }
 
@@ -114,5 +119,5 @@ export const useSmoothRailScroll = (
       stop();
       element.removeEventListener("wheel", onWheel);
     };
-  }, [ref]);
+  }, [onEdgeWheel, ref]);
 };

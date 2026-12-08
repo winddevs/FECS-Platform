@@ -74,7 +74,7 @@ const cardViewports = [
   { name: "mobile", width: 390, height: 844, minImageShare: 0.3 },
 ];
 
-test("shop rail hides its scrollbar without disabling scrolling", async ({
+test("shop rail follows runway motion without a native scrollbar", async ({
   page,
 }) => {
   await page.goto("/vi/vn/lookbooks/in-between");
@@ -87,23 +87,48 @@ test("shop rail hides its scrollbar without disabling scrolling", async ({
     scrollsVertically: element.scrollHeight > element.clientHeight,
     scrollsHorizontally: element.scrollWidth > element.clientWidth,
   }));
-
-  // The rail still has clipped overflow, but the scrollbar must not consume
-  // space from product imagery.
-  expect(scrollbar.scrollsVertically || scrollbar.scrollsHorizontally).toBe(
-    true
-  );
   expect(scrollbar.width).toBe("none");
 
-  const scrollPosition = await productList.evaluate((element) => {
-    if (element.scrollHeight > element.clientHeight) {
-      element.scrollTop = 120;
-      return element.scrollTop;
-    }
-    element.scrollLeft = 120;
-    return element.scrollLeft;
-  });
-  expect(scrollPosition).toBeGreaterThan(0);
+  if ((page.viewportSize()?.width ?? 0) < 821) {
+    expect(scrollbar.scrollsHorizontally).toBe(true);
+    const scrollPosition = await productList.evaluate((element) => {
+      element.scrollLeft = 120;
+      return element.scrollLeft;
+    });
+    expect(scrollPosition).toBeGreaterThan(0);
+    return;
+  }
+
+  // The two products in a look stay fully visible instead of being cropped by
+  // a native scrollbar. Excess products can still scroll inside the rail.
+  expect(scrollbar.scrollsVertically).toBe(false);
+  expect(scrollbar.scrollsHorizontally).toBe(false);
+  const panelBox = await panel.boundingBox();
+  expect(panelBox).not.toBeNull();
+  const cards = panel.locator("[data-card-index]");
+  expect(await cards.count()).toBeGreaterThan(1);
+  for (const card of await cards.all()) {
+    const box = await card.boundingBox();
+    expect(box).not.toBeNull();
+    expect(box?.y ?? 0).toBeGreaterThanOrEqual((panelBox?.y ?? 0) - 1);
+    expect((box?.y ?? 0) + (box?.height ?? 0)).toBeLessThanOrEqual(
+      (panelBox?.y ?? 0) + (panelBox?.height ?? 0) + 1
+    );
+  }
+
+  const stage = page.locator("[data-active-look]");
+  await expect(stage).toHaveAttribute("data-active-look", "look-local-1");
+  const railBox = await panel.boundingBox();
+  expect(railBox).not.toBeNull();
+  await page.mouse.move(
+    (railBox?.x ?? 0) + (railBox?.width ?? 0) * 0.5,
+    (railBox?.y ?? 0) + (railBox?.height ?? 0) * 0.5
+  );
+  for (let index = 0; index < 4; index += 1) {
+    await page.mouse.wheel(0, 120);
+    await page.waitForTimeout(40);
+  }
+  await expect(stage).toHaveAttribute("data-active-look", "look-local-2");
 });
 
 for (const viewport of cardViewports) {

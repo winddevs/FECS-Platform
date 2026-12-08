@@ -343,6 +343,9 @@ const InteractiveRunway = ({
           lookPosition={`${lookNumber} / ${lookCount}`}
           countryCode={data.countryCode}
           commerceDisabled={data.commerceState !== "ready"}
+          position={motion.position}
+          reducedMotion={reducedMotion}
+          onRailWheel={variant === "page" ? motion.railWheel : undefined}
         />
       </div>
       <p className={styles.srOnly} aria-live="polite" aria-atomic="true">

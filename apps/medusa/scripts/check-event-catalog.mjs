@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Event contract guard (TDD section 55: "event schema compatibility").
 //
-// Every domain event the code can emit must be listed in docs/events/catalog.json
+// Every domain event the code can emit must be listed in docs/platform/architecture/events/catalog.json
 // and carry an explicit version suffix (".v<N>"). Removing or renaming an event
 // - a breaking change for consumers - shows up as a diff that needs review.
 //
@@ -11,7 +11,10 @@ import { readdirSync, readFileSync, writeFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 
 const root = new URL("..", import.meta.url).pathname;
-const catalogPath = join(root, "../../docs/events/catalog.json");
+const catalogPath = join(
+  root,
+  "../../docs/platform/architecture/events/catalog.json"
+);
 
 const walk = (dir) =>
   readdirSync(dir).flatMap((name) => {
@@ -75,7 +78,7 @@ const rendered = `${JSON.stringify({ envelope: "see src/lib/events/envelope.ts",
 if (process.argv.includes("--write")) {
   writeFileSync(catalogPath, rendered);
   console.log(
-    `wrote ${Object.keys(catalog).length} events to docs/events/catalog.json`
+    `wrote ${Object.keys(catalog).length} events to docs/platform/architecture/events/catalog.json`
   );
 } else {
   let current = "";

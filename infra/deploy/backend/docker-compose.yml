@@ -87,7 +87,7 @@ services:
     logging: *logging
 
   # S3-compatible storage, compiled from source (docker/minio/Dockerfile).
-  # The upstream project is archived: see docs/deploy-digitalocean.md.
+  # The upstream project is archived: see docs/platform/operations/deploy-digitalocean.md.
   minio:
     image: ${MINIO_IMAGE:-fecs-minio:1}
     restart: unless-stopped

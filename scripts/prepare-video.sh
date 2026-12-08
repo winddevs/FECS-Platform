@@ -12,7 +12,7 @@
 #
 # The result should be 10 to 30 MB for a 10 to 20 second clip. The script warns when it
 # is over 50 MB and stops when it is over 100 MB (the upload limit of the proxied
-# storage host, see docs/deploy-digitalocean.md). Needs ffmpeg and ffprobe.
+# storage host, see docs/platform/operations/deploy-digitalocean.md). Needs ffmpeg and ffprobe.
 set -euo pipefail
 
 MAX_WIDTH=1920

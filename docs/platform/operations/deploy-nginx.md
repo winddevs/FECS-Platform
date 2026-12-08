@@ -10,7 +10,7 @@ One server, nginx in front, two apps behind it:
 
 Resized images (imgproxy, `img.bibaestudios.com`) and the media cache are not
 part of this layout. The deployed stack has imgproxy built in: see
-`docs/deploy-digitalocean.md`, section 6.1.
+`docs/platform/operations/deploy-digitalocean.md`, section 6.1.
 
 Files: `infra/nginx/bibaestudios.com.conf` (the site), `infra/nginx/snippets/`
 (TLS, headers, proxy settings, private-network rule) and
@@ -177,7 +177,7 @@ in `script-src` and `connect-src`, and `blob:` in `worker-src`.
 ## Images
 
 imgproxy (resized WebP copies of the media, cached by Cloudflare) is documented
-once, for the deployed stack, in `docs/deploy-digitalocean.md` section 6.1. On a
+once, for the deployed stack, in `docs/platform/operations/deploy-digitalocean.md` section 6.1. On a
 single server use the same pieces: the `imgproxy` service in
 `infra/deploy/backend/docker-compose.yml`, the `img` server block and the
 Cloudflare checks in `infra/deploy/nginx/backend.conf.tpl` (with

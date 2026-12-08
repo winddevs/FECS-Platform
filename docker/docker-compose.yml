@@ -95,7 +95,7 @@ services:
     restart: "no"
 
   # Resizes and converts images from MinIO on request (WebP). In production
-  # Cloudflare sits in front of it, see docs/deploy-digitalocean.md (section 6.1).
+  # Cloudflare sits in front of it, see docs/platform/operations/deploy-digitalocean.md (section 6.1).
   # Storefront: NEXT_PUBLIC_IMGPROXY_URL=http://localhost:8081
   imgproxy:
     image: ghcr.io/imgproxy/imgproxy:v4.0.17
@@ -145,7 +145,7 @@ services:
   #             NEXT_PUBLIC_FCAPTCHA_SITE_KEY=storefront-dev
   #             FCAPTCHA_VERIFY_SECRET=<same value as below>
   # The two keys below are for local use only. In production generate each with
-  # `openssl rand -hex 32` and keep them in a secret manager (docs/deploy-nginx.md).
+  # `openssl rand -hex 32` and keep them in a secret manager (docs/platform/operations/deploy-nginx.md).
   fcaptcha:
     image: ghcr.io/webdecoy/fcaptcha:1.46.1
     container_name: ecommerce-fcaptcha

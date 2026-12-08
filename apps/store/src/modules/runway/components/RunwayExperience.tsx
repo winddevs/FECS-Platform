@@ -18,7 +18,6 @@ import { PayloadImage } from "@/components/PayloadImage";
 import type { RunwayDTO, RunwayLook } from "../contracts";
 import { useGroundAnchor } from "../media/ground-anchor";
 import {
-  type GroundAnchor,
   effectiveLoop,
   getLookPlacement,
   lookShift,
@@ -61,18 +60,6 @@ const INTERACTIVE_SELECTOR = "button, a, input, select, textarea";
 const FIRST_PAINT_DEPTH = 2;
 const SETTLE_DELAY_MS = 400;
 
-const contactRatioFor = (
-  model: RunwayLook["model"],
-  anchor: GroundAnchor
-): number =>
-  Math.min(
-    0.32,
-    (model.width / model.height) *
-      anchor.subjectWidth *
-      0.65 *
-      (1 / (anchor.footY - anchor.top))
-  );
-
 type ModelLayerProps = {
   look: RunwayLook;
   index: number;
@@ -105,13 +92,11 @@ const ModelLayer = ({
   const [late] = useState(lateMount);
   const placement = getLookPlacement(position, index, count, loop);
   const footSpan = anchor.footY - anchor.top;
-  const contactRatio = contactRatioFor(look.model, anchor);
   const style = {
     "--anchor-x": `${-anchor.footX * 100}%`,
     "--anchor-y": `${-anchor.footY * 100}%`,
     "--image-factor": 1 / footSpan,
     "--image-ratio": look.model.width / look.model.height,
-    "--contact-ratio": contactRatio,
     "--initial-x": `${placement.x * 100}%`,
     "--initial-y": `${placement.foot * 100}%`,
     "--initial-scale": placement.height,
@@ -129,7 +114,6 @@ const ModelLayer = ({
       aria-hidden={!active}
     >
       <div className={styles.castShadow} aria-hidden="true" />
-      <div className={styles.contactShadow} aria-hidden="true" />
       <PayloadImage
         src={look.model.src}
         alt={active ? look.model.alt : ""}

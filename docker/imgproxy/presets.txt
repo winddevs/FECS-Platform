@@ -10,7 +10,7 @@
 # The widest preset (2048) is also the largest copy of a picture that is public:
 # next/image asks for 3840 on very wide screens and the storefront falls back to
 # 2048, so nobody can fetch a bigger copy through this host. After changing a
-# preset, see "Changing presets" in docs/deploy-digitalocean.md.
+# preset, see "Changing presets" in docs/platform/operations/deploy-digitalocean.md.
 w32=resize:fit:32:0:0
 w48=resize:fit:48:0:0
 w64=resize:fit:64:0:0

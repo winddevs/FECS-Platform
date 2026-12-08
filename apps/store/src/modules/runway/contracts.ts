@@ -49,6 +49,7 @@ export type RunwayDTO = {
   slug: string;
   locale: string;
   countryCode: string;
+  /** Heading shown for the lookbook: the Medusa collection name (a proper noun, not translated), else the CMS title. */
   title: string;
   description: string;
   cover: PublicImage | null;

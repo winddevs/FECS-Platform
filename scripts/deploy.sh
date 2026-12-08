@@ -8,7 +8,7 @@
 # Images are built on this machine (linux/amd64) and sent over SSH, so the
 # servers never build anything and no registry is needed.
 #
-# Full guide: docs/deploy-digitalocean.md
+# Full guide: docs/platform/operations/deploy-digitalocean.md
 #
 # First deploy, in this order:
 #   scripts/deploy.sh setup backend
@@ -84,7 +84,7 @@ Media storage
                              --confirm-delete-all and deletes every product first.
   media-to-r2 [--dry-run]    copy cms/media/ from MinIO to the Cloudflare R2 bucket (safe to repeat,
                              never deletes). Needs R2_ACCOUNT_ID, MEDIA_BUCKET, R2_WRITE_KEY_ID and
-                             R2_WRITE_SECRET in the backend .env (docs/deploy-digitalocean.md 6.2)
+                             R2_WRITE_SECRET in the backend .env (docs/platform/operations/deploy-digitalocean.md 6.2)
 
 Operate
   status                     containers, memory, disk, health checks
@@ -657,7 +657,7 @@ S3_SECRET_ACCESS_KEY=$s3pass
 NEXT_PUBLIC_R2_HOSTNAME=
 # Resized WebP images through imgproxy (https://$IMG_DOMAIN). Empty = Next.js resizes
 # them itself. Fill it in only after the DNS record, the Cloudflare rules and
-# \`release backend\` are done (docs/deploy-digitalocean.md, "Image resizing"):
+# \`release backend\` are done (docs/platform/operations/deploy-digitalocean.md, "Image resizing"):
 #   scripts/deploy.sh set-env store NEXT_PUBLIC_IMGPROXY_URL   (then release store)
 NEXT_PUBLIC_IMGPROXY_URL=
 

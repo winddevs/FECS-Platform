@@ -1,6 +1,6 @@
 # BiBae Lookbook Studio
 
-Triển khai theo `docs/Lookbook_Studio_Implementation_Pack_v2.0/BiBae_Lookbook_Studio_Master_Spec_v2.0.md`.
+Triển khai theo [`docs/specs/lookbook-studio/BiBae_Lookbook_Studio_Master_Spec_v2.0.md`](../../../specs/lookbook-studio/BiBae_Lookbook_Studio_Master_Spec_v2.0.md).
 Code đã deploy production. Mục "Truy cập để test" bên dưới là môi trường local; dữ liệu production do biên tập viên tạo, không dùng seed local.
 
 Hướng dẫn biên tập và xuất bản: [Markdown](./HUONG_DAN_SU_DUNG.md) · [HTML](./HUONG_DAN_SU_DUNG.html).

@@ -1,7 +1,7 @@
 # Deploying to DigitalOcean (two droplets)
 
 This is the deployment guide for bibaestudios.com. Everything is driven by
-`scripts/deploy.sh`. The older `docs/deploy-nginx.md` describes the same stack on
+`scripts/deploy.sh`. The older `docs/platform/operations/deploy-nginx.md` describes the same stack on
 a single server and is still the reference for the nginx rules.
 
 ## 1. Layout
@@ -272,7 +272,7 @@ uncommitted changes). Commit first if you want a release you can trace to a comm
 If the new container is not healthy after 3 minutes, the script puts the
 previous image back and exits with an error. Database migrations are **not**
 reverted, so keep migrations backward compatible (the expand/contract rule in
-`docs/operations.md`).
+`docs/platform/operations/operations.md`).
 
 ### Rollback
 

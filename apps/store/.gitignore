@@ -60,5 +60,5 @@ dump.rdb
 /playwright/.cache/
 /playwright/.auth
 
-# Local Lookbook QA cutouts (generated, see docs/lookbook-studio/README.md)
+# Local Lookbook QA cutouts (generated, see docs/platform/operations/lookbook-studio/README.md)
 /.lookbook-fixtures/

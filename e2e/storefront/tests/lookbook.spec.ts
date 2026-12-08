@@ -1,11 +1,37 @@
 import { expect, test } from "@playwright/test";
 
+// Name of the seeded Medusa collection linked to the local lookbook.
+const COLLECTION_NAME = /In Between/iu;
+
 test("a single published lookbook bypasses the index", async ({ page }) => {
   await page.goto("/vi/vn/lookbooks");
   await expect(page).toHaveURL(/\/vi\/vn\/lookbooks\/in-between$/u);
   await expect(
-    page.getByRole("heading", { level: 1, name: /Atelier Local 01/iu })
+    page.getByRole("heading", { level: 1, name: COLLECTION_NAME })
   ).toBeVisible();
+});
+
+test("the heading is the collection name, the same in every language", async ({
+  page,
+}) => {
+  const seen: string[] = [];
+  for (const locale of ["vi", "en"]) {
+    await page.goto(`/${locale}/vn/lookbooks/in-between`);
+    const heading = page.getByRole("heading", { level: 1 });
+    await expect(heading).toHaveText(COLLECTION_NAME);
+    // The CMS lookbook title is no longer what the page is called.
+    await expect(heading).not.toHaveText(/Atelier Local 01/iu);
+    seen.push((await heading.textContent()) ?? "");
+
+    // Structured data names the page after the collection too. The tab title
+    // is left out on purpose: an editor-filled SEO title overrides it.
+    const jsonLd = await page
+      .locator('script[type="application/ld+json"]')
+      .allTextContents();
+    expect(jsonLd.join(" ")).toMatch(COLLECTION_NAME);
+  }
+  // A collection name is a proper noun: identical text in both languages.
+  expect(new Set(seen).size).toBe(1);
 });
 
 test("runway buttons, keyboard, rail and variant cart stay in sync", async ({
@@ -13,9 +39,7 @@ test("runway buttons, keyboard, rail and variant cart stay in sync", async ({
 }) => {
   await page.goto("/vi/vn/lookbooks/in-between");
 
-  const stage = page.getByRole("region", {
-    name: /Atelier Local 01/iu,
-  });
+  const stage = page.getByRole("region", { name: COLLECTION_NAME });
   await expect(stage).toBeVisible();
   await expect(stage).toHaveAttribute("data-active-look", "look-local-1");
   await expect(
@@ -158,23 +182,25 @@ test("a published change is visible without recreating the server", async ({
     { headers }
   );
   const { docs } = (await lookup.json()) as {
-    docs: { id: number; title: string }[];
+    docs: { id: number; description: string }[];
   };
-  const [{ id, title: originalTitle }] = docs;
-  const nextTitle = `${originalTitle} ${Date.now()}`;
+  const [{ id, description: originalDescription }] = docs;
+  const nextDescription = `${originalDescription} ${Date.now()}`;
 
-  const heading = async () => {
+  // The page title now comes from the Medusa collection, so a CMS edit is
+  // observed through the description, which the CMS still owns.
+  const description = async () => {
     const response = await page.request.get("/vi/vn/lookbooks/in-between");
     const html = await response.text();
-    return /<h1[^>]*>([^<]*)</.exec(html)?.[1] ?? "";
+    return /<p class="[^"]*description[^"]*">([^<]*)</.exec(html)?.[1] ?? "";
   };
 
   try {
     // Warm the cache so a stale entry exists before the change.
-    expect(await heading()).toBe(originalTitle);
+    expect(await description()).toBe(originalDescription);
 
     const update = await page.request.patch(`/api/lookbooks/${id}`, {
-      data: { title: nextTitle, _status: "published" },
+      data: { description: nextDescription, _status: "published" },
       headers,
     });
     expect(update.ok()).toBe(true);
@@ -183,17 +209,20 @@ test("a published change is visible without recreating the server", async ({
     // The important part is that no container restart or manual cache clear is
     // needed after a publish.
     await expect
-      .poll(heading, { timeout: 10_000, intervals: [100, 250, 500, 1000] })
-      .toBe(nextTitle);
+      .poll(description, {
+        timeout: 10_000,
+        intervals: [100, 250, 500, 1000],
+      })
+      .toBe(nextDescription);
   } finally {
     await page.request.patch(`/api/lookbooks/${id}`, {
-      data: { title: originalTitle, _status: "published" },
+      data: { description: originalDescription, _status: "published" },
       headers,
     });
   }
   await expect
-    .poll(heading, { timeout: 10_000, intervals: [100, 250, 500, 1000] })
-    .toBe(originalTitle);
+    .poll(description, { timeout: 10_000, intervals: [100, 250, 500, 1000] })
+    .toBe(originalDescription);
 });
 
 test("landing page links to the lookbook from selected pieces", async ({

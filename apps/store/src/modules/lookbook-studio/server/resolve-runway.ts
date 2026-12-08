@@ -1,3 +1,4 @@
+import { getLookbookHeading } from "@lib/data/lookbooks";
 import { getRegion } from "@lib/data/regions";
 import { convertToLocale } from "@lib/util/money";
 
@@ -164,6 +165,7 @@ export const resolveRunwayDTO = async (
     ),
   ];
 
+  const headingPromise = getLookbookHeading(editorial);
   let commerce = new Map<string, CommerceProduct>();
   let degraded = medusaIds.length === 0;
   try {
@@ -225,7 +227,7 @@ export const resolveRunwayDTO = async (
     slug: editorial.slug,
     locale,
     countryCode,
-    title: editorial.title,
+    title: await headingPromise,
     description: editorial.description,
     cover: editorial.cover,
     theme: editorial.theme,

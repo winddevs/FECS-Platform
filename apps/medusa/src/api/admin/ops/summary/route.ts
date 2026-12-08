@@ -27,7 +27,7 @@ type Knex = {
 /**
  * One-glance operational health for SRE/on-call: outbox/inbox backlog, stuck
  * shipments and requests, and which risky integrations are switched on.
- * Read-only; the numbers drive the alerts in docs/runbooks.
+ * Read-only; the numbers drive the alerts in docs/platform/operations/runbooks.
  */
 export async function GET(
   req: AuthenticatedMedusaRequest,

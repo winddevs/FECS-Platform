@@ -1,4 +1,6 @@
+import { sdk } from "@lib/config";
 import { listCollections } from "@lib/data/collections";
+import type { HttpTypes } from "@medusajs/types";
 import config from "@payload-config";
 import { cacheLife, cacheTag } from "next/cache";
 import { getPayload } from "payload";
@@ -56,6 +58,41 @@ export const getLookbookEditorialById = async (
   });
   const doc = (result.docs[0] as unknown as Record<string, unknown>) ?? null;
   return doc ? toEditorialLookbook(payload, doc, locale) : null;
+};
+
+/** Throws on failure on purpose: a thrown result is not cached. */
+const collectionTitle = async (
+  collectionId: string
+): Promise<string | null> => {
+  "use cache";
+  cacheTag("collections", `collection:${collectionId}`);
+  cacheLife("hours");
+  const { collection } = await sdk.client.fetch<{
+    collection: HttpTypes.StoreCollection;
+  }>(`/store/collections/${encodeURIComponent(collectionId)}`);
+  return collection.title?.trim() || null;
+};
+
+/**
+ * The name a lookbook is shown under: the title of its Medusa collection,
+ * falling back to the CMS title. A collection name is a proper noun, so it is
+ * deliberately the same in every language. It is read from Medusa, never
+ * hard-coded, so renaming the collection there is all that is needed.
+ */
+export const getLookbookHeading = async (
+  editorial: Pick<EditorialLookbook, "collectionRef" | "title">
+): Promise<string> => {
+  if (!editorial.collectionRef) return editorial.title;
+  try {
+    return (await collectionTitle(editorial.collectionRef)) ?? editorial.title;
+  } catch (error) {
+    console.error(
+      `Lookbook collection name unavailable: ${
+        error instanceof Error ? error.message : "unknown error"
+      }`
+    );
+    return editorial.title;
+  }
 };
 
 export type LookbookIndexQuery = {

@@ -1,4 +1,4 @@
-# Alerts for the failure modes in the runbooks (docs/runbooks). Every alert
+# Alerts for the failure modes in the runbooks (docs/platform/operations/runbooks). Every alert
 # links to the runbook section that explains what to do.
 apiVersion: monitoring.coreos.com/v1
 kind: PrometheusRule
@@ -14,7 +14,7 @@ spec:
           labels: { severity: page }
           annotations:
             summary: A stock balance violates reserved+hold+damaged <= on_hand or went negative
-            runbook: docs/runbooks/stock-mismatch.md
+            runbook: docs/platform/operations/runbooks/stock-mismatch.md
     - name: delivery
       rules:
         - alert: OutboxLagHigh
@@ -23,28 +23,28 @@ spec:
           labels: { severity: page }
           annotations:
             summary: "Outbox {{ $labels.table }} has events older than 60s (SLO p95 < 5s)"
-            runbook: docs/runbooks/outbox-backlog.md
+            runbook: docs/platform/operations/runbooks/outbox-backlog.md
         - alert: OutboxEventsFailed
           expr: sum by (table) (fashion_outbox_failed) > 0
           for: 10m
           labels: { severity: ticket }
           annotations:
             summary: "Outbox {{ $labels.table }} has events parked as FAILED"
-            runbook: docs/runbooks/outbox-backlog.md
+            runbook: docs/platform/operations/runbooks/outbox-backlog.md
         - alert: OutboxPublishRetriesStuck
           expr: sum by (table) (fashion_outbox_retrying_stuck) > 0
           for: 10m
           labels: { severity: page }
           annotations:
             summary: "Outbox {{ $labels.table }} has events that failed to publish 10+ times (event bus down?)"
-            runbook: docs/runbooks/outbox-backlog.md
+            runbook: docs/platform/operations/runbooks/outbox-backlog.md
         - alert: InboxDeadLetters
           expr: sum by (provider) (fashion_inbox_events{status="DLQ"}) > 0
           for: 5m
           labels: { severity: ticket }
           annotations:
             summary: "Inbound {{ $labels.provider }} events are in the dead-letter queue"
-            runbook: docs/runbooks/provider-outage.md
+            runbook: docs/platform/operations/runbooks/provider-outage.md
     - name: providers
       rules:
         - alert: ShipmentsNotCreated
@@ -53,21 +53,21 @@ spec:
           labels: { severity: page }
           annotations:
             summary: Many shipments are waiting for the carrier (outage or credentials?)
-            runbook: docs/runbooks/provider-outage.md
+            runbook: docs/platform/operations/runbooks/provider-outage.md
         - alert: ShipmentsRejectedByCarrier
           expr: sum(fashion_shipments_not_created{create_state="FAILED_FINAL"}) > 0
           for: 1h
           labels: { severity: ticket }
           annotations:
             summary: Carrier rejected shipments permanently; data needs fixing
-            runbook: docs/runbooks/provider-outage.md
+            runbook: docs/platform/operations/runbooks/provider-outage.md
         - alert: TrackingStale
           expr: fashion_shipments_stale_tracking > 20
           for: 30m
           labels: { severity: ticket }
           annotations:
             summary: Shipments have had no tracking update for 48h (webhook down? polling disabled?)
-            runbook: docs/runbooks/provider-outage.md
+            runbook: docs/platform/operations/runbooks/provider-outage.md
     - name: production
       rules:
         - alert: MaterialShortageBlockingProduction
@@ -76,14 +76,14 @@ spec:
           labels: { severity: ticket }
           annotations:
             summary: Made-to-order requests have waited 4h for material
-            runbook: docs/runbooks/reconciliation-failure.md
+            runbook: docs/platform/operations/runbooks/reconciliation-failure.md
         - alert: ManufacturingExceptionsOpen
           expr: fashion_manufacturing_exceptions_open > 5
           for: 1h
           labels: { severity: ticket }
           annotations:
             summary: Fabric variance / overproduction exceptions need review
-            runbook: docs/runbooks/reconciliation-failure.md
+            runbook: docs/platform/operations/runbooks/reconciliation-failure.md
     - name: slo-latency
       rules:
         # p95 per route group over 10 minutes, from fashion_http_request_duration_ms
@@ -95,7 +95,7 @@ spec:
           labels: { severity: page }
           annotations:
             summary: Webhook ACK p95 above 500 ms (providers will retry and flood us)
-            runbook: docs/runbooks/provider-outage.md
+            runbook: docs/platform/operations/runbooks/provider-outage.md
         - alert: AvailabilityQuerySlow
           expr: |
             histogram_quantile(0.95, sum by (le) (rate(fashion_http_request_duration_ms_bucket{route=~"/admin/material-inventory/materials/:id/availability",status!="5xx"}[10m]))) > 200
@@ -103,7 +103,7 @@ spec:
           labels: { severity: ticket }
           annotations:
             summary: Availability query p95 above 200 ms
-            runbook: docs/runbooks/stock-mismatch.md
+            runbook: docs/platform/operations/runbooks/stock-mismatch.md
         - alert: MaterialReservationSlow
           expr: |
             histogram_quantile(0.95, sum by (le) (rate(fashion_http_request_duration_ms_bucket{method="POST",route="/admin/material-inventory/reservations",status!="5xx"}[10m]))) > 1000
@@ -111,7 +111,7 @@ spec:
           labels: { severity: ticket }
           annotations:
             summary: Material reservation p95 above 1 s (hot material? lock contention?)
-            runbook: docs/runbooks/stock-mismatch.md
+            runbook: docs/platform/operations/runbooks/stock-mismatch.md
         - alert: ApiErrorRateHigh
           expr: |
             sum(rate(fashion_http_request_duration_ms_count{status="5xx"}[5m])) / sum(rate(fashion_http_request_duration_ms_count[5m])) > 0.01
@@ -119,7 +119,7 @@ spec:
           labels: { severity: page }
           annotations:
             summary: More than 1% of API calls fail with 5xx
-            runbook: docs/runbooks/provider-outage.md
+            runbook: docs/platform/operations/runbooks/provider-outage.md
     - name: security
       rules:
         - alert: AuthFailureSpike
@@ -128,7 +128,7 @@ spec:
           labels: { severity: ticket }
           annotations:
             summary: Many 401/403 responses in 5 minutes (credential stuffing, or a client with a bad token)
-            runbook: docs/runbooks/provider-outage.md
+            runbook: docs/platform/operations/runbooks/provider-outage.md
     - name: provider-health
       rules:
         - alert: ProviderErrorRateHigh
@@ -139,7 +139,7 @@ spec:
           labels: { severity: page }
           annotations:
             summary: "More than 20% of calls to {{ $labels.provider }} fail"
-            runbook: docs/runbooks/provider-outage.md
+            runbook: docs/platform/operations/runbooks/provider-outage.md
         - alert: ProviderSlow
           expr: |
             histogram_quantile(0.95, sum by (le, provider) (rate(fashion_provider_call_duration_ms_bucket{outcome="ok"}[10m]))) > 5000
@@ -147,7 +147,7 @@ spec:
           labels: { severity: ticket }
           annotations:
             summary: "{{ $labels.provider }} answers slowly (p95 above 5 s)"
-            runbook: docs/runbooks/provider-outage.md
+            runbook: docs/platform/operations/runbooks/provider-outage.md
     - name: reconciliation
       rules:
         - alert: StockReconciliationMismatch
@@ -156,21 +156,21 @@ spec:
           labels: { severity: page }
           annotations:
             summary: "Reconciliation check {{ $labels.check }} reports issues (ledger, balance, reservation or roll state disagree)"
-            runbook: docs/runbooks/stock-mismatch.md
+            runbook: docs/platform/operations/runbooks/stock-mismatch.md
         - alert: RawMaterialLeakedIntoCommerce
           expr: fashion_reconciliation_issues{check="raw_material_leaks"} > 0
           for: 5m
           labels: { severity: page }
           annotations:
             summary: A raw material exists as Medusa inventory (BR-002)
-            runbook: docs/runbooks/stock-mismatch.md
+            runbook: docs/platform/operations/runbooks/stock-mismatch.md
         - alert: InventoryProjectionLag
           expr: fashion_fg_projection_oldest_pending_seconds > 60
           for: 5m
           labels: { severity: ticket }
           annotations:
             summary: Sellable stock has not reached Medusa for over a minute (SLO p95 < 5 s)
-            runbook: docs/runbooks/stock-mismatch.md
+            runbook: docs/platform/operations/runbooks/stock-mismatch.md
     - name: operations
       rules:
         - alert: ShipmentExceptionsPiling
@@ -179,14 +179,14 @@ spec:
           labels: { severity: ticket }
           annotations:
             summary: Failed deliveries and returned parcels wait for support
-            runbook: docs/runbooks/provider-outage.md
+            runbook: docs/platform/operations/runbooks/provider-outage.md
         - alert: TransferStuckInTransit
           expr: fashion_transfers_oldest_in_transit_seconds > 7 * 24 * 3600
           for: 1h
           labels: { severity: ticket }
           annotations:
             summary: A material transfer has been in transit for over a week
-            runbook: docs/runbooks/stock-mismatch.md
+            runbook: docs/platform/operations/runbooks/stock-mismatch.md
         - alert: QcRejectRateHigh
           expr: |
             fashion_qc_inspected_pieces_24h{result="reject"}
@@ -195,4 +195,4 @@ spec:
           labels: { severity: ticket }
           annotations:
             summary: More than 15% of inspected pieces were rejected in the last day
-            runbook: docs/runbooks/reconciliation-failure.md
+            runbook: docs/platform/operations/runbooks/reconciliation-failure.md

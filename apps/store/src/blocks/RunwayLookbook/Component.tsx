@@ -49,20 +49,20 @@ export const RunwayLookbookBlock = async ({
 
   return (
     <section
-      aria-label={editorial.title}
+      aria-label={data.title}
       data-presentation={presentation}
       style={{ width: "100%" }}
     >
       <header style={{ padding: "0 0 1.5rem" }}>
         <h2 style={{ margin: 0, fontSize: "clamp(1.75rem, 4vw, 3.5rem)" }}>
-          {editorial.title}
+          {data.title}
         </h2>
         {editorial.description ? <p>{editorial.description}</p> : null}
       </header>
       <RunwayExperience data={data} variant="embedded" />
       {presentation === "full" ? (
         <p style={{ marginTop: "1rem" }}>
-          <a href={path}>{ctaLabel || editorial.title}</a>
+          <a href={path}>{ctaLabel || data.title}</a>
         </p>
       ) : null}
     </section>

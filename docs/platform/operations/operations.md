@@ -202,7 +202,7 @@ deduplicate on the envelope's `event_id`.
 - Kafka is never the source of truth. When it is down, events wait in
   `kafka_relay_event` and leave when it returns; orders, stock and shipments
   are unaffected. Watch `fashion_outbox_pending` and the Kafka provider-call
-  metrics; see `docs/runbooks/outbox-backlog.md`.
+  metrics; see `docs/platform/operations/runbooks/outbox-backlog.md`.
 - The client speaks the REST proxy protocol, not the native Kafka protocol.
 
 ### Analytics marts
@@ -303,7 +303,7 @@ and creates the analytics views. Medusa 2 does not run a top-level
 ## Local end-to-end stack
 
 For a guided demo on a laptop (stack, storefront, demo accounts, a 20 minute
-script) see `docs/local-demo.md`.
+script) see `docs/platform/operations/local-demo.md`.
 
 `bash docker/e2e/run.sh up|test|chaos|down` starts the production image with
 Postgres, Redis, a server and two workers, and mock J&T/Meta/Payload providers,
@@ -312,7 +312,7 @@ then runs the fashion use-case journeys and failure scenarios. See
 
 ## Deploying
 
-On a single server behind nginx (bibaestudios.com): `docs/deploy-nginx.md`.
+On a single server behind nginx (bibaestudios.com): `docs/platform/operations/deploy-nginx.md`.
 
 1. CI builds, scans and pushes `ghcr.io/<org>/fashion-medusa:<git-sha>`.
 2. Run the migration Job (`infra/k8s/migrate`) with the new tag **before** the

@@ -1,7 +1,7 @@
 # Fashion platform - engineering guide
 
-Implements `Fashion_Platform_Requirement_Document_v1.0.md` and
-`Fashion_Platform_Technical_Design_Document_v1.0.md` inside `apps/medusa`.
+Implements [`Fashion_Platform_Requirement_Document_v1.0.md`](../../specs/erp/Fashion_Platform_Requirement_Document_v1.0.md) and
+[`Fashion_Platform_Technical_Design_Document_v1.0.md`](../../specs/erp/Fashion_Platform_Technical_Design_Document_v1.0.md) inside `apps/medusa`.
 
 ## How it is organised
 
@@ -54,7 +54,7 @@ Shared building blocks live in `src/lib`: `tx.ts` (idempotency, outbox, locks),
   register it, add an inbox handler in `src/lib/inbox/`.
 - **New domain event**: emit through the module outbox, then run
   `pnpm --filter medusa events:write` and review the diff of
-  `docs/events/catalog.json`. CI fails on uncataloged or removed events.
+  `docs/platform/architecture/events/catalog.json`. CI fails on uncataloged or removed events.
 - **New module with its own outbox**: add its key to `src/lib/outbox/drainers.ts`
   and its tables to `src/lib/retention.ts`.
 - **New role/permission**: `src/lib/authz/permissions.ts`. A new custom
@@ -76,4 +76,4 @@ pnpm --filter medusa events:check
 Integration tests use the `INTEGRATION_TEST=true` profile of
 `medusa-config.ts`: core + fashion modules only, no Redis/Meilisearch/S3 needed.
 
-See also: [operations](operations.md) and [runbooks](runbooks/).
+See also: [operations](../operations/operations.md) and [runbooks](../operations/runbooks/).

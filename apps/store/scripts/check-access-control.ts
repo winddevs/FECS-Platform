@@ -1,6 +1,6 @@
 /**
  * Regression test for the Payload access rules that protect the CMS
- * (security findings R-01 and R-02 in Fashion_Platform_Technical_Design_Document_v2.0_as-built.md).
+ * (security findings R-01 and R-02 in docs/platform/architecture/Fashion_Platform_Technical_Design_Document_v2.0_as-built.md).
  *
  * It runs the real `payload.config.ts` and calls Payload's REST handlers with
  * real `Request` objects, so it exercises the same access code as `/api/*`.

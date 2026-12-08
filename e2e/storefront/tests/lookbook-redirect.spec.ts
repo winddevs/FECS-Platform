@@ -6,7 +6,7 @@ test("a single lookbook redirects the index to its detail page", async ({
   await page.goto("/vi/vn/lookbooks");
   await expect(page).toHaveURL(/\/vi\/vn\/lookbooks\/[^/]+$/u);
   await expect(
-    page.getByRole("heading", { level: 1, name: /Atelier Local 01/iu })
+    page.getByRole("heading", { level: 1, name: /In Between/iu })
   ).toBeVisible();
 
   await page.goto("/en/vn/lookbooks");

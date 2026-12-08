@@ -16,12 +16,13 @@ A modern ecommerce stack built with Next.js (storefront + embedded Payload CMS) 
 
 Procurement, material inventory, BOM/MRP/manufacturing, quality, finished goods,
 J&T fulfillment, Messenger commerce and returns live in `apps/medusa` as bounded
-modules. Start with [`docs/README.md`](docs/README.md); deployment and on-call
-material is in [`docs/operations.md`](docs/operations.md), [`docs/runbooks`](docs/runbooks)
+modules. Start with [`docs/platform/architecture/engineering-guide.md`](docs/platform/architecture/engineering-guide.md)
+(the full index is [`docs/README.md`](docs/README.md)); deployment and on-call
+material is in [`docs/platform/operations/operations.md`](docs/platform/operations/operations.md), [`docs/platform/operations/runbooks`](docs/platform/operations/runbooks)
 and [`infra/`](infra).
 
 To run the whole platform locally and walk through an end-to-end demo, follow
-[`docs/local-demo.md`](docs/local-demo.md).
+[`docs/platform/operations/local-demo.md`](docs/platform/operations/local-demo.md).
 
 ## Getting Started
 

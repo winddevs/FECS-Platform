@@ -299,4 +299,4 @@ then restart `next dev`.
   APIs behind them are tested; the UIs were not clicked through here except for
   loading the admin and storefront pages.
 
-For production, use `infra/k8s` and `docs/operations.md`, not this stack.
+For production, use `infra/k8s` and `docs/platform/operations/operations.md`, not this stack.

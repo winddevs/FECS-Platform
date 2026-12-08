@@ -35,7 +35,7 @@ if (sources.length < 3) throw new Error("Expected local source media 8, 9, 10");
 // engine and stored in the gitignored folder below. The seed deliberately does
 // not draw a fake silhouette mask: a hand-made mask leaves studio backdrop
 // around the model, which is not what a real cutout is. See
-// docs/lookbook-studio/README.md, "Tạo cutout cho dữ liệu mẫu".
+// docs/platform/operations/lookbook-studio/README.md, "Tạo cutout cho dữ liệu mẫu".
 const cutoutDir =
   process.env.LOOKBOOK_CUTOUT_DIR ?? `${process.cwd()}/.lookbook-fixtures`;
 const cutoutFiles = ["model-1.png", "model-2.png", "model-3.png"];
@@ -44,7 +44,7 @@ for (const file of cutoutFiles) {
     await access(`${cutoutDir}/${file}`);
   } catch {
     throw new Error(
-      `Missing ${cutoutDir}/${file}. Generate it with the Rust /v1/cutout engine (docs/lookbook-studio/README.md).`
+      `Missing ${cutoutDir}/${file}. Generate it with the Rust /v1/cutout engine (docs/platform/operations/lookbook-studio/README.md).`
     );
   }
 }
@@ -80,7 +80,7 @@ for (const productId of uniqueProductIds) {
     await access(filePath);
   } catch {
     throw new Error(
-      `Missing ${filePath}. Generate it with the Rust /v1/cutout engine (docs/lookbook-studio/README.md).`
+      `Missing ${filePath}. Generate it with the Rust /v1/cutout engine (docs/platform/operations/lookbook-studio/README.md).`
     );
   }
   const media = await payload.create({

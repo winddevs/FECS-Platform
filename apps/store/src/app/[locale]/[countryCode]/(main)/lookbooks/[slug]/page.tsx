@@ -1,4 +1,4 @@
-import { getLookbookEditorial } from "@lib/data/lookbooks";
+import { getLookbookEditorial, getLookbookHeading } from "@lib/data/lookbooks";
 import { localizedAlternates } from "@lib/seo/alternates";
 import {
   buildBreadcrumbJsonLd,
@@ -39,10 +39,11 @@ export async function generateMetadata({ params }: Args): Promise<Metadata> {
     return { title: "Lookbook", robots: { index: false, follow: false } };
   }
 
+  const heading = await getLookbookHeading(editorial);
+
   return createMetadata({
-    title: editorial.seoTitle ?? editorial.title,
-    description:
-      editorial.seoDescription ?? editorial.description ?? editorial.title,
+    title: editorial.seoTitle ?? heading,
+    description: editorial.seoDescription ?? editorial.description ?? heading,
     image: editorial.cover?.src,
     locale,
     alternates: localizedAlternates({
@@ -77,13 +78,13 @@ export default async function LookbookPage({ params }: Args) {
             name: "Lookbooks",
             path: `/${locale}/${countryCode}/lookbooks`,
           },
-          { name: editorial.title, path },
+          { name: data.title, path },
         ])}
       />
       <JsonLd
         id="lookbook-collection"
         code={buildCollectionPageJsonLd({
-          name: editorial.title,
+          name: data.title,
           description: editorial.description,
           path,
           locale,

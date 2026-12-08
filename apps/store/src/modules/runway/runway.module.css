@@ -193,23 +193,7 @@
   pointer-events: none;
 }
 
-/* Both shadows start at the exact same shoe anchor as the image. */
-.contactShadow {
-  position: absolute;
-  top: 0;
-  left: 0;
-  z-index: 1;
-  width: calc(var(--base-h) * var(--contact-ratio));
-  height: calc(var(--base-h) * 0.022);
-  transform: translate(-50%, -50%);
-  background: radial-gradient(
-    ellipse closest-side,
-    rgb(var(--runway-shadow-rgb) / 0.46),
-    rgb(var(--runway-shadow-rgb) / 0.17) 50%,
-    transparent 100%
-  );
-}
-
+/* The cast shadow starts at the exact same shoe anchor as the image. */
 .castShadow {
   position: absolute;
   top: 0;
@@ -1068,16 +1052,6 @@
     );
   filter: blur(6px);
   mask-image: linear-gradient(transparent, #0008 14%, black 32%);
-}
-
-.root:not([data-theme="studio-dark"]) .contactShadow {
-  height: calc(var(--base-h) * 0.012);
-  background: radial-gradient(
-    ellipse closest-side,
-    rgb(var(--runway-shadow-rgb) / 0.68),
-    rgb(var(--runway-shadow-rgb) / 0.28) 45%,
-    transparent 100%
-  );
 }
 
 .root:not([data-theme="studio-dark"]) .castShadow {

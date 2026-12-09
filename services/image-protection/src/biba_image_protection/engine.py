@@ -106,6 +106,7 @@ class ProtectOptions:
     campaign_allow_visible_omit: bool = False
     watermark_id: str | None = None
     manual_regions: tuple[ManualRegion, ...] = field(default_factory=tuple)
+    allow_unverified_derivative: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -292,10 +293,13 @@ class ImageProtectionEngine:
         finally:
             path.unlink(missing_ok=True)
 
-    def _watermark_channel(self, image: Image.Image) -> np.ndarray:
+    def _watermark_channel(
+        self, image: Image.Image, color_mode: str | None = None
+    ) -> np.ndarray:
         """Use RGB or luminance-only pixels for the hidden watermark."""
         cv_image = _to_cv_image(image)
-        if self.settings.watermark_color_mode != "luminance":
+        mode = self.settings.watermark_color_mode if color_mode is None else color_mode
+        if mode != "luminance":
             return cv_image
         if cv_image.ndim == 3 and cv_image.shape[2] == 4:
             cv_image = cv_image[:, :, :3]
@@ -303,20 +307,24 @@ class ImageProtectionEngine:
         return cv2.cvtColor(ycc[:, :, 0], cv2.COLOR_GRAY2BGR)
 
     def _embed_provenance(
-        self, image: Image.Image, watermark_id: str
-    ) -> tuple[Image.Image, int]:
+        self,
+        image: Image.Image,
+        watermark_id: str,
+        color_mode: str | None = None,
+    ) -> tuple[Image.Image, int, str]:
         bits, _raw, _encoded = encode_payload(
             watermark_id,
             self.settings.watermark_key_id,
             self.settings.watermark_secret,
             self.security.ecc_bytes,
         )
-        cv_image = self._watermark_channel(image)
+        mode = self.settings.watermark_color_mode if color_mode is None else color_mode
+        luminance_mode = mode == "luminance"
+        original_cv = _to_cv_image(image)
+        cv_image = self._watermark_channel(image, mode)
         alpha = None
-        if self.settings.watermark_color_mode == "luminance":
-            original_cv = _to_cv_image(image)
-            if original_cv.ndim == 3 and original_cv.shape[2] == 4:
-                alpha = original_cv[:, :, 3]
+        if luminance_mode and original_cv.ndim == 3 and original_cv.shape[2] == 4:
+            alpha = original_cv[:, :, 3]
         embedder = WaterMark(
             password_img=self.security.password_img,
             password_wm=self.security.password_wm,
@@ -328,13 +336,16 @@ class ImageProtectionEngine:
         embedder.read_img(img=cv_image)
         embedder.read_wm(bits.copy(), mode="bit")
         embedded = embedder.embed()
-        if alpha is not None:
-            if embedded.ndim == 2:
-                embedded = cv2.cvtColor(embedded, cv2.COLOR_GRAY2BGR)
-            if embedded.shape[2] == 3:
+        if luminance_mode:
+            # Keep the source chroma. The self-check below falls back to RGB
+            # if this Y-only representation cannot survive the RGB round-trip.
+            ycc = cv2.cvtColor(original_cv[:, :, :3], cv2.COLOR_BGR2YCrCb)
+            ycc[:, :, 0] = embedded[:, :, 0] if embedded.ndim == 3 else embedded
+            embedded = cv2.cvtColor(ycc, cv2.COLOR_YCrCb2BGR)
+            if alpha is not None:
                 embedded = cv2.cvtColor(embedded, cv2.COLOR_BGR2BGRA)
-            embedded[:, :, 3] = alpha
-        return _from_cv_image(embedded), int(bits.size)
+                embedded[:, :, 3] = alpha
+        return _from_cv_image(embedded), int(bits.size), mode
 
     def _extract_provenance(
         self,
@@ -345,6 +356,7 @@ class ImageProtectionEngine:
         ecc_bytes: int | None = None,
         d1: int | None = None,
         d2: int | None = None,
+        color_mode: str | None = None,
     ) -> DecodedPayload:
         extractor = WaterMark(
             password_img=self.security.password_img,
@@ -355,7 +367,7 @@ class ImageProtectionEngine:
         extractor.bwm_core.d1 = self.security.d1 if d1 is None else d1
         extractor.bwm_core.d2 = self.security.d2 if d2 is None else d2
         bits = extractor.extract(
-            embed_img=self._watermark_channel(image),
+            embed_img=self._watermark_channel(image, color_mode),
             wm_shape=wm_shape,
             mode="bit",
         )
@@ -522,28 +534,73 @@ class ImageProtectionEngine:
 
         if invisible_enabled:
             assert watermark_id is not None
-            protected_image, wm_shape = self._embed_provenance(
+            protected_image, wm_shape, color_mode = self._embed_provenance(
                 visible_image, watermark_id
             )
             self_check = self._extract_provenance(
-                protected_image, wm_shape, expected_watermark_id=watermark_id
+                protected_image,
+                wm_shape,
+                expected_watermark_id=watermark_id,
+                color_mode=color_mode,
             )
-            if not self_check.valid:
-                raise ProtectionError(
-                    f"Internal provenance verification failed: {self_check.error}"
+            if not self_check.valid and color_mode == "luminance":
+                # Y-only embedding loses a little information when converted
+                # back to RGB. Fall back to the more robust RGB embed rather
+                # than shipping a master whose provenance cannot be read.
+                warnings.append(
+                    "Luminance-only provenance was not robust; "
+                    "the RGB provenance mode was used instead"
                 )
-            provenance_manifest: dict[str, Any] = {
-                "algorithm": "blind-watermark-0.4.4/dwt-dct-svd+reed-solomon",
-                "key_id": self.settings.watermark_key_id,
-                "wm_shape": wm_shape,
-                "master_width": protected_image.width,
-                "master_height": protected_image.height,
-                "ecc_bytes": self.security.ecc_bytes,
-                "strength": {"d1": self.security.d1, "d2": self.security.d2},
-                "min_verifiable_width": self.settings.min_verifiable_width,
-                "self_verified": self_check.valid,
-                "corrected_bytes_at_master": self_check.corrected_bytes,
-            }
+                protected_image, wm_shape, color_mode = self._embed_provenance(
+                    visible_image, watermark_id, color_mode="rgb"
+                )
+                self_check = self._extract_provenance(
+                    protected_image,
+                    wm_shape,
+                    expected_watermark_id=watermark_id,
+                    color_mode=color_mode,
+                )
+            if not self_check.valid:
+                below_minimum = source.width < self.settings.min_verifiable_width
+                if not below_minimum and not options.allow_unverified_derivative:
+                    raise ProtectionError(
+                        f"Internal provenance verification failed: {self_check.error}"
+                    )
+                # A resized derivative can lose the invisible payload even
+                # though the master is valid. Keep the visible mark and be
+                # explicit that this derivative has no provenance instead of
+                # failing the master and every other size with it.
+                reason = (
+                    "below_min_verifiable_width"
+                    if below_minimum
+                    else "unverified_derivative"
+                )
+                warnings.append(
+                    "Invisible provenance could not be verified for this "
+                    f"derivative ({reason}); the visible watermark was retained"
+                )
+                protected_image = visible_image
+                watermark_id = None
+                invisible_enabled = False
+                provenance_manifest = {
+                    "mode": "disabled",
+                    "reason": reason,
+                    "min_verifiable_width": self.settings.min_verifiable_width,
+                }
+            else:
+                provenance_manifest = {
+                    "algorithm": "blind-watermark-0.4.4/dwt-dct-svd+reed-solomon",
+                    "key_id": self.settings.watermark_key_id,
+                    "wm_shape": wm_shape,
+                    "master_width": protected_image.width,
+                    "master_height": protected_image.height,
+                    "ecc_bytes": self.security.ecc_bytes,
+                    "color_mode": color_mode,
+                    "strength": {"d1": self.security.d1, "d2": self.security.d2},
+                    "min_verifiable_width": self.settings.min_verifiable_width,
+                    "self_verified": self_check.valid,
+                    "corrected_bytes_at_master": self_check.corrected_bytes,
+                }
         else:
             # Product imagery can prioritise visual fidelity. The visible brand
             # mark remains, while the invisible provenance layer is disabled.
@@ -638,12 +695,19 @@ class ImageProtectionEngine:
             d1 = int(strength.get("d1", self.security.d1))
             d2 = int(strength.get("d2", self.security.d2))
             key_id = str(provenance.get("key_id", self.settings.watermark_key_id))
+            color_mode = str(
+                provenance.get("color_mode", self.settings.watermark_color_mode)
+            )
         except (KeyError, TypeError, ValueError):
             return VerificationResult(
                 False, None, 0, "invalid provenance manifest", False
             )
         if key_id != self.settings.watermark_key_id:
             return VerificationResult(False, None, 0, "unknown watermark key id", False)
+        if color_mode not in {"rgb", "luminance"}:
+            return VerificationResult(
+                False, None, 0, "unsupported watermark color mode", False
+            )
         if not 1 <= ecc_bytes <= 128 or not 0 <= d2 <= d1 <= 255:
             return VerificationResult(
                 False, None, 0, "unsupported watermark parameters", False
@@ -682,6 +746,7 @@ class ImageProtectionEngine:
             ecc_bytes=ecc_bytes,
             d1=d1,
             d2=d2,
+            color_mode=color_mode,
         )
         return VerificationResult(
             valid=decoded.valid,

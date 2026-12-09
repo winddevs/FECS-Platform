@@ -35,6 +35,7 @@ export interface ProtectImageInput {
   visibleMode: VisibleWatermarkMode;
   campaignAllowVisibleOmit: boolean;
   watermarkId: string;
+  allowUnverifiedDerivative?: boolean;
 }
 
 export class ImageProtectionRequestError extends Error {
@@ -112,6 +113,7 @@ export const protectImage = async ({
   visibleMode,
   campaignAllowVisibleOmit,
   watermarkId,
+  allowUnverifiedDerivative = false,
 }: ProtectImageInput): Promise<ProtectedImage> => {
   const form = new FormData();
   form.append("file", new Blob([Uint8Array.from(data)]), filename);
@@ -122,6 +124,10 @@ export const protectImage = async ({
     campaignAllowVisibleOmit ? "true" : "false"
   );
   form.append("watermark_id", watermarkId);
+  form.append(
+    "allow_unverified_derivative",
+    allowUnverifiedDerivative ? "true" : "false"
+  );
 
   const apiKey = getEngineAPIKey();
   const response = await fetch(`${getEngineURL()}/v1/protect`, {

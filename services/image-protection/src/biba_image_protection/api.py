@@ -48,6 +48,7 @@ _PROVENANCE_FIELDS = (
     "master_width",
     "master_height",
     "ecc_bytes",
+    "color_mode",
     "strength",
     "min_verifiable_width",
     "self_verified",
@@ -419,6 +420,7 @@ def create_app() -> FastAPI:
         campaign_allow_visible_omit: Annotated[bool, Form()] = False,
         watermark_id: Annotated[str | None, Form()] = None,
         manual_regions: Annotated[str | None, Form()] = None,
+        allow_unverified_derivative: Annotated[bool, Form()] = False,
     ) -> Response:
         data = await file.read(get_settings().max_upload_bytes + 1)
         if not data:
@@ -429,6 +431,7 @@ def create_app() -> FastAPI:
             campaign_allow_visible_omit=campaign_allow_visible_omit,
             watermark_id=watermark_id,
             manual_regions=_parse_manual_regions(manual_regions),
+            allow_unverified_derivative=allow_unverified_derivative,
         )
         result = await engine.protect(data, file.filename or "upload", options)
         manifest_id = secrets.token_urlsafe(18)

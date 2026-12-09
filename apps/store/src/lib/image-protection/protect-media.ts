@@ -114,6 +114,7 @@ const protectRaster = async (
     visibleMode,
     campaignAllowVisibleOmit,
     watermarkId,
+    allowUnverifiedDerivative: false,
   });
   await putPublicObject(filename, original.bytes, "image/png");
 
@@ -143,6 +144,7 @@ const protectRaster = async (
         visibleMode,
         campaignAllowVisibleOmit,
         watermarkId,
+        allowUnverifiedDerivative: true,
       });
       await putPublicObject(size.filename, protectedSize.bytes, "image/png");
       manifests[name] = protectedSize.manifest;

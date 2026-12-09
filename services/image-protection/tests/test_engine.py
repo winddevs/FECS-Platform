@@ -21,6 +21,7 @@ from biba_image_protection.placement import (
 )
 from biba_image_protection.profiles import PROFILES, can_omit_visible, get_profile
 from biba_image_protection.provenance import (
+    DecodedPayload,
     decode_payload,
     encode_payload,
     new_watermark_id,
@@ -62,6 +63,29 @@ def test_safe_placement_has_zero_overlap_with_protected_mask() -> None:
     assert box.x >= 0 and box.y >= 0
     assert box.x + box.width <= image.width
     assert box.y + box.height <= image.height
+
+
+def test_engine_preserves_high_resolution_hero_master(settings, fake_detector) -> None:
+    image = Image.new("RGB", (3200, 2400), (228, 222, 214))
+    buffer = io.BytesIO()
+    image.save(buffer, format="JPEG", quality=95)
+    engine = ImageProtectionEngine(
+        replace(settings, invisible_watermark=False, max_master_side=3840),
+        fake_detector,
+    )
+
+    result = asyncio.run(
+        engine.protect(
+            buffer.getvalue(),
+            "hero.jpg",
+            ProtectOptions(profile_id="ecommerce"),
+        )
+    )
+
+    assert result.manifest["source"]["width"] == 3200
+    assert result.manifest["master"] == {"width": 3200, "height": 2400}
+    assert result.manifest["output"]["width"] == 3200
+    assert result.manifest["output"]["height"] == 2400
 
 
 def test_engine_places_visible_mark_in_safe_area_and_self_verifies(
@@ -283,6 +307,43 @@ def test_watermark_strength_is_configurable_and_verifiable(
     assert verified.valid, verified.error
     assert verified.watermark_id == result.watermark_id
 
+    source = Image.open(io.BytesIO(synthetic_image_bytes)).convert("RGB")
+    protected = Image.open(io.BytesIO(result.image_bytes)).convert("RGB")
+    source_chroma = float(np.mean(np.ptp(np.asarray(source), axis=2)))
+    protected_chroma = float(np.mean(np.ptp(np.asarray(protected), axis=2)))
+    assert protected_chroma > source_chroma * 0.5
+
+
+def test_luminance_mode_preserves_chroma_when_roundtrip_is_reliable(
+    settings, synthetic_image_bytes: bytes, fake_detector
+) -> None:
+    engine = ImageProtectionEngine(
+        replace(
+            settings,
+            watermark_d1=35,
+            watermark_d2=0,
+            watermark_ecc_bytes=16,
+            watermark_color_mode="luminance",
+        ),
+        fake_detector,
+    )
+
+    result = asyncio.run(
+        engine.protect(
+            synthetic_image_bytes,
+            "studio.jpg",
+            ProtectOptions(profile_id="ecommerce", visible_mode="omit"),
+        )
+    )
+
+    assert result.manifest["provenance"]["color_mode"] == "luminance"
+    source = Image.open(io.BytesIO(synthetic_image_bytes)).convert("RGB")
+    protected = Image.open(io.BytesIO(result.image_bytes)).convert("RGB")
+    source_chroma = float(np.mean(np.ptp(np.asarray(source), axis=2)))
+    protected_chroma = float(np.mean(np.ptp(np.asarray(protected), axis=2)))
+    assert protected_chroma > source_chroma * 0.5
+    assert engine.verify(result.image_bytes, result.manifest).valid
+
 
 def test_manifest_contains_perceptual_fingerprints(
     engine: ImageProtectionEngine, synthetic_image_bytes: bytes
@@ -351,3 +412,97 @@ def test_extended_canvas_still_uses_white_border_for_opaque_photos(
     output = Image.open(io.BytesIO(result.image_bytes)).convert("RGBA")
     assert result.manifest["visible"]["mode"] == "extended-canvas"
     assert output.getpixel((5, output.height - 5))[3] == 255
+
+
+def test_small_derivative_falls_back_to_visible_only_when_unverifiable(
+    settings, fake_detector, monkeypatch
+) -> None:
+    image = Image.new("RGBA", (400, 300), (40, 44, 52, 180))
+    buffer = io.BytesIO()
+    image.save(buffer, format="PNG")
+
+    def fail_extraction(*args, **kwargs):
+        return DecodedPayload(False, None, 0, "too many bit errors")
+
+    monkeypatch.setattr(
+        ImageProtectionEngine, "_extract_provenance", fail_extraction
+    )
+    engine = ImageProtectionEngine(settings, fake_detector)
+    result = asyncio.run(
+        engine.protect(
+            buffer.getvalue(),
+            "thumbnail.png",
+            ProtectOptions(profile_id="editorial"),
+        )
+    )
+
+    assert result.status == "visible_only"
+    assert result.watermark_id is None
+    assert result.manifest["provenance"] == {
+        "mode": "disabled",
+        "reason": "below_min_verifiable_width",
+        "min_verifiable_width": settings.min_verifiable_width,
+    }
+    assert any(
+        "below_min_verifiable_width" in warning
+        for warning in result.manifest["warnings"]
+    )
+
+
+def test_large_derivative_still_rejects_unverifiable_provenance(
+    settings, fake_detector, monkeypatch
+) -> None:
+    image = Image.new("RGB", (1200, 1600), (40, 44, 52))
+    buffer = io.BytesIO()
+    image.save(buffer, format="JPEG")
+
+    def fail_extraction(*args, **kwargs):
+        return DecodedPayload(False, None, 0, "too many bit errors")
+
+    monkeypatch.setattr(
+        ImageProtectionEngine, "_extract_provenance", fail_extraction
+    )
+    engine = ImageProtectionEngine(settings, fake_detector)
+
+    with pytest.raises(ProtectionError, match="Internal provenance"):
+        asyncio.run(
+            engine.protect(
+                buffer.getvalue(),
+                "master.jpg",
+                ProtectOptions(profile_id="editorial"),
+            )
+        )
+
+
+def test_large_derivative_can_fall_back_to_visible_only_when_allowed(
+    settings, fake_detector, monkeypatch
+) -> None:
+    image = Image.new("RGB", (768, 1024), (40, 44, 52))
+    buffer = io.BytesIO()
+    image.save(buffer, format="JPEG")
+
+    def fail_extraction(*args, **kwargs):
+        return DecodedPayload(False, None, 0, "too many bit errors")
+
+    monkeypatch.setattr(
+        ImageProtectionEngine, "_extract_provenance", fail_extraction
+    )
+    engine = ImageProtectionEngine(settings, fake_detector)
+    result = asyncio.run(
+        engine.protect(
+            buffer.getvalue(),
+            "card.jpg",
+            ProtectOptions(
+                profile_id="editorial",
+                allow_unverified_derivative=True,
+            ),
+        )
+    )
+
+    assert result.status == "visible_only"
+    assert result.watermark_id is None
+    assert result.manifest["provenance"] == {
+        "mode": "disabled",
+        "reason": "unverified_derivative",
+        "min_verifiable_width": settings.min_verifiable_width,
+    }

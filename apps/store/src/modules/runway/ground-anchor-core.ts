@@ -8,6 +8,8 @@ export type AlphaImage = {
 };
 
 const ALPHA_THRESHOLD = 24;
+/** Share of the subject height, measured up from the floor, that counts as feet. */
+const FOOT_BAND_RATIO = 0.03;
 
 type Component = {
   pixels: number[];
@@ -105,14 +107,36 @@ export const groundAnchorFromAlpha = ({
     weight += alpha;
   }
 
+  const footX =
+    weight > 0
+      ? weightedX / weight / width
+      : (largest.minX + largest.maxX + 1) / (2 * width);
+
+  // The lowest row is often a single shoe tip. The contact shadow has to sit
+  // under both feet, so measure the whole foot band as well.
+  const subjectHeight = largest.maxY - largest.minY + 1;
+  const bandTop = Math.max(
+    largest.minY,
+    largest.maxY - Math.max(1, Math.round(subjectHeight * FOOT_BAND_RATIO)) + 1
+  );
+  let bandMinX = width;
+  let bandMaxX = -1;
+  for (const index of largest.pixels) {
+    if (Math.floor(index / width) < bandTop) continue;
+    const x = index % width;
+    bandMinX = Math.min(bandMinX, x);
+    bandMaxX = Math.max(bandMaxX, x);
+  }
+  const footSpan = bandMaxX >= bandMinX ? (bandMaxX - bandMinX + 1) / width : 0;
+  const footCenter =
+    bandMaxX >= bandMinX ? (bandMinX + bandMaxX + 1) / (2 * width) : footX;
+
   const anchor: GroundAnchor = {
     top: largest.minY / height,
     footY: (largest.maxY + 1) / height,
-    footX:
-      weight > 0
-        ? weightedX / weight / width
-        : (largest.minX + largest.maxX + 1) / (2 * width),
+    footX,
     subjectWidth: (largest.maxX - largest.minX + 1) / width,
+    ...(footSpan > 0 ? { footSpan, footOffset: footCenter - footX } : {}),
   };
   return validAnchor(anchor) ? anchor : null;
 };

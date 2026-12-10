@@ -7,7 +7,14 @@ export type GroundAnchor = {
   footY: number;
   /** Visible subject width / image width. */
   subjectWidth: number;
+  /** Width of the foot band (both shoes) / image width. Optional: older caches omit it. */
+  footSpan?: number;
+  /** Centre of the foot band minus `footX`, / image width. Optional. */
+  footOffset?: number;
 };
+
+/** Used for the contact shadow when an anchor was measured before feet were tracked. */
+export const DEFAULT_FOOT_SPAN = 0.3;
 
 export type DepthPose = {
   x: number;
@@ -52,7 +59,13 @@ export const validAnchor = (anchor: GroundAnchor): boolean =>
   anchor.footX >= 0 &&
   anchor.footX <= 1 &&
   anchor.subjectWidth > 0 &&
-  anchor.subjectWidth <= 1;
+  anchor.subjectWidth <= 1 &&
+  (anchor.footSpan === undefined ||
+    (Number.isFinite(anchor.footSpan) &&
+      anchor.footSpan > 0 &&
+      anchor.footSpan <= 1)) &&
+  (anchor.footOffset === undefined ||
+    (Number.isFinite(anchor.footOffset) && Math.abs(anchor.footOffset) <= 1));
 
 export const clamp = (value: number, min: number, max: number): number =>
   Math.min(max, Math.max(min, value));

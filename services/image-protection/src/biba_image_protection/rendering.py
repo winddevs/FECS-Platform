@@ -91,11 +91,29 @@ def _has_transparency(image: Image.Image) -> bool:
     return image.mode == "P" and "transparency" in image.info
 
 
+def extended_canvas_position(
+    image_size: tuple[int, int],
+    logo_size: tuple[int, int],
+    margin: int,
+    horizontal_align: str = "center",
+) -> tuple[int, int]:
+    image_width, image_height = image_size
+    logo_width, _logo_height = logo_size
+    if horizontal_align == "left":
+        x = margin
+    elif horizontal_align == "right":
+        x = max(margin, image_width - margin - logo_width)
+    else:
+        x = max(0, (image_width - logo_width) // 2)
+    return x, image_height + margin
+
+
 def extend_canvas(
     image: Image.Image,
     logo: Image.Image,
     margin: int,
     background: Color = (255, 255, 255),
+    horizontal_align: str = "center",
 ) -> Image.Image:
     """Put the mark in a new border; zero pixels of the original are covered.
 
@@ -107,7 +125,8 @@ def extend_canvas(
     fill = (0, 0, 0, 0) if _has_transparency(image) else (*background, 255)
     canvas = Image.new("RGBA", output_size, fill)
     canvas.alpha_composite(image.convert("RGBA"), (0, 0))
-    x = max(0, (image.width - logo.width) // 2)
-    y = image.height + margin
+    x, y = extended_canvas_position(
+        image.size, logo.size, margin, horizontal_align
+    )
     canvas.alpha_composite(logo, (x, y))
     return canvas

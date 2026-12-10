@@ -18,6 +18,7 @@ import { PayloadImage } from "@/components/PayloadImage";
 import type { RunwayDTO, RunwayLook } from "../contracts";
 import { useGroundAnchor } from "../media/ground-anchor";
 import {
+  DEFAULT_FOOT_SPAN,
   effectiveLoop,
   getLookPlacement,
   lookShift,
@@ -92,11 +93,20 @@ const ModelLayer = ({
   const [late] = useState(lateMount);
   const placement = getLookPlacement(position, index, count, loop);
   const footSpan = anchor.footY - anchor.top;
+  const imageRatio = look.model.width / look.model.height;
+  const imageFactor = 1 / footSpan;
+  // Foot band measurements are fractions of the image width. Convert to
+  // fractions of the stage height so the shadow scales with the model.
+  const shadowSpan =
+    (anchor.footSpan ?? DEFAULT_FOOT_SPAN) * imageFactor * imageRatio;
+  const shadowShift = (anchor.footOffset ?? 0) * imageFactor * imageRatio;
   const style = {
     "--anchor-x": `${-anchor.footX * 100}%`,
     "--anchor-y": `${-anchor.footY * 100}%`,
-    "--image-factor": 1 / footSpan,
-    "--image-ratio": look.model.width / look.model.height,
+    "--image-factor": imageFactor,
+    "--image-ratio": imageRatio,
+    "--foot-span": shadowSpan,
+    "--foot-shift": shadowShift,
     "--initial-x": `${placement.x * 100}%`,
     "--initial-y": `${placement.foot * 100}%`,
     "--initial-scale": placement.height,

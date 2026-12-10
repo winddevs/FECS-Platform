@@ -53,6 +53,7 @@ from .rendering import (
     composite_logo,
     contrasting_logo_color,
     extend_canvas,
+    extended_canvas_position,
 )
 from .settings import Settings
 
@@ -65,6 +66,7 @@ except ImportError:
 
 Image.MAX_IMAGE_PIXELS = 50_000_000
 _ALLOWED_FORMATS = {"JPEG", "PNG", "WEBP", "AVIF", "HEIF", "HEIC", "TIFF", "BMP"}
+CUTOUT_SHADOW_GUARD_RATIO = 0.2
 
 
 class ProtectionError(RuntimeError):
@@ -407,6 +409,15 @@ class ImageProtectionEngine:
             if detection.error:
                 warnings.append(detection.error)
 
+        # A cutout's shadow lives below the subject and is not part of the
+        # detector's person mask. Reserve the bottom band so a safe-area mark
+        # cannot cover the contact shadow and make the composite look fake.
+        if _has_alpha(image) and image.getchannel("A").getextrema()[0] < 255:
+            shadow_rows = max(
+                1, round(image.height * CUTOUT_SHADOW_GUARD_RATIO)
+            )
+            protected_mask[-shadow_rows:, :] = True
+
         placement = None
         if profile.avoid_protected_regions:
             placement = choose_safe_placement(image, protected_mask, logo_size, margin)
@@ -458,15 +469,33 @@ class ImageProtectionEngine:
         border_logo = self.logo_renderer.render(
             logo_size, profile.opacity.default, (17, 17, 17)
         )
-        output = extend_canvas(image, border_logo, margin)
+        if np.any(protected_mask):
+            protected_columns = np.flatnonzero(protected_mask.any(axis=0))
+            subject_center = (
+                (protected_columns[0] + protected_columns[-1]) / 2
+                if protected_columns.size
+                else image.width / 2
+            )
+        else:
+            subject_center = image.width / 2
+        footer_align = "left" if subject_center > image.width / 2 else "right"
+        output = extend_canvas(
+            image,
+            border_logo,
+            margin,
+            horizontal_align=footer_align,
+        )
+        logo_x, logo_y = extended_canvas_position(
+            image.size, logo_size, margin, footer_align
+        )
         warnings.append("No safe logo area; the mark was placed on an extended canvas")
         return (
             output,
             {
                 "mode": "extended-canvas",
                 "box": {
-                    "x": max(0, (image.width - logo_size[0]) // 2),
-                    "y": image.height + margin,
+                    "x": logo_x,
+                    "y": logo_y,
                     "width": logo_size[0],
                     "height": logo_size[1],
                 },

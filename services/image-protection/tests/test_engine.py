@@ -506,3 +506,40 @@ def test_large_derivative_can_fall_back_to_visible_only_when_allowed(
         "reason": "unverified_derivative",
         "min_verifiable_width": settings.min_verifiable_width,
     }
+
+
+def test_cutout_logo_stays_out_of_the_contact_shadow_zone(
+    settings, fake_detector
+) -> None:
+    engine = ImageProtectionEngine(settings, fake_detector)
+    result = asyncio.run(
+        engine.protect(
+            _transparent_cutout_bytes(),
+            "cutout.png",
+            ProtectOptions(profile_id="editorial"),
+        )
+    )
+
+    assert result.manifest["visible"]["mode"] == "safe-area"
+    assert result.manifest["output"]["height"] == 2048
+    box = result.manifest["visible"]["box"]
+    assert box["y"] + box["height"] <= 2048 * 0.8
+
+
+def test_extended_canvas_places_logo_away_from_subject_center(
+    settings,
+) -> None:
+    engine = ImageProtectionEngine(settings, DisabledDetector())
+    result = asyncio.run(
+        engine.protect(
+            _transparent_cutout_bytes(),
+            "cutout.png",
+            ProtectOptions(profile_id="editorial"),
+        )
+    )
+
+    assert result.manifest["visible"]["mode"] == "extended-canvas"
+    box = result.manifest["visible"]["box"]
+    centered_x = (1600 - box["width"]) // 2
+    assert box["x"] != centered_x
+    assert box["y"] >= 2048

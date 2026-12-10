@@ -164,6 +164,8 @@
     scale(var(--initial-scale));
   pointer-events: none;
   --base-h: var(--stage-h, 100cqh);
+  /* A slight contact overlap keeps pointed soles attached to the shadow. */
+  --shadow-contact-lift: -0.35%;
 }
 
 /* Only the start is given: the end is the layer's own opacity, so it never pops. */
@@ -193,22 +195,61 @@
   pointer-events: none;
 }
 
-/* The cast shadow starts at the exact same shoe anchor as the image. */
+/*
+ * Two layers, both anchored at the middle of the feet (--foot-shift) and sized
+ * from the measured foot band (--foot-span), so the shadow follows both shoes:
+ *  - ::before is the contact shadow: small and dark, right under the soles.
+ *  - ::after is the cast shadow: soft, tapering away from the light.
+ * Both blur with the model's depth so a distant model never has a crisp shadow.
+ */
 .castShadow {
   position: absolute;
-  top: 0;
-  left: 0;
+  top: var(--shadow-contact-lift);
+  left: calc(var(--base-h) * var(--foot-shift, 0));
   z-index: 0;
-  width: calc(var(--base-h) * 0.36);
-  height: calc(var(--base-h) * 0.052);
-  transform: translate(-6%, -50%) rotate(9deg);
-  transform-origin: 0 50%;
+  width: 0;
+  height: 0;
+  --shadow-contact-alpha: 0.4;
+  --shadow-cast-alpha: 0.16;
+  pointer-events: none;
+}
+
+.castShadow::before,
+.castShadow::after {
+  position: absolute;
+  top: 0;
+  content: "";
+}
+
+.castShadow::before {
+  left: 0;
+  width: calc(var(--base-h) * var(--foot-span, 0.12) * 1.3);
+  height: calc(var(--base-h) * 0.02);
+  transform: translate(-50%, -45%);
   background: radial-gradient(
     ellipse closest-side,
-    rgb(var(--runway-shadow-rgb) / 0.2),
-    rgb(var(--runway-shadow-rgb) / 0.09) 55%,
+    rgb(var(--runway-shadow-rgb) / var(--shadow-contact-alpha)),
+    rgb(var(--runway-shadow-rgb) / calc(var(--shadow-contact-alpha) * 0.45)) 55%,
     transparent 100%
   );
+  filter: blur(calc(var(--depth-blur, 0px) + var(--base-h) * 0.003));
+}
+
+.castShadow::after {
+  left: 0;
+  width: calc(var(--base-h) * 0.58);
+  height: calc(var(--base-h) * 0.05);
+  transform: translate(0, -50%) rotate(var(--studio-shadow-angle, 6deg));
+  transform-origin: 0 50%;
+  background: radial-gradient(
+    ellipse farthest-side at 10% 50%,
+    rgb(var(--runway-shadow-rgb) / var(--shadow-cast-alpha)),
+    rgb(var(--runway-shadow-rgb) / calc(var(--shadow-cast-alpha) * 0.55)) 35%,
+    rgb(var(--runway-shadow-rgb) / calc(var(--shadow-cast-alpha) * 0.18)) 70%,
+    transparent 100%
+  );
+  mask-image: linear-gradient(90deg, transparent, black 14%);
+  filter: blur(calc(var(--depth-blur, 0px) + var(--base-h) * 0.008));
 }
 
 /* ---- editorial hierarchy (reference: intro top-left, look label bottom-left) ---- */
@@ -980,7 +1021,7 @@
   --runway-line: #d8cec3;
   --runway-shadow-rgb: 62 48 39;
   --studio-horizon: 42%;
-  --studio-shadow-angle: 9deg;
+  --studio-shadow-angle: 6deg;
 }
 
 .root:not([data-theme="studio-dark"]) .stage {
@@ -1055,17 +1096,8 @@
 }
 
 .root:not([data-theme="studio-dark"]) .castShadow {
-  width: calc(var(--base-h) * 0.44);
-  height: calc(var(--base-h) * 0.049);
-  transform: translate(-5%, -50%) rotate(var(--studio-shadow-angle));
-  background: radial-gradient(
-    ellipse at 17% 50%,
-    rgb(var(--runway-shadow-rgb) / 0.38),
-    rgb(var(--runway-shadow-rgb) / 0.22) 33%,
-    rgb(var(--runway-shadow-rgb) / 0.09) 62%,
-    transparent 78%
-  );
-  filter: blur(calc(var(--base-h) * 0.004));
+  --shadow-contact-alpha: 0.6;
+  --shadow-cast-alpha: 0.46;
 }
 
 .root:not([data-theme="studio-dark"]) .rail {

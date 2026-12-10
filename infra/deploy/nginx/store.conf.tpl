@@ -121,6 +121,16 @@ server {
         include snippets/security-headers.conf;
     }
 
+    # Image protection runs synchronously for the original and every generated
+    # size. Large masters can exceed the default 60s proxy timeout even though
+    # the engine is still working, so keep the request alive long enough for the
+    # configured IMAGE_PROTECTION_TIMEOUT_MS (180s).
+    location /api/media {
+        include snippets/proxy-common.conf;
+        proxy_read_timeout 180s;
+        proxy_pass http://storefront;
+    }
+
     location / {
         include snippets/proxy-common.conf;
         proxy_pass http://storefront;

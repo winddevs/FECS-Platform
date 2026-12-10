@@ -27,6 +27,10 @@ def test_backend_compose_runs_image_protection_on_private_network() -> None:
     assert "yoloe-11s-seg-pf.pt" in engine["environment"]["BIBAE_IMAGESORCERY_MODEL"]
     assert engine["environment"]["BIBAE_WATERMARK_KEY_ID"]
     assert (
+        engine["environment"]["BIBAE_MAX_MASTER_SIDE"]
+        == "${IMAGE_PROTECTION_MAX_MASTER_SIDE:-3840}"
+    )
+    assert (
         engine["environment"]["BIBAE_INVISIBLE_WATERMARK"]
         == "${IMAGE_PROTECTION_INVISIBLE_WATERMARK:-false}"
     )

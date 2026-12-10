@@ -16,14 +16,14 @@
 
 /**
  * Keep in sync with docker/imgproxy/presets.txt.
- * The widest preset is the largest copy that is public, so there is no 3840:
- * a request for more falls back to the widest one (see pickWidth).
+ * The 3840 preset lets a high-resolution, retina hero use the whole master
+ * instead of being capped at 2048. imgproxy never upscales smaller sources.
  */
 export const IMGPROXY_WIDTHS = [
-  32, 48, 64, 96, 128, 256, 384, 640, 750, 828, 1080, 1200, 1920, 2048,
+  32, 48, 64, 96, 128, 256, 384, 640, 750, 828, 1080, 1200, 1920, 2048, 3840,
 ] as const;
 
-const WIDEST_WIDTH = 2048;
+const WIDEST_WIDTH = 3840;
 
 /** Every Payload media file lives under this prefix in the bucket. */
 const MEDIA_KEY_PREFIX = "cms/media/";

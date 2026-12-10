@@ -5,6 +5,14 @@ import pytest
 from biba_image_protection.settings import Settings
 
 
+def test_settings_default_master_side_supports_retina_heroes(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.delenv("BIBAE_MAX_MASTER_SIDE", raising=False)
+
+    assert Settings.from_env().max_master_side == 3840
+
+
 def test_settings_read_explicit_invisible_watermark_false(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:

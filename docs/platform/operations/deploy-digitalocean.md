@@ -359,7 +359,7 @@ What is in place once it is on:
 - URLs look like `https://img.bibaestudios.com/<version>/w<width>/<base64 key>.webp`.
   `<version>` changes when the media document is saved, so a replaced picture is
   fetched again. imgproxy accepts only the 14 widths of `docker/imgproxy/presets.txt`
-  (the widest is 2048) and reads only `ecommerce-media/cms/media/`; any other
+  (the widest is 3840) and reads only `ecommerce-media/cms/media/`; any other
   size, path or format is a 404. EXIF (GPS, camera) is removed from every copy.
 - The `img` host answers only Cloudflare (`snippets/cloudflare-geo.conf`), so
   the Cloudflare rules below cannot be skipped by going to the droplet directly.

@@ -22,7 +22,8 @@ export const BiBaeLanding: Block = {
           type: "upload",
           relationTo: "media",
           admin: {
-            description: "Left campaign image; falls back to latest products.",
+            description:
+              "Left campaign image; use a sharp source at least 2560px wide for Retina hero crops. Falls back to latest products.",
           },
         },
         {
@@ -30,7 +31,8 @@ export const BiBaeLanding: Block = {
           type: "upload",
           relationTo: "media",
           admin: {
-            description: "Right campaign image; falls back to latest products.",
+            description:
+              "Right campaign image; use a sharp source at least 2560px wide for Retina hero crops. Falls back to latest products.",
           },
         },
       ],

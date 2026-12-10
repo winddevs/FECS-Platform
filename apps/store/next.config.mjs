@@ -104,7 +104,10 @@ const nextConfig = {
     // browser load the already-public derivative directly. Production never
     // sets this flag.
     unoptimized: process.env.NEXT_IMAGE_UNOPTIMIZED === "true",
-    qualities: [50, 75],
+    // Keep every explicit <Image quality> valid. PayloadImage uses imgproxy in
+    // production (which has its own quality config), but these values also apply
+    // when the Next.js optimizer is the fallback.
+    qualities: [50, 75, 80, 90, 95, 100],
     // Media file names are unique and never overwritten, so a resized copy
     // can be kept for 31 days instead of the 4 hour default.
     minimumCacheTTL: 2_678_400,

@@ -397,7 +397,7 @@ Tránh dùng hai khối này, vì code hiện chưa dùng được chúng:
 
 - Tải lên ở **Hình ảnh & video**. Chấp nhận mọi ảnh và video, tối đa **100 MB**. Trình duyệt tải thẳng lên kho lưu trữ nên video lớn vẫn chạy.
 - **Alt Text:** nên điền cho mọi ảnh (mô tả ngắn bằng tiếng Việt). Hệ thống không bắt buộc.
-- Hệ thống tự tạo bản thu nhỏ `thumbnail` (400×300), `card` (768×1024), `tablet` (rộng 1024). Ảnh PNG/JPG/WebP/AVIF/HEIC được chuyển sang WebP khi hiển thị (rộng tối đa 2048 px). Ảnh GIF, SVG và video giữ nguyên.
+- Hệ thống tự tạo bản thu nhỏ `thumbnail` (400×300), `card` (768×1024), `tablet` (rộng 1024). Ảnh PNG/JPG/WebP/AVIF/HEIC được chuyển sang WebP khi hiển thị (rộng tối đa 3840 px). Ảnh GIF, SVG và video giữ nguyên.
 - Khi ảnh được lưu lại (cắt ảnh, đổi điểm lấy nét), địa chỉ ảnh đổi tham số phiên bản, nên trình duyệt và CDN tải bản mới.
 - Dán URL: chỉ cho phép một vài tên miền kiểm thử. Hãy tải tệp lên trực tiếp.
 - **Video:** nên thêm watermark trước khi tải: `scripts/prepare-video.sh clip.mov --logo logo.png`. Chi tiết bảo vệ ảnh và video: [deploy-digitalocean.md](deploy-digitalocean.md) mục 6.

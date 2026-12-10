@@ -39,8 +39,11 @@ export default async function Hero({ slides }: { slides: HeroSlide[] }) {
                 src={slide.image}
                 alt={slide.title}
                 fill
-                sizes="(max-width: 767px) 100vw, 50vw"
-                quality={80}
+                // On a tall phone `object-fit: cover` can crop a 3:4 portrait by
+                // height, so 100vw under-selects the source. 150vw covers that
+                // crop at high DPR; desktop keeps the two-column 50vw sizing.
+                sizes="(max-width: 767px) 150vw, 50vw"
+                quality={95}
                 priority={index === 0}
                 draggable={false}
               />

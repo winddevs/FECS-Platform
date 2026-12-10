@@ -58,7 +58,9 @@ python3 scripts/benchmark_invisible.py --limit 12 \
 ```
 
 Chế độ `luminance` đã có để thử nghiệm, nhưng benchmark hiện cho PSNR thấp
-hơn RGB nên mặc định dùng `rgb`. Manifest cũng chứa `dhash-64` để hỗ trợ tìm
+hơn RGB nên mặc định dùng `rgb`. Manifest ghi `color_mode`; chế độ luminance
+giữ lại chroma của ảnh, và engine tự chuyển sang RGB nếu vòng đổi Y→RGB
+không vượt qua self-check. Manifest cũng chứa `dhash-64` để hỗ trợ tìm
 ảnh gần trùng; đây là fingerprint hỗ trợ, không thay thế chữ ký/provenance.
 C2PA chưa được triển khai.
 
@@ -320,7 +322,7 @@ byte gốc đã mất.
 | `BIBAE_WATERMARK_COLOR_MODE`     | `rgb` hoặc `luminance`         | `rgb`                                              |
 | `BIBAE_LOGO_PATH`                | Logo custom                    | `/app/assets/logo.png`                             |
 | `BIBAE_MAX_UPLOAD_BYTES`         | Giới hạn file                  | 50 MB                                              |
-| `BIBAE_MAX_MASTER_SIDE`          | Cạnh dài tối đa                | 2048                                               |
+| `BIBAE_MAX_MASTER_SIDE`          | Cạnh dài tối đa                | 3840                                               |
 | `BIBAE_MIN_VERIFIABLE_WIDTH`     | Ngưỡng verify                  | 640                                                |
 
 Boolean parser chấp nhận `1/0`, `true/false`, `yes/no`, `on/off`.

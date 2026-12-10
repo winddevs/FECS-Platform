@@ -117,7 +117,10 @@ class Settings:
             max_upload_bytes=_env_int(
                 "BIBAE_MAX_UPLOAD_BYTES", 50 * 1024 * 1024, minimum=1024
             ),
-            max_master_side=_env_int("BIBAE_MAX_MASTER_SIDE", 2048, minimum=640),
+            # 3840 keeps a 4K-class master so retina hero crops do not have to
+            # upscale a 2048px derivative. The input pixel budget still caps
+            # memory use for very large uploads.
+            max_master_side=_env_int("BIBAE_MAX_MASTER_SIDE", 3840, minimum=640),
             min_verifiable_width=_env_int(
                 "BIBAE_MIN_VERIFIABLE_WIDTH", 640, minimum=32
             ),

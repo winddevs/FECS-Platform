@@ -14,23 +14,6 @@ const user = await payload.findByID({
   overrideAccess: true,
 });
 
-const sourceMedia = await payload.find({
-  collection: "media",
-  where: { id: { in: [8, 9, 10, 12, 13, 15, 16, 17, 18] } },
-  limit: 9,
-  depth: 0,
-  overrideAccess: true,
-});
-const sources = sourceMedia.docs as unknown as {
-  id: number;
-  url: string;
-  protectionStatus: string;
-  updatedAt: string;
-  width: number;
-  height: number;
-}[];
-if (sources.length < 3) throw new Error("Expected local source media 8, 9, 10");
-
 // Real background-removed cutouts (alpha PNG), produced by the Rust cutout
 // engine and stored in the gitignored folder below. The seed deliberately does
 // not draw a fake silhouette mask: a hand-made mask leaves studio backdrop
@@ -39,7 +22,8 @@ if (sources.length < 3) throw new Error("Expected local source media 8, 9, 10");
 const cutoutDir =
   process.env.LOOKBOOK_CUTOUT_DIR ?? `${process.cwd()}/.lookbook-fixtures`;
 const cutoutFiles = ["model-1.png", "model-2.png", "model-3.png"];
-for (const file of cutoutFiles) {
+const coverFile = "cover.jpg";
+for (const file of [...cutoutFiles, coverFile]) {
   try {
     await access(`${cutoutDir}/${file}`);
   } catch {
@@ -57,6 +41,7 @@ for (let index = 0; index < 6; index += 1) {
     user,
     data: {
       alt: `Local QA full-body cutout ${index + 1}`,
+      purpose: "lookbookModel",
       watermarkProfile: "editorial",
     },
     filePath,
@@ -89,6 +74,7 @@ for (const productId of uniqueProductIds) {
     user,
     data: {
       alt: `Local QA product cutout ${productId}`,
+      purpose: "lookbookProduct",
       watermarkProfile: "ecommerce",
     },
     filePath,
@@ -101,7 +87,26 @@ for (const productId of uniqueProductIds) {
     `product ${productId}: media=${media.id} status=${media.protectionStatus}`
   );
 }
-const cover = sources.find((media) => media.id === 9)!;
+// The cover is its own Media with purpose "lookbookCover". The Lookbook cover
+// picker only lists that purpose, so a catalogue product photo cannot be used.
+const coverMedia = await payload.create({
+  collection: "media",
+  overrideAccess: false,
+  user,
+  data: {
+    alt: "Local QA lookbook cover",
+    purpose: "lookbookCover",
+    watermarkProfile: "editorial",
+  },
+  filePath: `${cutoutDir}/${coverFile}`,
+});
+const cover = {
+  id: Number(coverMedia.id),
+  updatedAt: String(coverMedia.updatedAt),
+};
+console.log(
+  `cover: media=${coverMedia.id} status=${coverMedia.protectionStatus}`
+);
 const lookKeys = [
   "look-local-1",
   "look-local-2",
@@ -112,7 +117,7 @@ const lookKeys = [
 ];
 const productIds = [7, 8, 10, 11, 12, 13, 7, 8, 10, 11, 12, 13];
 const mediaForReview = [
-  { role: "cover", mediaId: Number(cover.id), updatedAt: cover.updatedAt },
+  { role: "cover", mediaId: cover.id, updatedAt: cover.updatedAt },
   ...createdModels.map((media, index) => ({
     role: `look:${lookKeys[index]}:model`,
     mediaId: media.id,

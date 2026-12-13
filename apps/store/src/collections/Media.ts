@@ -6,6 +6,7 @@ import type {
 
 import { anyone } from "@/access/anyone";
 import { authenticatedField } from "@/access/authenticatedField";
+import { isMedusaRequestFrom } from "@/access/isMedusaRequest";
 import { revalidateLookbookDependencies } from "@/collections/Lookbooks/hooks/revalidateLookbook";
 import {
   IMAGE_PROTECTION_ENABLED,
@@ -15,6 +16,11 @@ import {
   deleteProtectedMedia,
   protectMediaBeforeChange,
 } from "@/lib/image-protection/protect-media";
+import {
+  DEFAULT_MEDIA_PURPOSE,
+  MEDIA_PURPOSE_OPTIONS,
+  purposeForNewUpload,
+} from "@/lib/media-purpose";
 
 const VERSION_RADIX = 36;
 
@@ -59,6 +65,16 @@ const addFileVersion: CollectionAfterReadHook = ({ doc }) => {
 
 export const Media: CollectionConfig = {
   slug: "media",
+  admin: {
+    defaultColumns: [
+      "filename",
+      "purpose",
+      "alt",
+      "protectionStatus",
+      "createdAt",
+    ],
+    listSearchableFields: ["filename", "alt"],
+  },
   access: {
     read: anyone,
   },
@@ -134,6 +150,28 @@ export const Media: CollectionConfig = {
       name: "alt",
       type: "text",
       label: "Alt Text",
+    },
+    {
+      name: "purpose",
+      type: "select",
+      label: "Purpose",
+      defaultValue: DEFAULT_MEDIA_PURPOSE,
+      required: true,
+      index: true,
+      options: [...MEDIA_PURPOSE_OPTIONS],
+      hooks: {
+        beforeValidate: [
+          ({ operation, req, value }) =>
+            operation === "create"
+              ? purposeForNewUpload(isMedusaRequestFrom(req), value)
+              : value,
+        ],
+      },
+      admin: {
+        position: "sidebar",
+        description:
+          "Choose what this image is for. Lookbook fields only list images of the matching purpose: model cutout, cover or product cutout. Use Archived for images that were replaced.",
+      },
     },
     {
       name: "watermarkProfile",

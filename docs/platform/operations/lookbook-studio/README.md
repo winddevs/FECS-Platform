@@ -83,7 +83,8 @@ curl -H 'x-api-key: local-development-key' \
   http://127.0.0.1:8090/v1/cutout -o model-1.png
 
 # Đặt kết quả vào apps/store/.lookbook-fixtures/:
-#   model-{1,2,3}.png và products/{7,8,10,11,12,13}.png
+#   model-{1,2,3}.png, products/{7,8,10,11,12,13}.png và cover.jpg
+#   (cover.jpg rộng từ 1536px trở lên, nếu không Media sẽ vào manual_review)
 cd apps/store && npx tsx scripts/seed-lookbook-demo.ts
 ```
 

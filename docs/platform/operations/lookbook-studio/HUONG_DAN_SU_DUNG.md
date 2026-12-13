@@ -30,16 +30,25 @@ Auto cutout hiện **chưa bật trên production**. Không chờ hệ thống t
 
 1. Vào **Collections → Media → Create New**.
 2. Upload ảnh và nhập **Alt Text**.
-3. Chọn **Watermark profile**:
+3. Chọn **Purpose** (cột bên phải). Các ô chọn ảnh của lookbook chỉ liệt kê đúng loại:
+   - `Lookbook model cutout`: ảnh model PNG/WebP nền trong suốt. Chỉ loại này hiện ở ô **Full-body transparent model image**.
+   - `Lookbook cover`: ảnh bìa. Chỉ loại này hiện ở ô **Cover image**.
+   - `Lookbook product cutout`: ảnh sản phẩm đã tách nền cho rail sản phẩm. Chỉ loại này hiện ở ô **Editorial image**.
+   - `Product photo`: ảnh sản phẩm bán hàng. Ảnh upload từ Medusa Admin tự nhận loại này.
+   - `Website content`: mặc định cho ảnh trang, bài viết, logo.
+   - `Archived`: ảnh đã được thay, giữ lại để không làm hỏng link cũ (giỏ hàng, bài viết).
+4. Chọn **Watermark profile**:
    - `Editorial / Luxury` cho ảnh model và ảnh editorial.
    - `E-commerce` cho ảnh sản phẩm thông thường.
-4. Lưu và chờ xử lý bảo vệ ảnh.
-5. Kiểm tra **Protection status**:
+5. Lưu và chờ xử lý bảo vệ ảnh.
+6. Kiểm tra **Protection status**:
    - `protected` hoặc `visible_only`: có thể đưa vào lookbook.
    - `manual_review`: cần xử lý thủ công.
    - `pending`, `failed`, `unprotected`: chưa thể publish.
 
 Nếu thay ảnh hoặc đổi profile, phải upload/lưu lại và kiểm tra lại trạng thái. Approval trong lookbook gắn với đúng revision của media.
+
+**Đổi Purpose của ảnh đã được lookbook dùng sẽ lưu lại media, nên approval của ảnh đó thành `ASSET_QA_STALE`.** Đặt Purpose đúng ngay lúc upload. Nếu ảnh đã nằm trong lookbook với Purpose không khớp, ô chọn sẽ báo lựa chọn không hợp lệ khi publish; chọn lại đúng ảnh thay vì đổi Purpose của ảnh sản phẩm.
 
 ## 3. Tạo lookbook
 
@@ -108,22 +117,23 @@ Publish kiểm tra lại toàn bộ dữ liệu phía server. Nếu có lỗi, l
 
 ### Các lỗi thường gặp
 
-| Mã lỗi                                     | Cách xử lý                                                                     |
-| ------------------------------------------ | ------------------------------------------------------------------------------ |
-| `LOCALE_REQUIRED`                          | Điền title, slug, look title và alt cho locale đang publish.                   |
-| `COVER_REQUIRED` / `MEDIA_REQUIRED`        | Chọn cover hoặc ảnh model còn thiếu.                                           |
-| `LOOK_REQUIRED` / `LOOK_LIMIT`             | Thêm ít nhất 1 look; tối đa 24 look.                                           |
-| `PRODUCTS_REQUIRED`                        | Thêm sản phẩm hoặc bật `Editorial only` cho look không bán hàng.               |
-| `PRODUCT_MAPPING_INVALID`                  | Chọn lại sản phẩm còn tồn tại và đã liên kết Medusa.                           |
-| `VARIANT_MISMATCH`                         | Variant hint không thuộc sản phẩm đã chọn.                                     |
-| `PROTECTION_DISABLED` / `MISSING_MANIFEST` | Upload lại media để engine bảo vệ ảnh tạo manifest.                            |
-| `MEDIA_MANUAL_REVIEW`                      | Xử lý media đang ở trạng thái manual review.                                   |
-| `ORIGINAL_NOT_PRIVATE`                     | Không dùng URL private/original; dùng media derivative hợp lệ.                 |
-| `ALPHA_INVALID`                            | Model image phải là PNG hoặc WebP.                                             |
-| `DIMENSIONS_INVALID`                       | Media thiếu kích thước hợp lệ; upload lại file.                                |
-| `ASSET_QA_STALE`                           | Media đã đổi sau khi duyệt; duyệt lại revision mới.                            |
-| `COMMERCE_UNAVAILABLE`                     | Kiểm tra Medusa rồi thử lại; không publish khi không kiểm chứng được sản phẩm. |
-| `PRODUCT_OUT_OF_STOCK`                     | Cảnh báo, không chặn publish; kiểm tra tồn kho trước khi chạy chiến dịch.      |
+| Mã lỗi                                     | Cách xử lý                                                                      |
+| ------------------------------------------ | ------------------------------------------------------------------------------- |
+| `LOCALE_REQUIRED`                          | Điền title, slug, look title và alt cho locale đang publish.                    |
+| `COVER_REQUIRED` / `MEDIA_REQUIRED`        | Chọn cover hoặc ảnh model còn thiếu.                                            |
+| `LOOK_REQUIRED` / `LOOK_LIMIT`             | Thêm ít nhất 1 look; tối đa 24 look.                                            |
+| `PRODUCTS_REQUIRED`                        | Thêm sản phẩm hoặc bật `Editorial only` cho look không bán hàng.                |
+| `PRODUCT_MAPPING_INVALID`                  | Chọn lại sản phẩm còn tồn tại và đã liên kết Medusa.                            |
+| `VARIANT_MISMATCH`                         | Variant hint không thuộc sản phẩm đã chọn.                                      |
+| `PROTECTION_DISABLED` / `MISSING_MANIFEST` | Upload lại media để engine bảo vệ ảnh tạo manifest.                             |
+| `MEDIA_MANUAL_REVIEW`                      | Xử lý media đang ở trạng thái manual review.                                    |
+| `ORIGINAL_NOT_PRIVATE`                     | Không dùng URL private/original; dùng media derivative hợp lệ.                  |
+| `ALPHA_INVALID`                            | Model image phải là PNG hoặc WebP.                                              |
+| Ô chọn ảnh báo "lựa chọn không hợp lệ"     | Ảnh có Purpose không khớp ô (ví dụ ảnh sản phẩm làm model); chọn ảnh đúng loại. |
+| `DIMENSIONS_INVALID`                       | Media thiếu kích thước hợp lệ; upload lại file.                                 |
+| `ASSET_QA_STALE`                           | Media đã đổi sau khi duyệt; duyệt lại revision mới.                             |
+| `COMMERCE_UNAVAILABLE`                     | Kiểm tra Medusa rồi thử lại; không publish khi không kiểm chứng được sản phẩm.  |
+| `PRODUCT_OUT_OF_STOCK`                     | Cảnh báo, không chặn publish; kiểm tra tồn kho trước khi chạy chiến dịch.       |
 
 ## 6. Sau khi publish
 
@@ -155,7 +165,7 @@ Slug nên dùng chữ thường, số và dấu gạch ngang, ví dụ `in-betwe
 ## 9. Checklist trước khi publish
 
 - [ ] Collection ID đúng và sản phẩm đã có trong Medusa.
-- [ ] Cover, model và editorial image đã upload, đúng vai trò.
+- [ ] Cover, model và editorial image đã upload với đúng **Purpose** (`Lookbook cover`, `Lookbook model cutout`, `Lookbook product cutout`).
 - [ ] Model image là PNG/WebP trong suốt, full-body, không còn phông hoặc mất phụ kiện.
 - [ ] Title, description, alt, look title và SEO đã có cho locale cần publish.
 - [ ] Mỗi look bán hàng có sản phẩm; look không bán hàng đã bật `Editorial only`.

@@ -4,6 +4,7 @@ import { authenticated } from "@/access/authenticated";
 import { authenticatedField } from "@/access/authenticatedField";
 import { authenticatedOrPublished } from "@/access/authenticatedOrPublished";
 import { slugField } from "@/fields/slug";
+import { LOOKBOOK_PICKER_FILTERS } from "@/lib/media-purpose";
 import {
   duplicateLookbook,
   lookbookReadiness,
@@ -69,6 +70,11 @@ export const Lookbooks: CollectionConfig = {
               relationTo: "media",
               required: true,
               label: "Cover image",
+              filterOptions: LOOKBOOK_PICKER_FILTERS.cover,
+              admin: {
+                description:
+                  'Only Media with Purpose "Lookbook cover" are listed.',
+              },
             },
             {
               type: "row",
@@ -180,6 +186,11 @@ export const Lookbooks: CollectionConfig = {
                   relationTo: "media",
                   required: true,
                   label: "Full-body transparent model image",
+                  filterOptions: LOOKBOOK_PICKER_FILTERS.modelImage,
+                  admin: {
+                    description:
+                      'Only PNG/WebP Media with Purpose "Lookbook model cutout" are listed.',
+                  },
                 },
                 {
                   name: "alt",
@@ -224,6 +235,11 @@ export const Lookbooks: CollectionConfig = {
                       type: "upload",
                       relationTo: "media",
                       label: "Protected editorial product image",
+                      filterOptions: LOOKBOOK_PICKER_FILTERS.editorialImage,
+                      admin: {
+                        description:
+                          'Only Media with Purpose "Lookbook product cutout" are listed.',
+                      },
                     },
                   ],
                 },

@@ -276,6 +276,16 @@ export interface Media {
   id: number;
   alt?: string | null;
   /**
+   * Choose what this image is for. Lookbook fields only list images of the matching purpose: model cutout, cover or product cutout. Use Archived for images that were replaced.
+   */
+  purpose:
+    | "product"
+    | "lookbookModel"
+    | "lookbookCover"
+    | "lookbookProduct"
+    | "content"
+    | "archived";
+  /**
    * Applies the next time an image is uploaded. Re-upload to re-protect an existing file.
    */
   watermarkProfile?: ("editorial" | "ecommerce" | "social") | null;
@@ -589,11 +599,11 @@ export interface BiBaeLandingBlock {
     ctaLabel: string;
     ctaUrl: string;
     /**
-     * Left campaign image; falls back to latest products.
+     * Left campaign image; use a sharp source at least 2560px wide for Retina hero crops. Falls back to latest products.
      */
     primaryImage?: (number | null) | Media;
     /**
-     * Right campaign image; falls back to latest products.
+     * Right campaign image; use a sharp source at least 2560px wide for Retina hero crops. Falls back to latest products.
      */
     secondaryImage?: (number | null) | Media;
   };
@@ -1308,6 +1318,9 @@ export interface Lookbook {
   id: number;
   title: string;
   description?: string | null;
+  /**
+   * Only Media with Purpose "Lookbook cover" are listed.
+   */
   cover: number | Media;
   /**
    * For example SS27 or FW26. Editorial only.
@@ -1332,6 +1345,9 @@ export interface Lookbook {
         lookKey: string;
         title: string;
         caption?: string | null;
+        /**
+         * Only PNG/WebP Media with Purpose "Lookbook model cutout" are listed.
+         */
         modelImage: number | Media;
         alt: string;
         /**
@@ -1345,6 +1361,9 @@ export interface Lookbook {
                * Optional. Must belong to the selected product; no price is copied.
                */
               variantHint?: string | null;
+              /**
+               * Only Media with Purpose "Lookbook product cutout" are listed.
+               */
               editorialImage?: (number | null) | Media;
               id?: string | null;
             }[]
@@ -2526,6 +2545,7 @@ export interface PostsSelect<T extends boolean = true> {
  */
 export interface MediaSelect<T extends boolean = true> {
   alt?: T;
+  purpose?: T;
   watermarkProfile?: T;
   visibleWatermarkMode?: T;
   campaignAllowVisibleOmit?: T;

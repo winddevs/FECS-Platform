@@ -4,19 +4,56 @@ import {
 } from "@payloadcms/richtext-lexical";
 import { CollectionConfig } from "payload";
 
+import { isAdminFieldLevel } from "@/access/isAdmin";
 import {
   isMedusaRequest,
   isMedusaRequestFieldLevel,
   isMedusaRequestFrom,
 } from "@/access/isMedusaRequest";
 import { revalidateLookbookDependencies } from "@/collections/Lookbooks/hooks/revalidateLookbook";
+import { NEW_DESIGN_DEFAULT, stampNewDesign } from "@/lib/new-design";
 
 export const Products: CollectionConfig = {
   slug: "products",
   admin: {
     useAsTitle: "title",
+    defaultColumns: ["title", "isNewDesign", "updatedAt"],
   },
   fields: [
+    {
+      // Medusa creates a product without sending this flag, so the default
+      // is what makes every upload a new design. An editor ticks the box on an
+      // older product to feature it again. `access` keeps the choice with
+      // admins: the collection's default update access is any signed-in user.
+      name: "isNewDesign",
+      type: "checkbox",
+      label: "New Design",
+      defaultValue: NEW_DESIGN_DEFAULT,
+      index: true,
+      access: {
+        create: isAdminFieldLevel,
+        update: isAdminFieldLevel,
+      },
+      admin: {
+        position: "sidebar",
+        description:
+          "Show this product in the New designs section of the home page. New uploads are ticked automatically. Tick an older product to feature it again.",
+      },
+    },
+    {
+      // Computed in the beforeChange hook, never typed in by an editor.
+      name: "newDesignAt",
+      type: "date",
+      label: "New Design Since",
+      index: true,
+      admin: {
+        position: "sidebar",
+        readOnly: true,
+        disableBulkEdit: true,
+        description:
+          "Set automatically when the product becomes a new design. Newer dates appear first.",
+      },
+    },
     {
       name: "medusa_id",
       type: "text",
@@ -294,6 +331,8 @@ export const Products: CollectionConfig = {
 
         return data;
       },
+      ({ data, originalDoc, operation }) =>
+        stampNewDesign({ data, originalDoc, operation }),
     ],
     afterChange: [
       async ({ doc, req, operation, previousDoc }) => {

@@ -259,6 +259,107 @@ check(
   `medusa_id=${changed.medusa_id}`
 );
 
+// ---- N-01: "Thiết kế mới" is on for every upload, and only admins change it --
+const UPLOADED_AT = "2026-12-01T08:30:00.000Z";
+const readDesign = async (id: number | string) => {
+  const doc = await payload.findByID({
+    collection: "products",
+    id,
+    overrideAccess: true,
+  });
+  return {
+    isNewDesign: doc.isNewDesign,
+    stampedAt: doc.newDesignAt ? new Date(doc.newDesignAt).toISOString() : null,
+  };
+};
+const patchDesign = async (
+  id: number | string,
+  key: string | undefined,
+  flag: boolean,
+  data: Record<string, unknown>
+) =>
+  await call(REST_PATCH, `products/${id}${flag ? FLAG : ""}`, {
+    body: data,
+    key,
+    method: "PATCH",
+  });
+
+// Medusa creates the product without ever sending the flag.
+r = await call(REST_POST, `products${FLAG}`, {
+  body: { ...body("nd-1"), createdAt: UPLOADED_AT },
+  key: ADMIN_KEY,
+  method: "POST",
+});
+const uploadedId = (r.json?.doc as { id?: number } | undefined)?.id;
+if (uploadedId === undefined) {
+  check("N-01 upload from Medusa succeeds", false, `status ${r.status}`);
+} else {
+  let design = await readDesign(uploadedId);
+  check(
+    "N-01 a product uploaded from Medusa is a new design by default",
+    design.isNewDesign === true,
+    `isNewDesign=${design.isNewDesign}`
+  );
+  check(
+    "N-01 the upload time becomes the new-design time",
+    design.stampedAt === UPLOADED_AT,
+    `newDesignAt=${design.stampedAt}`
+  );
+
+  await patchDesign(uploadedId, ADMIN_KEY, true, { title: "Renamed by sync" });
+  design = await readDesign(uploadedId);
+  check(
+    "N-01 a Medusa sync of the title keeps the flag and its place",
+    design.isNewDesign === true && design.stampedAt === UPLOADED_AT,
+    `isNewDesign=${design.isNewDesign} newDesignAt=${design.stampedAt}`
+  );
+
+  await patchDesign(uploadedId, undefined, false, { isNewDesign: false });
+  await patchDesign(uploadedId, PUBLIC_KEY, false, { isNewDesign: false });
+  design = await readDesign(uploadedId);
+  check(
+    "N-01 anonymous and public users cannot untick a new design",
+    design.isNewDesign === true,
+    `isNewDesign=${design.isNewDesign}`
+  );
+
+  r = await patchDesign(uploadedId, ADMIN_KEY, false, { isNewDesign: false });
+  design = await readDesign(uploadedId);
+  check(
+    "N-01 an admin can untick a new design",
+    ok2xx(r.status) &&
+      design.isNewDesign === false &&
+      design.stampedAt === null,
+    `status ${r.status} isNewDesign=${design.isNewDesign} newDesignAt=${design.stampedAt}`
+  );
+
+  await patchDesign(uploadedId, ADMIN_KEY, true, { title: "Synced again" });
+  design = await readDesign(uploadedId);
+  check(
+    "N-01 a Medusa sync does not re-tick a product an admin unticked",
+    design.isNewDesign === false,
+    `isNewDesign=${design.isNewDesign}`
+  );
+
+  const beforeTick = Date.now() - 1000;
+  r = await patchDesign(uploadedId, ADMIN_KEY, false, {
+    isNewDesign: true,
+    newDesignAt: "2099-01-01T00:00:00.000Z",
+  });
+  design = await readDesign(uploadedId);
+  const stampedMs = design.stampedAt
+    ? Date.parse(design.stampedAt)
+    : Number.NaN;
+  check(
+    "N-01 ticking an older product stamps it now, ignoring a supplied date",
+    ok2xx(r.status) &&
+      design.isNewDesign === true &&
+      stampedMs >= beforeTick &&
+      stampedMs <= Date.now() + 1000,
+    `status ${r.status} isNewDesign=${design.isNewDesign} newDesignAt=${design.stampedAt}`
+  );
+}
+
 // ---- R-02: only admins open the panel and list users --------------------------
 const panel = async (key?: string) => {
   const res = await call(REST_GET, "access", { key, method: "GET" });

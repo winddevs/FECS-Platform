@@ -1,4 +1,5 @@
 import { listCategories } from "@lib/data/categories";
+import { listNewDesignIds } from "@lib/data/new-designs";
 import { listProducts } from "@lib/data/products";
 import { getRegion } from "@lib/data/regions";
 import { visibleCategoryIds } from "@lib/util/category-visibility";
@@ -10,6 +11,7 @@ import { HttpTypes } from "@medusajs/types";
 import { cache } from "react";
 
 import type { StoreProductWithPayload } from "../../types/global";
+import { orderByIds } from "../new-design";
 
 const LATEST_LIMIT = 8;
 const TILE_LIMIT = 3;
@@ -24,6 +26,8 @@ export type HomeTile = {
 export type HomeData = {
   region: HttpTypes.StoreRegion;
   latest: StoreProductWithPayload[];
+  /** Products an editor marked "New design", most recently marked first. */
+  newDesigns: StoreProductWithPayload[];
   tiles: HomeTile[];
   /** Up to four product photos, used as hero / banner backdrops. */
   backdrops: (string | null)[];
@@ -44,6 +48,7 @@ export const productPhoto = (product?: StoreProductWithPayload) => {
 /** Store API filters that the SDK's `StoreProductParams` type leaves out. */
 type ProductQuery = HttpTypes.FindParams &
   HttpTypes.StoreProductParams & {
+    id?: string[];
     collection_id?: string[];
     category_id?: string[];
   };
@@ -61,6 +66,30 @@ const fetchProducts = async (
 };
 
 /**
+ * Products marked "New design" in the CMS, in the CMS order. Medusa decides
+ * which of them can be sold, so a draft or an unpublished product is skipped
+ * and the CMS list is read a little longer than the page shows.
+ *
+ * Returns `null` when the CMS lookup fails; `[]` means no product is marked.
+ */
+const fetchNewDesigns = async (
+  countryCode: string
+): Promise<StoreProductWithPayload[] | null> => {
+  const ids = await listNewDesignIds(LATEST_LIMIT);
+  if (ids === null) {
+    return null;
+  }
+  if (ids.length === 0) {
+    return [];
+  }
+  const products = await fetchProducts(countryCode, {
+    id: ids,
+    limit: ids.length,
+  });
+  return orderByIds(ids, products);
+};
+
+/**
  * Everything the home page needs, fetched once per request. Each part
  * degrades to an empty list, so a store with no collections or categories
  * still renders a complete page.
@@ -72,11 +101,12 @@ export const getHomeData = cache(
       return null;
     }
 
-    const [latest, categories] = await Promise.all([
+    const [latest, markedNewDesigns, categories] = await Promise.all([
       fetchProducts(countryCode, {
         limit: LATEST_LIMIT,
         order: "-created_at",
       }),
+      fetchNewDesigns(countryCode),
       listCategories({ limit: 100 }).catch(
         () => [] as HttpTypes.StoreProductCategory[]
       ),
@@ -108,6 +138,9 @@ export const getHomeData = cache(
     return {
       region,
       latest,
+      // A CMS outage must not blank the section, so it falls back to the
+      // newest uploads. An empty list from a healthy CMS is a real answer.
+      newDesigns: markedNewDesigns ?? latest,
       tiles,
       backdrops: [0, 1, 2, 3].map((index) => productPhoto(latest[index])),
     };

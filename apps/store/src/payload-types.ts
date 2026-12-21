@@ -1418,6 +1418,14 @@ export interface Lookbook {
 export interface Product {
   id: number;
   /**
+   * Show this product in the New designs section of the home page. New uploads are ticked automatically. Tick an older product to feature it again.
+   */
+  isNewDesign?: boolean | null;
+  /**
+   * Set automatically when the product becomes a new design. Newer dates appear first.
+   */
+  newDesignAt?: string | null;
+  /**
    * The unique identifier from Medusa
    */
   medusa_id: string;
@@ -2653,6 +2661,8 @@ export interface UsersSelect<T extends boolean = true> {
  * via the `definition` "products_select".
  */
 export interface ProductsSelect<T extends boolean = true> {
+  isNewDesign?: T;
+  newDesignAt?: T;
   medusa_id?: T;
   title?: T;
   subtitle?: T;

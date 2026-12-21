@@ -17,7 +17,7 @@ export default async function LatestProducts({
   content?: LatestProductsContent;
 }) {
   const t = await getTranslations("home.bestSellers");
-  const products = data.latest.slice(0, 4);
+  const products = data.newDesigns.slice(0, 4);
 
   if (products.length === 0) {
     return null;

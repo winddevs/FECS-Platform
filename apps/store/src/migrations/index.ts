@@ -9,6 +9,7 @@ import * as migration_20261206_100412_lookbook_studio from "./20261206_100412_lo
 import * as migration_20261207_233056_add_bibae_landing_block from "./20261207_233056_add_bibae_landing_block";
 import * as migration_20261208_120000_localize_bibae_landing_vi from "./20261208_120000_localize_bibae_landing_vi";
 import * as migration_20261213_164052_add_media_purpose from "./20261213_164052_add_media_purpose";
+import * as migration_20261213_172501_new_design_flag from "./20261213_172501_new_design_flag";
 
 export const migrations = [
   {
@@ -65,5 +66,10 @@ export const migrations = [
     up: migration_20261213_164052_add_media_purpose.up,
     down: migration_20261213_164052_add_media_purpose.down,
     name: "20261213_164052_add_media_purpose",
+  },
+  {
+    up: migration_20261213_172501_new_design_flag.up,
+    down: migration_20261213_172501_new_design_flag.down,
+    name: "20261213_172501_new_design_flag",
   },
 ];

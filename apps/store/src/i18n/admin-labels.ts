@@ -152,6 +152,8 @@ export const adminLabelsVi: Readonly<Record<string, string>> = {
   "Medusa Option Value ID": "ID giá trị tùy chọn Medusa",
   "Medusa Product ID": "ID sản phẩm Medusa",
   "Medusa Variant ID": "ID biến thể Medusa",
+  "New Design": "Thiết kế mới",
+  "New Design Since": "Là thiết kế mới từ",
 
   // Select and radio options
   Check: "Dấu tích",
@@ -191,6 +193,10 @@ export const adminLabelsVi: Readonly<Record<string, string>> = {
   "Optional: Title for this group of links":
     "Tùy chọn: tiêu đề cho nhóm liên kết này",
   "Product subtitle": "Phụ đề sản phẩm",
+  "Show this product in the New designs section of the home page. New uploads are ticked automatically. Tick an older product to feature it again.":
+    "Hiển thị sản phẩm này trong mục Thiết kế mới ở trang chủ. Sản phẩm mới tải lên được tích tự động. Tích vào sản phẩm đã tải lên trước đó để đưa nó trở lại mục này.",
+  "Set automatically when the product becomes a new design. Newer dates appear first.":
+    "Tự động ghi nhận khi sản phẩm trở thành thiết kế mới. Ngày mới hơn hiển thị trước.",
   "Product thumbnail image": "Ảnh đại diện sản phẩm",
   "SEO-related fields for better search visibility":
     "Các trường SEO giúp sản phẩm hiển thị tốt hơn trên công cụ tìm kiếm",

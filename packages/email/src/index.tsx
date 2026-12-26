@@ -7,10 +7,12 @@ import {
   resolveEmailLocale,
   resolveNotificationLocale,
 } from "./i18n";
+import { AdminOrderPlacedEmail } from "./templates/admin-order-placed-email";
 import { OrderPlacedEmail } from "./templates/order-placed-email";
 import { PasswordResetEmail } from "./templates/password-reset-email";
 import { UserInvitedEmail } from "./templates/user-invited-email";
 
+export { AdminOrderPlacedEmail } from "./templates/admin-order-placed-email";
 export { OrderPlacedEmail } from "./templates/order-placed-email";
 export { PasswordResetEmail } from "./templates/password-reset-email";
 export { UserInvitedEmail } from "./templates/user-invited-email";
@@ -36,6 +38,12 @@ export const emailTemplates: Record<
   "order-placed": (props, locale) => (
     <OrderPlacedEmail
       {...(props as React.ComponentProps<typeof OrderPlacedEmail>)}
+      locale={locale}
+    />
+  ),
+  "admin-order-placed": (props, locale) => (
+    <AdminOrderPlacedEmail
+      {...(props as React.ComponentProps<typeof AdminOrderPlacedEmail>)}
       locale={locale}
     />
   ),

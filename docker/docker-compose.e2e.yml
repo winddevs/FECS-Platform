@@ -82,6 +82,7 @@ x-medusa-env: &medusa-env
   SMTP_USER: ${SMTP_USER:-resend}
   SMTP_PASSWORD: ${SMTP_PASSWORD:-}
   EMAIL_FROM: ${EMAIL_FROM:-}
+  ADMIN_ORDER_EMAILS: ${ADMIN_ORDER_EMAILS:-}
   AGENT_LLM_ENABLED: "true"
   AGENT_LLM_BASE_URL: http://mock-providers:7000/v1
   AGENT_LLM_API_KEY: mock-llm-key

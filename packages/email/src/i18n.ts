@@ -89,7 +89,11 @@ export const getShopUrl = (): string | undefined => {
   return configured ? configured : undefined;
 };
 
-export type EmailTemplate = "order-placed" | "password-reset" | "user-invited";
+export type EmailTemplate =
+  | "order-placed"
+  | "admin-order-placed"
+  | "password-reset"
+  | "user-invited";
 
 export type EmailCopy = {
   common: {
@@ -120,6 +124,20 @@ export type EmailCopy = {
     shippingAddressHeading: string;
     viewShop: string;
     support: (address: string) => string;
+    reference: (orderId: string) => string;
+  };
+  adminOrderPlaced: {
+    preview: (displayId: string | number) => string;
+    badge: string;
+    heading: (displayId: string | number) => string;
+    intro: string;
+    orderDate: (date: string) => string;
+    customerHeading: string;
+    itemsHeading: string;
+    quantity: (quantity: string | number) => string;
+    total: string;
+    shippingAddressHeading: string;
+    openInAdmin: string;
     reference: (orderId: string) => string;
   };
   passwordReset: {
@@ -154,6 +172,7 @@ export const emailCopy: Record<EmailLocale, EmailCopy> = {
     },
     subjects: {
       "order-placed": "Xác nhận đơn hàng của bạn",
+      "admin-order-placed": "Có đơn hàng mới",
       "password-reset": "Đặt lại mật khẩu của bạn",
       "user-invited": "Bạn được mời tham gia BIBAE STUDIOS",
     },
@@ -184,6 +203,20 @@ export const emailCopy: Record<EmailLocale, EmailCopy> = {
       support: (address) =>
         `Nếu bạn có bất kỳ câu hỏi nào, hãy trả lời email này hoặc liên hệ đội ngũ hỗ trợ của chúng tôi tại ${address}.`,
       reference: (orderId) => `Mã tham chiếu đơn hàng: ${orderId}`,
+    },
+    adminOrderPlaced: {
+      preview: (displayId) => `Đơn hàng mới #${displayId}`,
+      badge: "Đơn hàng mới",
+      heading: (displayId) => `Có đơn hàng mới #${displayId}`,
+      intro: "Một khách hàng vừa đặt đơn trên cửa hàng.",
+      orderDate: (date) => `Ngày đặt hàng: ${date}`,
+      customerHeading: "Khách hàng",
+      itemsHeading: "Sản phẩm",
+      quantity: (quantity) => `Số lượng: ${quantity}`,
+      total: "Tổng cộng",
+      shippingAddressHeading: "Địa chỉ giao hàng",
+      openInAdmin: "Mở đơn trong trang quản trị",
+      reference: (orderId) => `Mã tham chiếu: ${orderId}`,
     },
     passwordReset: {
       preview: "Đặt lại mật khẩu của bạn",
@@ -220,6 +253,7 @@ export const emailCopy: Record<EmailLocale, EmailCopy> = {
     },
     subjects: {
       "order-placed": "Order Confirmation",
+      "admin-order-placed": "New order received",
       "password-reset": "Reset Your Password",
       "user-invited": "You're Invited!",
     },
@@ -249,6 +283,20 @@ export const emailCopy: Record<EmailLocale, EmailCopy> = {
       support: (address) =>
         `If you have any questions, reply to this email or contact our support team at ${address}.`,
       reference: (orderId) => `Order Token: ${orderId}`,
+    },
+    adminOrderPlaced: {
+      preview: (displayId) => `New order #${displayId}`,
+      badge: "New order",
+      heading: (displayId) => `New order #${displayId}`,
+      intro: "A customer just placed an order in the store.",
+      orderDate: (date) => `Order date: ${date}`,
+      customerHeading: "Customer",
+      itemsHeading: "Items",
+      quantity: (quantity) => `Quantity: ${quantity}`,
+      total: "Total",
+      shippingAddressHeading: "Shipping Address",
+      openInAdmin: "Open the order in the admin",
+      reference: (orderId) => `Reference: ${orderId}`,
     },
     passwordReset: {
       preview: "Reset your password",
